@@ -1,8 +1,14 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type PieceRenderObject } from 'react-chessboard';
-import { formatScore, toCappedCp, winPercentFromCp, type Score } from '@chess-review/core';
+import {
+  formatScore,
+  toCappedCp,
+  winPercentFromCp,
+  type ByColor,
+  type Color,
+  type Score,
+} from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
-import { PlayerBar } from './PlayerBar';
 import type { ReviewController } from './useReview';
 
 const files = import.meta.glob<string>('./pieces/*.svg', {
@@ -20,14 +26,14 @@ const PIECES: PieceRenderObject = Object.fromEntries(
 
 const coordinates = (color: string): CSSProperties => ({ color, fontSize: 12, fontWeight: 700 });
 
-/** The board alone, with last-move highlight, class badge and arrows. */
-export function Board({ ctl }: { ctl: ReviewController }) {
-  const { current, retry, orientation, fen, screen } = ctl;
-  const movable = retry?.status === 'waiting' || retry?.status === 'wrong';
-  /** Square tapped first, for playing a move without dragging. */
-  const [picked, setPicked] = useState<{ square: string; fen: string } | null>(null);
-  const from = movable && picked?.fen === fen ? picked.square : null;
-  const shown = screen === 'review' && !retry ? current : null;
+interface BoardProps {
+  fen: string;
+  orientation: Color;
+  /** The move that led here, drawn with its highlight, badge and arrows. */
+  shown: ReviewController['current'];
+}
+
+function Board({ fen, orientation, shown }: BoardProps) {
   const type = shown?.review?.classification;
 
   const arrows = useMemo(() => {
@@ -50,26 +56,15 @@ export function Board({ ctl }: { ctl: ReviewController }) {
     for (const square of [shown.move.from, shown.move.to])
       squareStyles[square] = { backgroundImage: `linear-gradient(${tint} 0 0)` };
   }
-  if (from) squareStyles[from] = { backgroundImage: 'linear-gradient(var(--board-picked) 0 0)' };
-  const retryTint =
-    retry?.status === 'wrong'
-      ? 'var(--c-blunder)'
-      : retry?.status === 'right'
-        ? 'var(--c-best)'
-        : null;
 
   return (
     <div
       data-testid="board"
       data-fen={fen}
       data-orientation={orientation}
-      // Outside retry the pieces do nothing, so keep them out of the keyboard order.
-      inert={!retry}
-      style={{
-        position: 'relative',
-        borderRadius: 'var(--board-radius, 10px)',
-        boxShadow: retryTint ? `0 0 0 4px ${retryTint}` : undefined,
-      }}
+      // The pieces do nothing, so keep them out of the keyboard order.
+      inert
+      style={{ position: 'relative' }}
     >
       <Chessboard
         options={{
@@ -77,7 +72,7 @@ export function Board({ ctl }: { ctl: ReviewController }) {
           position: fen,
           pieces: PIECES,
           boardOrientation: orientation,
-          allowDragging: movable,
+          allowDragging: false,
           allowDrawingArrows: false,
           animationDurationInMs: 180,
           arrows,
@@ -87,13 +82,6 @@ export function Board({ ctl }: { ctl: ReviewController }) {
           lightSquareNotationStyle: coordinates('var(--board-dark)'),
           darkSquareNotationStyle: coordinates('var(--board-light)'),
           squareStyles,
-          onSquareClick: ({ piece, square }) => {
-            if (!movable) return;
-            if (from && from !== square && ctl.tryMove(from, square)) setPicked(null);
-            else setPicked(piece && from !== square ? { square, fen } : null);
-          },
-          onPieceDrop: ({ sourceSquare, targetSquare }) =>
-            targetSquare ? ctl.tryMove(sourceSquare, targetSquare) : false,
         }}
       />
       {shown && type && (
@@ -112,7 +100,7 @@ function SquareBadge({
   children,
 }: {
   square: string;
-  orientation: 'white' | 'black';
+  orientation: Color;
   children: ReactNode;
 }) {
   const file = square.charCodeAt(0) - 97;
@@ -138,7 +126,7 @@ function SquareBadge({
 }
 
 /** White's share of the bar follows the win chance, so big advantages do not all look alike. */
-export function EvalBar({ score, orientation }: { score: Score; orientation: 'white' | 'black' }) {
+function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
   const share =
     score.kind === 'mate'
       ? score.winner === 'white'
@@ -191,20 +179,24 @@ export function EvalBar({ score, orientation }: { score: Score; orientation: 'wh
   );
 }
 
-/** Eval bar, board and both player bars. Every design uses this as its board column. */
-export function BoardPanel({ ctl }: { ctl: ReviewController }) {
-  const bottom = ctl.orientation;
-  const top = bottom === 'white' ? 'black' : 'white';
+interface BoardPanelProps extends BoardProps {
+  score: Score;
+  bars: ByColor<ReactNode>;
+}
+
+/** The left side of the page: eval bar, board and both player bars. */
+export function BoardPanel({ score, bars, ...board }: BoardPanelProps) {
+  const bottom = board.orientation;
   return (
-    <div style={{ display: 'grid', gap: 'var(--bar-gap, 10px)' }}>
-      <PlayerBar ctl={ctl} color={top} />
-      <div style={{ display: 'flex', gap: 'var(--eval-bar-gap, 8px)' }}>
-        <EvalBar score={ctl.score} orientation={bottom} />
+    <div className="board-panel">
+      {bars[bottom === 'white' ? 'black' : 'white']}
+      <div className="board-row">
+        <EvalBar score={score} orientation={bottom} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Board ctl={ctl} />
+          <Board {...board} />
         </div>
       </div>
-      <PlayerBar ctl={ctl} color={bottom} />
+      {bars[bottom]}
     </div>
   );
 }

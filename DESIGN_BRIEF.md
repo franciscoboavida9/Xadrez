@@ -1,6 +1,9 @@
 # Review screen design brief
 
-Applies to all three review designs (`apps/web/src/review/designs/`). It refines section 3.4 of `SPEC.md`.
+> The MVP uses design A (classic) only. Designs B and C are parked, see `BACKLOG.md`. The readability
+> rules, the screen flow and the player bars below still apply.
+
+It was written for three review designs and refines section 3.4 of `SPEC.md`.
 
 ## Guidance from Francisco
 

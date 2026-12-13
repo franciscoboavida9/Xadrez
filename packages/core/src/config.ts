@@ -35,5 +35,26 @@ export const CONFIG = {
     /** Below this the move is an ordinary mistake or blunder, not a missed chance. */
     minWinAfter: 35,
   },
-  elo: { min: 400, max: 2800, shortGameMoves: 15 },
+  elo: {
+    min: 100,
+    max: 2800,
+    shortGameMoves: 15,
+    /**
+     * ln(100 - accuracy) that is typical at a rating: start + perPoint * rating. Straight lines
+     * through both players of 260 of Francisco's games, analysed with the Fast budget.
+     */
+    typicalError: {
+      bullet: { start: 3.585, perPoint: -0.000441 },
+      blitz: { start: 3.697, perPoint: -0.000755 },
+      rapid: { start: 3.495, perPoint: -0.000414 },
+    },
+    /** Keeps a flawless game from counting as infinitely strong. */
+    errorFloor: 3,
+    /**
+     * Rating points per unit of ln(error), so halving the errors is worth about 280 points. A choice,
+     * not a fit: the spread of ratings over the spread of ln(error) gives 475, and it is a bit lower
+     * because one game is partly luck.
+     */
+    pointsPerStep: 400,
+  },
 } as const;

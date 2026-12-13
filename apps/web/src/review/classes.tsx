@@ -14,7 +14,7 @@ export const CLASS_LABEL: Record<Classification, string> = {
   blunder: 'Blunder',
 };
 
-/** CSS colour of a class. The values live in index.css, where a design may override them. */
+/** CSS colour of a class. The values live in index.css. */
 export const classColor = (c: Classification) => `var(--c-${c})`;
 
 /** Our own symbols, drawn on a 24x24 grid on a rounded tile. */
@@ -75,7 +75,7 @@ export function ClassIcon({ type, size = 24 }: { type: Classification; size?: nu
   );
 }
 
-/** Classes that count as key moments on the graph and for "next key moment". */
+/** Classes that count as key moments on the graph. */
 export const KEY_CLASSES: readonly Classification[] = [
   'brilliant',
   'great',

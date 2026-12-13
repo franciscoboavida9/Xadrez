@@ -1,5 +1,5 @@
 import type { Color } from '@chess-review/core';
-import type { AnalysisSummary, GameInfo } from '../storage';
+import type { GameInfo } from '../storage';
 
 /** The colour `username` played, or null if they were not in this game. */
 export function colorOf(game: GameInfo, username: string): Color | null {
@@ -27,12 +27,4 @@ export function formatTimeControl(timeControl: string | null): string {
   const seconds = Number(base);
   if (seconds % 60) return increment ? `${seconds}s+${increment}` : `${seconds}s`;
   return increment ? `${seconds / 60}+${increment}` : `${seconds / 60} min`;
-}
-
-export interface LibraryEntry {
-  game: GameInfo;
-  color: Color;
-  /** Null until the game is analysed at the chosen strength. */
-  analysis: AnalysisSummary | null;
-  elo: { mine: number; theirs: number } | null;
 }

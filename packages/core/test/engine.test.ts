@@ -87,22 +87,17 @@ describe('EnginePool', () => {
     expect(live.size).toBe(0);
   });
 
-  it('drops cancelled searches and lets urgent ones go first', async () => {
+  it('drops cancelled searches', async () => {
     const sent: string[] = [];
     const pool = new EnginePool(() => fakeEngine(new Set(), sent), 1);
     const controller = new AbortController();
     const first = pool.search({ fen: START, nodes: 1 });
     const cancelled = pool.search({ fen: START, nodes: 2 }, controller.signal);
     const later = pool.search({ fen: START, nodes: 3 });
-    const urgent = pool.search({ fen: START, nodes: 4 }, undefined, true);
     controller.abort();
     await expect(cancelled).rejects.toThrow();
-    await Promise.all([first, later, urgent]);
-    expect(sent.filter((line) => line.startsWith('go'))).toEqual([
-      'go nodes 1',
-      'go nodes 4',
-      'go nodes 3',
-    ]);
+    await Promise.all([first, later]);
+    expect(sent.filter((line) => line.startsWith('go'))).toEqual(['go nodes 1', 'go nodes 3']);
   });
 });
 

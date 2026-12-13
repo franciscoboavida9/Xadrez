@@ -143,13 +143,10 @@ export class EnginePool {
     await Promise.all(this.engines.map((engine) => engine.warmUp()));
   }
 
-  /** `urgent` searches go before everything that is waiting. */
-  search(request: SearchRequest, signal?: AbortSignal, urgent = false): Promise<EngineLine> {
+  search(request: SearchRequest, signal?: AbortSignal): Promise<EngineLine> {
     this.start();
     return new Promise((resolve, reject) => {
-      const job = { request, signal, resolve, reject };
-      if (urgent) this.jobs.unshift(job);
-      else this.jobs.push(job);
+      this.jobs.push({ request, signal, resolve, reject });
       this.next();
     });
   }

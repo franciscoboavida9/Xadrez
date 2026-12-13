@@ -1,0 +1,135 @@
+import { useEffect, useMemo } from 'react';
+import { Link } from 'react-router';
+import {
+  clockAt,
+  estimateElo,
+  parsePgn,
+  reviewGame,
+  reviewStart,
+  type Color,
+  type PositionEval,
+} from '@chess-review/core';
+import { analysisKey, loadBook } from '../analysis/analyse';
+import { useAnalysis } from '../analysis/useAnalysis';
+import { colorOf } from '../library/games';
+import { useSettings } from '../settings';
+import { store } from '../storage';
+import { useStored } from '../storage/hooks';
+import { BoardPanel } from './Board';
+import { PlayerBar } from './PlayerBar';
+import { Review } from './Review';
+import { Summary } from './Summary';
+import { useReview, type ReviewData } from './useReview';
+
+/** Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. */
+export function GamePanels({ id }: { id: string }) {
+  const { username, strength } = useSettings();
+  const loaded = useStored(async () => {
+    const [record, analysis, book] = await Promise.all([
+      store.getGame(id),
+      store.getAnalysis(analysisKey(id, strength)),
+      loadBook(),
+    ]);
+    return { record, analysis, book };
+  }, [id, strength]);
+  const { live, error, retry } = useAnalysis(
+    id,
+    strength,
+    Boolean(loaded?.record && !loaded.analysis),
+  );
+
+  const record = loaded?.record;
+  const game = useMemo(() => record && parsePgn(record.pgn), [record]);
+  const data = useMemo((): ReviewData | null => {
+    if (!loaded?.record || !game) return null;
+    const { record, analysis, book } = loaded;
+    const me = colorOf(record, username);
+    if (analysis) {
+      const review = reviewGame(game, analysis.evals, book);
+      const elo = estimateElo({
+        stats: review.stats,
+        ratings: { white: record.white.rating, black: record.black.rating },
+        timeClass: record.timeClass,
+      });
+      return { record, game, review, elo, me, analysis: { done: true, percent: 100 } };
+    }
+    // Show the part that is known without gaps, so every number is based on real results.
+    const evals = live?.evals ?? [];
+    const gap = evals.findIndex((evaluation) => !evaluation);
+    const known = (gap < 0 ? evals : evals.slice(0, gap)) as PositionEval[];
+    return {
+      record,
+      game,
+      review: reviewStart(game, known, book),
+      elo: null,
+      me,
+      analysis: { done: false, percent: live?.percent ?? 0 },
+    };
+  }, [loaded, game, live, username]);
+
+  if (!loaded) return null;
+  if (!data)
+    return (
+      <section className="cl-panel cl-missing">
+        <h1>This game is not on this device</h1>
+        <p>Games are saved per browser.</p>
+        <Link to="/" className="cl-btn cl-btn-primary">
+          Go to my games
+        </Link>
+      </section>
+    );
+  return <Loaded data={data} error={error} onRetry={retry} />;
+}
+
+function Loaded({
+  data,
+  error,
+  onRetry,
+}: {
+  data: ReviewData;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  const ctl = useReview(data);
+  const { screen, record, game, ply, last, fen } = ctl;
+  // On a phone both screens are longer than the window, so each one starts at its top.
+  useEffect(() => {
+    scrollTo(0, 0);
+  }, [screen]);
+
+  const toMove: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
+  const bar = (color: Color) => (
+    <PlayerBar
+      color={color}
+      name={record[color].name}
+      rating={record[color].rating}
+      lookUp={record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/'))}
+      seconds={clockAt(game, ply, color)}
+      toMove={toMove === color && ply < last}
+    />
+  );
+  return (
+    <>
+      <div className="cl-board" data-hidden-on-phones={screen === 'summary'}>
+        <BoardPanel
+          fen={fen}
+          orientation={ctl.orientation}
+          score={ctl.score}
+          shown={screen === 'review' ? ctl.current : null}
+          bars={{ white: bar('white'), black: bar('black') }}
+        />
+      </div>
+      <div className="cl-side" data-analysis={data.analysis.done ? 'done' : 'running'}>
+        {error && !data.analysis.done && (
+          <div role="alert" className="cl-alert">
+            <p>The analysis stopped: {error}</p>
+            <button type="button" className="cl-btn" onClick={onRetry}>
+              Try again
+            </button>
+          </div>
+        )}
+        {screen === 'summary' ? <Summary ctl={ctl} /> : <Review ctl={ctl} />}
+      </div>
+    </>
+  );
+}

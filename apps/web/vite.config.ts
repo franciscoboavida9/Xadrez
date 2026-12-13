@@ -26,7 +26,5 @@ cpSync(
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  worker: { format: 'es' },
-  optimizeDeps: { exclude: ['onnxruntime-web'] },
   build: { target: 'es2023' },
 });

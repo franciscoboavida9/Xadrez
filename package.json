@@ -16,9 +16,7 @@
     "typecheck": "tsc -p packages/core --noEmit && tsc -p apps/web --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "bench": "tsx scripts/budget.ts",
     "openings": "tsx scripts/build-openings.ts",
-    "calibrate:analyse": "tsx scripts/analyse.ts",
     "perf": "tsx scripts/perf.ts",
     "preview": "npm run preview -w @chess-review/web"
   },
@@ -29,7 +27,6 @@
     "chess.js": "^1.4.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "onnxruntime-node": "^1.31.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.16",
     "typescript": "~6.0",
