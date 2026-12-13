@@ -1,4 +1,4 @@
-import { lichessAccuracy, lichessMoveAccuracy } from './lichess';
+import { gameAccuracy, moveAccuracy } from './accuracy';
 import { CONFIG } from './config';
 import { findOpening, type OpeningBook } from './openings';
 import { sacrificeOf } from './tactics';
@@ -149,29 +149,27 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     return {
       ply: move.ply,
       ...verdict,
-      accuracy: lichessMoveAccuracy(verdict.winBefore, verdict.winAfter),
+      accuracy: moveAccuracy(verdict.loss),
       evalAfter: after.lines[0].score,
     };
   });
 
   const cps = evals.map((e) => toCappedCp(e.lines[0].score));
-  const startColor = game.moves[0]?.color ?? 'white';
-  const accuracy = lichessAccuracy(cps, startColor);
   const statsFor = (color: Color): PlayerStats => {
     const counts = emptyCounts();
+    const losses: number[] = [];
     let lost = 0;
-    let total = 0;
     game.moves.forEach((move, i) => {
       if (move.color !== color) return;
-      total++;
+      losses.push(moves[i]!.loss);
       counts[moves[i]!.classification]++;
       const sign = color === 'white' ? 1 : -1;
       lost += Math.max(0, sign * (cps[i]! - cps[i + 1]!));
     });
     return {
-      moves: total,
-      acpl: total ? lost / total : 0,
-      accuracy: accuracy[color] ?? 100,
+      moves: losses.length,
+      acpl: losses.length ? lost / losses.length : 0,
+      accuracy: gameAccuracy(losses) ?? 100,
       counts,
     };
   };

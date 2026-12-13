@@ -9,12 +9,14 @@ export const CONFIG = {
     glanceGap: 8,
   },
   /**
-   * A move that is not the engine's choice is Best too if it loses no more than this. Zero is enough:
-   * the search often finds such a move just as good or better. See CALIBRATION.md.
+   * A move that is not the engine's choice is Best too if it loses no more than this, which is less
+   * than the noise of a search. See CALIBRATION.md.
    */
-  best: { margin: 0 },
+  best: { margin: 0.005 },
   /** chess.com's published expected-points limits. */
   loss: { excellent: 0.02, good: 0.05, inaccuracy: 0.1, mistake: 0.2 },
+  /** Fitted, see accuracy.ts. */
+  accuracy: { decay: 9.46, power: 0.2155 },
   great: {
     /** The second-best move must cost at least this much. */
     minGapToSecond: 0.12,

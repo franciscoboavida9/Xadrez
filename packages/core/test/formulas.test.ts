@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatScore,
+  gameAccuracy,
   lichessAccuracy,
   lichessMoveAccuracy,
+  moveAccuracy,
   winPercent,
   winPercentFromCp,
 } from '../src';
@@ -28,7 +30,27 @@ describe('win percentage', () => {
   });
 });
 
-describe('accuracy', () => {
+describe('accuracy like chess.com', () => {
+  it('is 100 for a perfect move and falls with the loss', () => {
+    expect(moveAccuracy(0)).toBe(100);
+    const at = [0, 0.02, 0.05, 0.1, 0.2, 0.5].map(moveAccuracy);
+    expect(at).toEqual([...at].sort((a, b) => b - a));
+    expect(at[5]).toBeGreaterThan(0);
+  });
+  it('lets bad moves weigh more than an ordinary average does', () => {
+    const losses = [0, 0, 0, 0.3];
+    const average = losses.map(moveAccuracy).reduce((a, b) => a + b) / losses.length;
+    expect(gameAccuracy(losses)!).toBeLessThan(average);
+    expect(gameAccuracy([0, 0])).toBeCloseTo(100);
+    expect(gameAccuracy([])).toBeNull();
+  });
+  it('stays between 0 and 100', () => {
+    expect(gameAccuracy([1, 1, 1])!).toBeGreaterThanOrEqual(0);
+    expect(gameAccuracy([0, 0, 0])!).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('accuracy like Lichess', () => {
   it('gives 100 when nothing is lost and includes the +1 bonus', () => {
     expect(lichessMoveAccuracy(50, 50)).toBe(100);
     expect(lichessMoveAccuracy(40, 60)).toBe(100);

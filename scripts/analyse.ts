@@ -84,7 +84,10 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
     const pool = new EnginePool(nodeTransport, Number(process.argv[4] ?? 9));
     const saved = readLines<SavedEvals>(EVALS_FILE).filter((e) => e.budget === what);
     const done = new Set(saved.map((e) => e.uuid));
-    const todo = games.filter((g) => !done.has(g.uuid));
+    const todo = games
+      .filter((g) => !done.has(g.uuid))
+      // Games with chess.com accuracies first: a run that is stopped early is then most useful.
+      .sort((a, b) => Number(Boolean(b.game.accuracies)) - Number(Boolean(a.game.accuracies)));
     console.log(`${what}: ${done.size} done, ${todo.length} to do`);
     let next = 0;
     // Two games at a time, so that no engine waits for the last position of a game.

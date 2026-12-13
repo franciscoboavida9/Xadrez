@@ -300,7 +300,7 @@ if (process.argv[1]?.endsWith('labels.ts')) {
           top: run === 'fast' ? 150 : 500,
           pair: null,
           ...others(150),
-          margin: 0,
+          margin: CONFIG.best.margin,
         });
         showMatrix(`now, ${run}`, pairUp(now, truth));
       }

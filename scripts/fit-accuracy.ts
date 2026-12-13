@@ -1,7 +1,7 @@
 /**
  * Looks for a formula that gives accuracies like chess.com's. Formulas are chosen by
  * cross-validation on the fit games; the test games are only used for the final numbers.
- * Usage: npx tsx scripts/fit-accuracy.ts
+ * Usage: npx tsx scripts/fit-accuracy.ts [formula to show on the test games]
  */
 import {
   lichessAccuracy,
@@ -11,7 +11,7 @@ import {
   type TimeClass,
 } from '../packages/core/src';
 import { EVALS_FILE, type SavedEvals } from './analyse';
-import { book, COLORS, mean, oldAnalyses, readLines, sampleGames } from './calibration';
+import { book, COLORS, mean, oldAnalyses, readLines, sampleGames, samples } from './calibration';
 import { minimise } from './regression';
 
 export interface Move {
@@ -54,6 +54,15 @@ export async function players(): Promise<Player[]> {
   });
 }
 
+/** The accuracies of the first 260 games, computed before any of the changes. */
+const testGames = new Set((await samples()).filter((s) => s.set === 'test').map((s) => s.uuid));
+const oldAccuracies = () =>
+  oldAnalyses().flatMap((g) =>
+    g.chesscom && testGames.has(g.uuid)
+      ? COLORS.map((c) => ({ lichess: g.stats[c].accuracy, target: g.chesscom![c] }))
+      : [],
+  );
+
 const clamp = (x: number) => Math.max(0, Math.min(100, x));
 /** Power mean: 1 is the ordinary average, lower values punish bad moves more. */
 const powerMean = (values: number[], p: number) =>
@@ -93,11 +102,30 @@ const FORMULAS: Record<string, Formula> = {
         p!,
       ),
   },
+  'power mean, theory perfect': {
+    start: [0.04, 0.5],
+    of: ({ moves }, [k, p]) =>
+      powerMean(
+        moves.map((m) => (m.book ? 100 : decay(m.loss, k!))),
+        p!,
+      ),
+  },
+  'power mean, stretched': {
+    start: [0.1, 0.3, 1],
+    of: ({ moves }, [k, p, b]) =>
+      100 -
+      b! *
+        (100 -
+          powerMean(
+            moves.map((m) => decay(m.loss, k!)),
+            p!,
+          )),
+  },
   'average loss, curve': {
     start: [0.04, 1],
     of: ({ moves }, [k, s]) => decay(mean(moves.map((m) => m.loss)), k!, s),
   },
-  'same, theory left out': {
+  'with shape, theory left out': {
     start: [0.04, 1, 0.5],
     of: ({ moves }, [k, s, p]) => {
       const own = moves.filter((m) => !m.book);
@@ -109,7 +137,7 @@ const FORMULAS: Record<string, Formula> = {
         : 100;
     },
   },
-  'same, less weight when decided': {
+  'with shape, less when decided': {
     start: [0.04, 1, 0.5],
     of: ({ moves }, [k, s, w]) => {
       const weights = moves.map((m) => Math.abs(w!) + (m.win * (100 - m.win)) / 2500);
@@ -131,6 +159,7 @@ if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
 
   const FOLDS = 10;
   console.log('\nAverage difference from chess.com (cross-validated on the fit games):');
+  let chosen = { name: '', error: Infinity };
   for (const [name, formula] of Object.entries(FORMULAS)) {
     const errors: number[] = [];
     for (let fold = 0; fold < FOLDS; fold++) {
@@ -142,11 +171,45 @@ if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
       if (unseen.length)
         errors.push(...unseen.map((p) => Math.abs(clamp(formula.of(p, values)) - p.target)));
     }
+    if (mean(errors) < chosen.error) chosen = { name, error: mean(errors) };
     const values = fit(train, formula);
     console.log(
       `  ${name.padEnd(32)}${mean(errors).toFixed(2)}   ${values.map((v) => v.toFixed(4)).join(' ')}`,
     );
   }
-  void test;
-  void oldAnalyses;
+  const before = oldAccuracies();
+  console.log(
+    `\nBefore, on the ${before.length} players of the old test games: ` +
+      `${mean(before.map((p) => Math.abs(p.lichess - p.target))).toFixed(1)} off, ` +
+      `bias ${mean(before.map((p) => p.lichess - p.target)).toFixed(1)}`,
+  );
+  console.log('\nAverage difference from chess.com on the test games, and bias:');
+  const groups: [string, (p: Player) => boolean][] = [
+    ['all', () => true],
+    ...(['bullet', 'blitz', 'rapid'] as const).map((t): [string, (p: Player) => boolean] => [
+      t,
+      (p) => p.timeClass === t,
+    ]),
+    ['under 60', (p) => p.target < 60],
+    ['60-70', (p) => p.target >= 60 && p.target < 70],
+    ['70-80', (p) => p.target >= 70 && p.target < 80],
+    ['80-90', (p) => p.target >= 80 && p.target < 90],
+    ['90 and up', (p) => p.target >= 90],
+  ];
+  const names = ['Lichess, as it is', process.argv[2] ?? chosen.name];
+  console.log(`${''.padEnd(32)}${groups.map(([g]) => g.padStart(13)).join('')}`);
+  console.log(
+    `${'players'.padEnd(32)}${groups.map(([, has]) => String(test.filter(has).length).padStart(13)).join('')}`,
+  );
+  for (const name of names) {
+    const formula = FORMULAS[name]!;
+    const values = fit(train, formula);
+    const cells = groups.map(([, has]) => {
+      const list = test.filter(has);
+      if (list.length === 0) return '-';
+      const bias = mean(list.map((p) => clamp(formula.of(p, values)) - p.target));
+      return `${errorOf(list, formula, values).toFixed(1)} (${bias > 0 ? '+' : ''}${bias.toFixed(1)})`;
+    });
+    console.log(`${name.padEnd(32)}${cells.map((c) => c.padStart(13)).join('')}`);
+  }
 }
