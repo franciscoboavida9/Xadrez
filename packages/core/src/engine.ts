@@ -15,8 +15,16 @@ export interface SearchRequest {
   nodes: number;
   /** Only consider these moves (UCI). */
   moves?: string[];
+  /** How many of the best moves to score, all in this one search. Default 1. */
+  multiPv?: number;
 }
-export type Search = (request: SearchRequest, signal?: AbortSignal) => Promise<EngineLine>;
+/** Best line first. */
+export type Lines = [EngineLine, ...EngineLine[]];
+export type Search = (request: SearchRequest) => Promise<Lines>;
+/** One or more searches that belong together and run on the same engine, one after the other. */
+export type Task<T> = (search: Search) => Promise<T>;
+/** Runs a task on an engine that has forgotten everything, so the result is always the same. */
+export type RunTask = <T>(task: Task<T>, signal?: AbortSignal) => Promise<T>;
 
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
@@ -51,6 +59,7 @@ export class UciEngine {
   private fail: ((error: Error) => void) | null = null;
   private error: Error | null = null;
   private ready: Promise<void> | null = null;
+  private multiPv = 1;
 
   constructor(private readonly transport: UciTransport) {
     transport.onLine((line) => this.listener?.(line));
@@ -88,18 +97,33 @@ export class UciEngine {
     return this.init();
   }
 
+  /** Clears the hash table and everything else learnt from earlier searches. */
+  async forget(): Promise<void> {
+    await this.init();
+    await this.waitFor(['ucinewgame', 'isready'], (line) => line === 'readyok');
+  }
+
   /** One search at a time; the pool takes care of that. */
-  async search({ fen, nodes, moves }: SearchRequest): Promise<EngineLine> {
+  async search({ fen, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
     await this.init();
     const turn = turnOf(fen);
-    let last: EngineLine | null = null;
-    const only = moves ? ` searchmoves ${moves.join(' ')}` : '';
-    await this.waitFor([`position fen ${fen}`, `go nodes ${nodes}${only}`], (raw) => {
-      last = parseInfo(raw, turn) ?? last;
+    const lines: EngineLine[] = [];
+    const commands = [`position fen ${fen}`];
+    if (multiPv !== this.multiPv) commands.unshift(`setoption name MultiPV value ${multiPv}`);
+    this.multiPv = multiPv;
+    commands.push(`go nodes ${nodes}${moves ? ` searchmoves ${moves.join(' ')}` : ''}`);
+    await this.waitFor(commands, (raw) => {
+      const line = parseInfo(raw, turn);
+      if (line) lines[Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1) - 1] = line;
       return raw.startsWith('bestmove');
     });
-    if (!last) throw new Error(`The engine returned no evaluation for ${fen}`);
-    return last;
+    const [best, ...rest] = lines;
+    if (!best) throw new Error(`The engine returned no evaluation for ${fen}`);
+    return [best, ...rest];
+  }
+
+  get failed(): boolean {
+    return this.error !== null;
   }
 
   terminate(): void {
@@ -110,15 +134,16 @@ export class UciEngine {
 }
 
 interface Job {
-  request: SearchRequest;
+  task: Task<unknown>;
   signal: AbortSignal | undefined;
-  resolve: (line: EngineLine) => void;
+  resolve: (result: unknown) => void;
   reject: (error: unknown) => void;
 }
 
 /**
- * Several single-threaded engines that stay loaded and take searches in order. Cancelled searches
- * leave the queue; one that already started is so short that it simply finishes.
+ * Several single-threaded engines that stay loaded and take tasks in order. Every task starts with a
+ * cleared engine, so its result does not depend on which engine runs it or on what came before.
+ * Cancelled tasks leave the queue; a search that already started is so short that it simply finishes.
  */
 export class EnginePool {
   private engines: UciEngine[] = [];
@@ -143,10 +168,10 @@ export class EnginePool {
     await Promise.all(this.engines.map((engine) => engine.warmUp()));
   }
 
-  search(request: SearchRequest, signal?: AbortSignal): Promise<EngineLine> {
+  run<T>(task: Task<T>, signal?: AbortSignal): Promise<T> {
     this.start();
     return new Promise((resolve, reject) => {
-      this.jobs.push({ request, signal, resolve, reject });
+      this.jobs.push({ task, signal, resolve: resolve as Job['resolve'], reject });
       this.next();
     });
   }
@@ -160,15 +185,26 @@ export class EnginePool {
   }
 
   private async work(engine: UciEngine, job: Job): Promise<void> {
+    const search: Search = (request) => {
+      job.signal?.throwIfAborted();
+      return engine.search(request);
+    };
     try {
-      job.resolve(await engine.search(job.request));
+      await engine.forget();
+      const result = await job.task(search);
       this.idle.push(engine);
+      job.resolve(result);
     } catch (error) {
-      // A crashed engine is replaced on the next search.
-      engine.terminate();
-      this.engines = this.engines.filter((other) => other !== engine);
+      if (job.signal?.aborted && !engine.failed) {
+        // Nothing is wrong with the engine: the task was cancelled between two searches.
+        this.idle.push(engine);
+      } else {
+        // A crashed engine is replaced on the next search.
+        engine.terminate();
+        this.engines = this.engines.filter((other) => other !== engine);
+        if (this.jobs.length > 0) this.start();
+      }
       job.reject(error);
-      if (this.jobs.length > 0) this.start();
     }
     this.next();
   }

@@ -66,6 +66,14 @@ describe('static exchange evaluation', () => {
 });
 
 describe('classification by expected points lost', () => {
+  it('is Best for the engine’s choice and for any other move that loses nothing', () => {
+    const at = (san: string, after: number) =>
+      play(QUIET, san, [[cp(50), 'f1b5']], [cp(after), 'g8f6']).classification;
+    expect(at('Bb5', 20)).toBe('best');
+    expect(at('a3', 50)).toBe('best');
+    expect(at('a3', 70)).toBe('best');
+    expect(at('a3', 48)).toBe('excellent');
+  });
   const lossOf = (after: number) =>
     play(
       QUIET,
@@ -281,7 +289,7 @@ describe('reviewGame', () => {
     expect(review.opening).toEqual({ eco: 'C70', name: 'Ruy Lopez: Morphy Defense' });
     expect(review.moves.map((m) => m.classification)).toEqual([
       ...Array<string>(6).fill('book'),
-      'excellent',
+      'best',
     ]);
     expect(review.stats.white.counts.book).toBe(3);
     expect(review.stats.white.accuracy).toBe(100);

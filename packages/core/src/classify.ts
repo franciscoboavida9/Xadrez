@@ -1,4 +1,4 @@
-import { gameAccuracy, moveAccuracy } from './accuracy';
+import { lichessAccuracy, lichessMoveAccuracy } from './lichess';
 import { CONFIG } from './config';
 import { findOpening, type OpeningBook } from './openings';
 import { sacrificeOf } from './tactics';
@@ -25,6 +25,8 @@ export interface ClassifyInput {
   before: PositionEval;
   after: PositionEval;
   isBook: boolean;
+  /** Only scripts/labels.ts changes this. */
+  bestMargin?: number;
 }
 
 const zone = (win: number): number =>
@@ -53,13 +55,15 @@ export function classifyMove(input: ClassifyInput): {
   winAfter: number;
 } {
   const { move, previous, previousLoss, before, after, isBook } = input;
+  const { bestMargin = CONFIG.best.margin } = input;
   const pov = move.color;
   const [best, second] = before.lines;
+  /** The engine's own choice, as opposed to a move that is just as good. */
   const isBest = best.pv[0] === move.uci;
   const winBefore = winPercent(best.score, pov);
   // The best move loses nothing by definition; the difference is only search noise.
-  const winAfter = isBest ? winBefore : winPercent(after.lines[0].score, pov);
-  const loss = isBest ? 0 : Math.max(0, (winBefore - winAfter) / 100);
+  const winAfter = isBest ? winBefore : Math.min(winBefore, winPercent(after.lines[0].score, pov));
+  const loss = (winBefore - winAfter) / 100;
   const result = (classification: Classification) => ({
     classification,
     loss,
@@ -87,7 +91,7 @@ export function classifyMove(input: ClassifyInput): {
     )
       return result('great');
   }
-  if (isBest) return result('best');
+  if (isBest || loss <= bestMargin) return result('best');
 
   const { miss } = CONFIG;
   if (
@@ -145,14 +149,14 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     return {
       ply: move.ply,
       ...verdict,
-      accuracy: moveAccuracy(verdict.winBefore, verdict.winAfter),
+      accuracy: lichessMoveAccuracy(verdict.winBefore, verdict.winAfter),
       evalAfter: after.lines[0].score,
     };
   });
 
   const cps = evals.map((e) => toCappedCp(e.lines[0].score));
   const startColor = game.moves[0]?.color ?? 'white';
-  const accuracy = gameAccuracy(cps, startColor);
+  const accuracy = lichessAccuracy(cps, startColor);
   const statsFor = (color: Color): PlayerStats => {
     const counts = emptyCounts();
     let lost = 0;

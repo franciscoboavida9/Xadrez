@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatScore, gameAccuracy, moveAccuracy, winPercent, winPercentFromCp } from '../src';
+import {
+  formatScore,
+  lichessAccuracy,
+  lichessMoveAccuracy,
+  winPercent,
+  winPercentFromCp,
+} from '../src';
 import lichessGames from './lichess-games.json';
 
 describe('win percentage', () => {
@@ -24,21 +30,21 @@ describe('win percentage', () => {
 
 describe('accuracy', () => {
   it('gives 100 when nothing is lost and includes the +1 bonus', () => {
-    expect(moveAccuracy(50, 50)).toBe(100);
-    expect(moveAccuracy(40, 60)).toBe(100);
-    expect(moveAccuracy(60, 50)).toBeCloseTo(64.58, 1);
-    expect(moveAccuracy(100, 0)).toBe(0);
+    expect(lichessMoveAccuracy(50, 50)).toBe(100);
+    expect(lichessMoveAccuracy(40, 60)).toBe(100);
+    expect(lichessMoveAccuracy(60, 50)).toBeCloseTo(64.58, 1);
+    expect(lichessMoveAccuracy(100, 0)).toBe(0);
   });
 
   it.each(lichessGames)('reproduces Lichess game $id', ({ evals, accuracy }) => {
-    const ours = gameAccuracy([15, ...evals]);
-    expect(Math.abs(ours.white! - accuracy.white)).toBeLessThanOrEqual(1);
-    expect(Math.abs(ours.black! - accuracy.black)).toBeLessThanOrEqual(1);
+    const ours = lichessAccuracy([15, ...evals]);
+    expect(Math.round(ours.white!)).toBe(accuracy.white);
+    expect(Math.round(ours.black!)).toBe(accuracy.black);
   });
 
   it('copes with very short games', () => {
-    expect(gameAccuracy([15])).toEqual({ white: null, black: null });
-    expect(gameAccuracy([15, 20]).white).toBe(100);
-    expect(gameAccuracy([15, 20]).black).toBeNull();
+    expect(lichessAccuracy([15])).toEqual({ white: null, black: null });
+    expect(lichessAccuracy([15, 20]).white).toBe(100);
+    expect(lichessAccuracy([15, 20]).black).toBeNull();
   });
 });

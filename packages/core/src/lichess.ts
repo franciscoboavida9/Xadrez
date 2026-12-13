@@ -5,7 +5,7 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 /** Move accuracy from the mover's win chances, including Lichess's +1 "uncertainty bonus". */
-export function moveAccuracy(winBefore: number, winAfter: number): number {
+export function lichessMoveAccuracy(winBefore: number, winAfter: number): number {
   if (winAfter >= winBefore) return 100;
   const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * (winBefore - winAfter));
   return clamp(raw - 3.166924740191411 + 1, 0, 100);
@@ -27,7 +27,10 @@ function harmonicMean(xs: number[]): number {
  *
  * @param cps White-POV centipawns of every position, starting position included.
  */
-export function gameAccuracy(cps: number[], startColor: Color = 'white'): ByColor<number | null> {
+export function lichessAccuracy(
+  cps: number[],
+  startColor: Color = 'white',
+): ByColor<number | null> {
   const wins = cps.map(winPercentFromCp);
   const windowSize = clamp(Math.floor((cps.length - 1) / 10), 2, 8);
   const windows: number[][] = [];
@@ -44,7 +47,7 @@ export function gameAccuracy(cps: number[], startColor: Color = 'white'): ByColo
     const weight = clamp(standardDeviation(window), 0.5, 12);
     const whiteMoved = (i % 2 === 0) === (startColor === 'white');
     const [prev, next] = [wins[i]!, wins[i + 1]!];
-    const accuracy = whiteMoved ? moveAccuracy(prev, next) : moveAccuracy(next, prev);
+    const accuracy = whiteMoved ? lichessMoveAccuracy(prev, next) : lichessMoveAccuracy(next, prev);
     result[whiteMoved ? 'white' : 'black'].push([accuracy, weight]);
   }
 

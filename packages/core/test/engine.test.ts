@@ -6,6 +6,8 @@ import {
   parsePgn,
   terminalEval,
   type EngineLine,
+  type RunTask,
+  type SearchRequest,
   type UciTransport,
 } from '../src';
 
@@ -68,36 +70,74 @@ describe('UCI parsing', () => {
 });
 
 describe('EnginePool', () => {
-  it('spreads searches over engines that stay loaded', async () => {
+  const pool = (size: number, live = new Set<number>(), sent: string[] = []) =>
+    new EnginePool(() => fakeEngine(live, sent), size);
+
+  it('spreads tasks over engines that stay loaded', async () => {
     const live = new Set<number>();
     const sent: string[] = [];
-    const pool = new EnginePool(() => fakeEngine(live, sent), 3);
-    await pool.warmUp();
+    const engines = pool(3, live, sent);
+    await engines.warmUp();
     expect(live.size).toBe(3);
-    const lines = await Promise.all(
-      [START, BLACK, START, BLACK].map((fen) => pool.search({ fen, nodes: 100 })),
+    const results = await Promise.all(
+      [START, BLACK, START, BLACK].map((fen) =>
+        engines.run((search) => search({ fen, nodes: 100 })),
+      ),
     );
-    expect(lines.map((line) => line.score)).toEqual(
+    expect(results.map(([line]) => line.score)).toEqual(
       [30, -30, 30, -30].map((cp) => ({ kind: 'cp', cp })),
     );
-    await pool.search({ fen: START, nodes: 50, moves: ['a2a3', 'a2a4'] });
+    await engines.run((search) => search({ fen: START, nodes: 50, moves: ['a2a3', 'a2a4'] }));
     expect(sent.at(-1)).toBe('go nodes 50 searchmoves a2a3 a2a4');
     expect(live.size).toBe(3);
-    pool.terminate();
+    engines.terminate();
     expect(live.size).toBe(0);
   });
 
-  it('drops cancelled searches', async () => {
+  it('clears the engine before every task, not between the searches of one', async () => {
     const sent: string[] = [];
-    const pool = new EnginePool(() => fakeEngine(new Set(), sent), 1);
+    const engines = pool(1, new Set(), sent);
+    await engines.run(async (search) => {
+      await search({ fen: START, nodes: 1 });
+      await search({ fen: START, nodes: 2, multiPv: 2 });
+    });
+    await engines.run((search) => search({ fen: START, nodes: 3 }));
+    expect(sent.filter((line) => /^(ucinewgame|go|setoption name Multi)/.test(line))).toEqual([
+      'ucinewgame',
+      'go nodes 1',
+      'setoption name MultiPV value 2',
+      'go nodes 2',
+      'ucinewgame',
+      'setoption name MultiPV value 1',
+      'go nodes 3',
+    ]);
+  });
+
+  it('drops cancelled tasks and keeps its engines', async () => {
+    const sent: string[] = [];
+    const live = new Set<number>();
+    const engines = pool(1, live, sent);
     const controller = new AbortController();
-    const first = pool.search({ fen: START, nodes: 1 });
-    const cancelled = pool.search({ fen: START, nodes: 2 }, controller.signal);
-    const later = pool.search({ fen: START, nodes: 3 });
-    controller.abort();
+    const first = engines.run(async (search) => {
+      await search({ fen: START, nodes: 1 });
+      controller.abort();
+    });
+    const cancelled = engines.run((search) => search({ fen: START, nodes: 2 }), controller.signal);
+    const later = engines.run((search) => search({ fen: START, nodes: 3 }));
     await expect(cancelled).rejects.toThrow();
     await Promise.all([first, later]);
     expect(sent.filter((line) => line.startsWith('go'))).toEqual(['go nodes 1', 'go nodes 3']);
+
+    const between = new AbortController();
+    const halfway = engines.run(async (search) => {
+      await search({ fen: START, nodes: 4 });
+      between.abort();
+      await search({ fen: START, nodes: 5 });
+    }, between.signal);
+    await expect(halfway).rejects.toThrow();
+    await engines.run((search) => search({ fen: START, nodes: 6 }));
+    expect(sent.at(-1)).toBe('go nodes 6');
+    expect(live.size).toBe(1);
   });
 });
 
@@ -108,26 +148,22 @@ describe('evaluateGame', () => {
     depth: 10,
   });
 
-  it('searches each position once and the second move only where it matters', async () => {
+  it('searches every position, and the second-best move where the label needs it', async () => {
+    // 2. Nf3 is the engine's choice here, 2... Nc6 is not.
     const game = parsePgn('1. e4 e5 2. Nf3 Nc6 *');
-    const searches: { nodes: number; moves?: string[] }[] = [];
-    const seen: number[] = [];
-    const evals = await evaluateGame(
-      game,
-      async ({ nodes, moves }) => {
-        searches.push({ nodes, ...(moves && { moves }) });
-        // 2. Nf3 is the engine's choice; every other move throws the game away.
-        return moves ? line(-900, 'a2a3') : line(0, 'g1f3');
-      },
-      { nodes: 100_000, bookPlies: 2, parallel: 2, onEval: (index) => seen.push(index) },
-    );
+    const searches: SearchRequest[] = [];
+    const run: RunTask = (task) =>
+      task(async (request) => {
+        searches.push(request);
+        return request.moves ? [line(-900, 'a2a3')] : [line(0, 'g1f3')];
+      });
+    const evals = await evaluateGame(game, run, { nodes: 100_000, bookPlies: 2 });
     expect(searches.filter((s) => !s.moves).map((s) => s.nodes)).toEqual([
       5_000, 5_000, 100_000, 100_000, 100_000,
     ]);
+    expect(evals.map((e) => e.lines.length)).toEqual([1, 1, 2, 1, 1]);
     const second = searches.filter((s) => s.moves);
     expect(second.map((s) => s.nodes)).toEqual([15_000, 100_000]);
     expect(second[0]!.moves).not.toContain('g1f3');
-    expect(evals.map((e) => e.lines.length)).toEqual([1, 1, 2, 1, 1]);
-    expect(seen).toEqual([0, 1, 2, 3, 4, 2]);
   });
 });

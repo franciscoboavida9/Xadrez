@@ -1,7 +1,7 @@
 export * from './types';
 export * from './config';
 export * from './winprob';
-export * from './accuracy';
+export * from './lichess';
 export * from './chesscom';
 export * from './pgn';
 export * from './board';
@@ -11,4 +11,5 @@ export * from './engine';
 export * from './classify';
 export * from './evaluate';
 export * from './explain';
-export * from './elo';
+export * from './elo/maia';
+export * from './elo/estimate';

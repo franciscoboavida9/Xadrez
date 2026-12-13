@@ -25,6 +25,7 @@ const analysis = (gameId: string, updatedAt = 1): AnalysisRecord => ({
   key: `${gameId}|sf|fast`,
   gameId,
   evals: [{ fen: 'x', lines: [{ score: { kind: 'cp', cp: 0 }, pv: [], depth: 16 }] }],
+  maia: null,
   updatedAt,
 });
 
