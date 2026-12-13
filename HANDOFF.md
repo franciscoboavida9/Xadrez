@@ -8,8 +8,8 @@ three steps (my games, summary, review). Everything else is on `parked/extra-fea
 `BACKLOG.md`. Nothing is deployed.
 
 **Waiting for review:** branch `prototype/chesscom-wood`, the MVP with a new look. Francisco liked none
-of the three designs and asked for chess.com's dark greys. Francisco then
-chose Lichess's Merida pieces and its `wood4` board.
+of the three designs and asked for chess.com's dark greys. The
+Merida pieces and the `wood4` board from Lichess are **locked**; other parts still need improving.
 
 **How Francisco wants to work:** short explanations, sensible decisions without many questions, and
 everything verified before it is called done. Push the branch; Francisco reviews and merges. Never open
