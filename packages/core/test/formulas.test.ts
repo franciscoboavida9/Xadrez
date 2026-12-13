@@ -44,6 +44,10 @@ describe('accuracy like chess.com', () => {
     expect(gameAccuracy([0, 0])).toBeCloseTo(100);
     expect(gameAccuracy([])).toBeNull();
   });
+  it('has the fitted constants', () => {
+    // A typical game: scripts/fit-accuracy.ts prints the constants behind this.
+    expect(gameAccuracy([0, 0, 0.01, 0.02, 0, 0.05, 0.15, 0, 0.03, 0.3])).toBeCloseTo(60.85, 1);
+  });
   it('stays between 0 and 100', () => {
     expect(gameAccuracy([1, 1, 1])!).toBeGreaterThanOrEqual(0);
     expect(gameAccuracy([0, 0, 0])!).toBeLessThanOrEqual(100);

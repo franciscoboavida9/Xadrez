@@ -126,6 +126,10 @@ export const reviewStart = (
   return { moves: [], evals: [], stats: { white: none(), black: none() }, opening: null };
 };
 
+/** Opening theory is perfect play. Its positions only get a glance, so their loss is mostly noise. */
+const lossForAccuracy = ({ classification, loss }: Pick<MoveReview, 'classification' | 'loss'>) =>
+  classification === 'book' ? 0 : loss;
+
 /** Turns engine output for every position (moves + 1 entries) into a full game review. */
 export function reviewGame(game: ParsedGame, evals: PositionEval[], book: OpeningBook): GameReview {
   if (evals.length !== game.moves.length + 1)
@@ -149,7 +153,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     return {
       ply: move.ply,
       ...verdict,
-      accuracy: moveAccuracy(verdict.loss),
+      accuracy: moveAccuracy(lossForAccuracy(verdict)),
       evalAfter: after.lines[0].score,
     };
   });
@@ -161,7 +165,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     let lost = 0;
     game.moves.forEach((move, i) => {
       if (move.color !== color) return;
-      losses.push(moves[i]!.loss);
+      losses.push(lossForAccuracy(moves[i]!));
       counts[moves[i]!.classification]++;
       const sign = color === 'white' ? 1 : -1;
       lost += Math.max(0, sign * (cps[i]! - cps[i + 1]!));

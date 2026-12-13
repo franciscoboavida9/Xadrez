@@ -7,6 +7,7 @@ import {
   maiaFeatures,
   predict,
   roundElo,
+  statsFeatures,
   type Classification,
   type MaiaResult,
   type PlayerStats,
@@ -137,6 +138,8 @@ describe('Elo estimate', () => {
 describe('fitted constants', () => {
   it('have one weight per feature', () => {
     expect(model.maia.weights).toHaveLength(maiaFeatures(maia(1000, 1000), 'white')!.length);
-    expect(model.stats.weights).toHaveLength(4);
+    expect(model.stats.weights).toHaveLength(statsFeatures(clean).length);
+    // Losing more per move lowers the estimate.
+    expect(model.stats.weights[0]).toBeLessThan(0);
   });
 });

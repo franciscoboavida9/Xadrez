@@ -10,7 +10,7 @@ import {
   type ByColor,
   type TimeClass,
 } from '../packages/core/src';
-import { EVALS_FILE, type SavedEvals } from './analyse';
+import { EVALS_FILE, type Budget, type SavedEvals } from './analyse';
 import { book, COLORS, mean, oldAnalyses, readLines, sampleGames, samples } from './calibration';
 import { minimise } from './regression';
 
@@ -27,17 +27,19 @@ export interface Player {
   timeClass: TimeClass;
   target: number;
   lichess: number;
+  /** What the app shows, with the constants in config.ts. */
+  app: number;
   moves: Move[];
 }
 
-export async function players(): Promise<Player[]> {
+export async function players(budget: Budget = 'fast'): Promise<Player[]> {
   const saved = new Map(
-    readLines<SavedEvals>(EVALS_FILE).flatMap((e) => (e.budget === 'fast' ? [[e.uuid, e]] : [])),
+    readLines<SavedEvals>(EVALS_FILE).flatMap((e) => (e.budget === budget ? [[e.uuid, e]] : [])),
   );
   return (await sampleGames()).flatMap(({ uuid, set, game, parsed }, index) => {
     const evals = saved.get(uuid)?.evals;
     if (!evals || !game.accuracies) return [];
-    const { moves } = reviewGame(parsed, evals, book);
+    const { moves, stats } = reviewGame(parsed, evals, book);
     const lichess = lichessAccuracy(evals.map((e) => toCappedCp(e.lines[0].score)));
     return COLORS.map((color): Player => ({
       game: index,
@@ -45,6 +47,7 @@ export async function players(): Promise<Player[]> {
       timeClass: game.time_class as TimeClass,
       target: (game.accuracies as ByColor<number>)[color],
       lichess: lichess[color]!,
+      app: stats[color].accuracy,
       moves: moves.flatMap((m, i) =>
         parsed.moves[i]!.color === color
           ? [{ loss: m.loss * 100, win: m.winBefore, book: m.classification === 'book' }]
@@ -77,6 +80,7 @@ interface Formula {
 }
 const FORMULAS: Record<string, Formula> = {
   'Lichess, as it is': { start: [], of: (p) => p.lichess },
+  'the app, as it is': { start: [], of: (p) => p.app },
   'Lichess, stretched': { start: [0, 1], of: (p, [a, b]) => a! + b! * p.lichess },
   'curve, average': {
     start: [0.04],
@@ -171,7 +175,7 @@ if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
       if (unseen.length)
         errors.push(...unseen.map((p) => Math.abs(clamp(formula.of(p, values)) - p.target)));
     }
-    if (mean(errors) < chosen.error) chosen = { name, error: mean(errors) };
+    if (formula.start.length && mean(errors) < chosen.error) chosen = { name, error: mean(errors) };
     const values = fit(train, formula);
     console.log(
       `  ${name.padEnd(32)}${mean(errors).toFixed(2)}   ${values.map((v) => v.toFixed(4)).join(' ')}`,
@@ -196,7 +200,7 @@ if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
     ['80-90', (p) => p.target >= 80 && p.target < 90],
     ['90 and up', (p) => p.target >= 90],
   ];
-  const names = ['Lichess, as it is', process.argv[2] ?? chosen.name];
+  const names = ['Lichess, as it is', 'the app, as it is', process.argv[2] ?? chosen.name];
   console.log(`${''.padEnd(32)}${groups.map(([g]) => g.padStart(13)).join('')}`);
   console.log(
     `${'players'.padEnd(32)}${groups.map(([, has]) => String(test.filter(has).length).padStart(13)).join('')}`,
@@ -211,5 +215,19 @@ if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
       return `${errorOf(list, formula, values).toFixed(1)} (${bias > 0 ? '+' : ''}${bias.toFixed(1)})`;
     });
     console.log(`${name.padEnd(32)}${cells.map((c) => c.padStart(13)).join('')}`);
+  }
+
+  console.log('\nThe accuracy shown for the same games with other search budgets:');
+  for (const budget of ['phone', 'deep'] as const) {
+    const changes = (await players(budget)).flatMap((p, i) => {
+      // Two players per game, White first, in both lists.
+      const other = all.filter((q) => q.game === p.game)[i % 2];
+      return other ? [p.app - other.app] : [];
+    });
+    if (changes.length)
+      console.log(
+        `  ${budget} against fast, ${changes.length} players: ` +
+          `${mean(changes.map(Math.abs)).toFixed(1)} apart, bias ${mean(changes).toFixed(1)}`,
+      );
   }
 }

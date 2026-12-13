@@ -16,7 +16,7 @@ export const CONFIG = {
   /** chess.com's published expected-points limits. */
   loss: { excellent: 0.02, good: 0.05, inaccuracy: 0.1, mistake: 0.2 },
   /** Fitted, see accuracy.ts. */
-  accuracy: { decay: 9.46, power: 0.2155 },
+  accuracy: { decay: 11.02, power: 0.277 },
   great: {
     /** The second-best move must cost at least this much. */
     minGapToSecond: 0.12,

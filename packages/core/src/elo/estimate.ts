@@ -25,16 +25,11 @@ export function maiaFeatures(maia: MaiaResult, color: Color): number[] | null {
   return [ratingFromCurve(curve, maia.moves[color]) / 100, middle - low, high - middle, middle];
 }
 
-/** What the engine says about one player's moves; used when Maia is not available. */
-export function statsFeatures({ accuracy, acpl, counts, moves }: PlayerStats): number[] {
-  const rate = (count: number) => count / Math.max(1, moves);
-  return [
-    accuracy / 10,
-    Math.min(acpl, 200) / 10,
-    rate(counts.blunder + counts.miss),
-    rate(counts.mistake),
-  ];
-}
+/**
+ * What the engine says about one player's moves; used when Maia is not available. Only the average
+ * loss in pawns: accuracy and the counts of mistakes say the same and made the estimate no better.
+ */
+export const statsFeatures = ({ acpl }: PlayerStats): number[] => [acpl / 100];
 
 export function predict({ base, weights }: LinearModel, features: number[], time: TimeClass) {
   const start = base[time === 'bullet' || time === 'blitz' ? time : 'rapid'];

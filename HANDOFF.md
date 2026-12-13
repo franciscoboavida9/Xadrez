@@ -7,9 +7,15 @@ original request, with corrections at the top).
 three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
 `BACKLOG.md`. Nothing is deployed.
 
-**Waiting for review:** branch `prototype/chesscom-wood`, the MVP with a new look. Francisco liked none
-of the three designs and asked for chess.com's dark greys. The
-Merida pieces and the `wood4` board from Lichess are **locked**; other parts still need improving.
+**Waiting for review:**
+
+- `fix/analysis-numbers`: better labels, accuracy close to chess.com's, and an Elo that does not use the
+  real ratings. `CALIBRATION.md` has every measurement.
+- `prototype/chesscom-wood` has one commit that is not in `main`: `fefeafa`, the summary with names and
+  avatars next to the accuracy. `fix/analysis-numbers` starts from `main`, so it does not have it.
+
+The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
+Lichess.
 
 **How Francisco wants to work:** short explanations, sensible decisions without many questions, and
 everything verified before it is called done. Push the branch; Francisco reviews and merges. Never open
@@ -22,33 +28,40 @@ or merge a PR, and ask before deploying.
 - Live sync with chess.com was checked on the parked version, which uses the same client. Avatars and
   flags were not checked live.
 
-| Timing (laptop, production build, 40-move game) | MVP                                |
-| ----------------------------------------------- | ---------------------------------- |
-| Game list from saved games                      | 0.14 s                             |
-| Full analysis, Fast                             | 5-5.5 s cool, 8-9 s when warmed up |
-| Full analysis, Deep                             | about 37 s                         |
-| Same game again                                 | 0.34 s                             |
+| Timing (laptop, production build, 40-move game) | MVP                            |
+| ----------------------------------------------- | ------------------------------ |
+| Game list from saved games                      | 0.14 s                         |
+| Full analysis, Fast                             | 5-5.5 s cool, 8-10 s when warm |
+| Full analysis, Deep                             | about 37 s                     |
+| Same game again                                 | 0.34 s                         |
 
 The laptop slows down under long load. Measured back to back while warm, the parked version needed
 13 s for the same game.
 
 ## Next steps
 
-1. Francisco reviews and merges `prototype/chesscom-wood`.
+1. Francisco reviews and merges `fix/analysis-numbers`, and decides about `fefeafa` (see above). Both
+   change `Summary.tsx`, in different places.
 2. Decide what comes back from `BACKLOG.md`.
 3. Deploy on Vercel with root directory `apps/web` and Deployment Protection set to "All Deployments".
    Ask first.
 
+What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
+
 ## Good to know
 
-- **Elo:** the real rating from the PGN, moved by how the accuracy compares with what is typical at
-  that rating (`packages/core/src/elo.ts`, constants in `config.ts`). Without ratings in the PGN there
-  is no estimate. The typical values come from 260 games (520 players). How far a game moves the rating
-  (`pointsPerStep`) is a choice, not a fit. `BACKLOG.md` has the comparison with the alternatives.
-- **Accuracy** follows Lichess, so it differs from chess.com's: by 9.1 points on average over 160
-  players.
-- The engine runs on several workers at once, so the same game can come out a point or two different
-  when it is analysed again.
+- **Elo:** from Maia-3, without the real ratings (`packages/core/src/elo/`). If the model cannot load, the
+  fallback uses the engine's numbers, and the next visit to that game tries Maia again.
+- **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Changing the labels'
+  search means fitting the accuracy and the Elo fallback again: `fit-accuracy.ts` prints the constants
+  for `config.ts`, then `fit-elo.ts` writes `model.json`.
+- `scripts/.cache/evals.jsonl` has every position of the calibration games, so new formulas can be tried
+  without running the engine.
+- The engine is cleared before every position, so the same game always gets the same result.
+- Changing how positions are searched means a new `ENGINE_ID` in `apps/web/src/engine/stockfish.ts`, and
+  then every game is analysed again when it is opened.
+- `scripts/before.ts` and `scripts/timing.ts` need the old code:
+  `git worktree add --detach scripts/.cache/before 22b8aab`.
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
 - Pasted games open directly but are not in the list.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the

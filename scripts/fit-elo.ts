@@ -4,8 +4,8 @@
  *   npx tsx scripts/fit-elo.ts old     the first 260 games, as a quick check (writes nothing)
  *   npx tsx scripts/fit-elo.ts         all 600 games; writes packages/core/src/elo/model.json
  *
- * Maia-3 does not need the engine, so it is fitted on all 600 games. The engine numbers come from
- * scripts/analyse.ts once that has done every game, and until then from the first 260 games.
+ * Maia-3 does not need the engine, so it is fitted on all 600 games. The engine numbers come from the
+ * games that scripts/analyse.ts has done.
  */
 import { writeFileSync } from 'node:fs';
 import {
@@ -44,10 +44,7 @@ async function newGames(budget: Budget): Promise<Game[]> {
     readLines<SavedEvals>(EVALS_FILE).flatMap((e) => (e.budget === budget ? [[e.uuid, e]] : [])),
   );
   const maia = new Map(readLines<SavedMaia>(MAIA_FILE).map((m) => [m.uuid, m.maia]));
-  const old = new Map(oldGames().map((g) => [g.uuid, g.stats]));
-  const games = await sampleGames();
-  const useOld = budget === 'fast' && evals.size < games.length;
-  return games.flatMap(({ uuid, set, game, parsed }): Game[] => {
+  return (await sampleGames()).flatMap(({ uuid, set, game, parsed }): Game[] => {
     const saved = evals.get(uuid);
     const curves = maia.get(uuid);
     if (!curves || (budget !== 'fast' && !saved)) return [];
@@ -57,11 +54,7 @@ async function newGames(budget: Budget): Promise<Game[]> {
         test: set === 'test',
         timeClass: game.time_class as TimeClass,
         ratings: { white: game.white.rating, black: game.black.rating },
-        stats: useOld
-          ? (old.get(uuid) ?? null)
-          : saved
-            ? reviewGame(parsed, saved.evals, book).stats
-            : null,
+        stats: saved ? reviewGame(parsed, saved.evals, book).stats : null,
         maia: curves,
       },
     ];
