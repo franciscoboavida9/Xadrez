@@ -126,7 +126,7 @@ function FeedbackCard({ ctl }: { ctl: ReviewController }) {
 }
 
 const RETRY_TEXT: Record<Retry['status'], { color: string; hint: string }> = {
-  waiting: { color: 'var(--accent)', hint: 'Drag a piece on the board to play it.' },
+  waiting: { color: 'var(--accent)', hint: 'Drag a piece, or click it and then its square.' },
   checking: { color: 'var(--accent)', hint: 'The engine is looking at your move.' },
   wrong: { color: 'var(--c-blunder)', hint: 'The position is back. Have another go.' },
   right: { color: 'var(--c-best)', hint: 'That is as good as the engine’s choice, or very close.' },

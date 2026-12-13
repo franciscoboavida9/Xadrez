@@ -1,6 +1,13 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type PieceRenderObject } from 'react-chessboard';
-import { formatScore, toCappedCp, winPercentFromCp, type Score } from '@chess-review/core';
+import {
+  boardFromFen,
+  formatScore,
+  squareIndex,
+  toCappedCp,
+  winPercentFromCp,
+  type Score,
+} from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
 import { PlayerBar } from './PlayerBar';
 import type { ReviewController } from './useReview';
@@ -27,6 +34,11 @@ export function Board({ ctl }: { ctl: ReviewController }) {
   /** Square tapped first, for playing a move without dragging. */
   const [picked, setPicked] = useState<{ square: string; fen: string } | null>(null);
   const from = movable && picked?.fen === fen ? picked.square : null;
+  // Read from our own position: during its slide animation the board still reports the old one.
+  const canMove = (square: string | null) => {
+    const piece = square && boardFromFen(fen)[squareIndex(square)];
+    return Boolean(piece && piece.white === (fen.split(' ')[1] === 'w'));
+  };
   const shown = screen === 'review' && !retry ? current : null;
   const type = shown?.review?.classification;
 
@@ -78,6 +90,7 @@ export function Board({ ctl }: { ctl: ReviewController }) {
           pieces: PIECES,
           boardOrientation: orientation,
           allowDragging: movable,
+          canDragPiece: ({ square }) => canMove(square),
           allowDrawingArrows: false,
           animationDurationInMs: 180,
           arrows,
@@ -87,10 +100,10 @@ export function Board({ ctl }: { ctl: ReviewController }) {
           lightSquareNotationStyle: coordinates('var(--board-dark)'),
           darkSquareNotationStyle: coordinates('var(--board-light)'),
           squareStyles,
-          onSquareClick: ({ piece, square }) => {
+          onSquareClick: ({ square }) => {
             if (!movable) return;
             if (from && from !== square && ctl.tryMove(from, square)) setPicked(null);
-            else setPicked(piece && from !== square ? { square, fen } : null);
+            else setPicked(canMove(square) && from !== square ? { square, fen } : null);
           },
           onPieceDrop: ({ sourceSquare, targetSquare }) =>
             targetSquare ? ctl.tryMove(sourceSquare, targetSquare) : false,

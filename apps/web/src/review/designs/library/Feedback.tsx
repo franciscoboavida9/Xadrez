@@ -16,7 +16,7 @@ const RETRY: Record<Retry['status'], RetryText> = {
   waiting: {
     glyph: 'question',
     title: (_, played) => `Find a better move than ${played}`,
-    hint: 'Drag a piece on the board',
+    hint: 'Drag a piece, or click it and then its square',
   },
   checking: { glyph: 'dots', title: (san) => `Checking ${san}…`, hint: 'One moment' },
   wrong: { glyph: 'cross', title: (san) => `${san} is not it`, hint: 'Try another move' },

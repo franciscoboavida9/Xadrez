@@ -4,6 +4,62 @@
 
 ---
 
+## 0. Corrections (December 2026)
+
+The rest of this file is the original request, unchanged. Where it disagrees with this section or
+with `DESIGN_BRIEF.md`, those two are right.
+
+**What is being built**
+
+- One app (`apps/web`, Vite + React) with three review designs to choose from, instead of three
+  separate prototypes. Engine, storage, Elo estimate, board and icons are shared. This replaces the
+  layout in section 2 and the separate stacks in section 6.
+- npm workspaces instead of pnpm.
+- Francisco makes the commits, pull requests and merges.
+
+**chess.com (3.1)**
+
+- The API can be called straight from the browser, so there is no serverless route.
+- A custom `If-None-Match` header is refused (403). The browser's own cache sends ETags instead:
+  unchanged months come back as 304.
+- Browsers do not let a page set a useful `User-Agent`.
+- Opening the app fetches only the current month. Older months load on request.
+
+**Engine (3.2)**
+
+- One engine needs about two minutes per game at depth 16, so up to six run side by side.
+- Each position gets a fixed number of nodes instead of a depth: 150,000 for "Fast", 500,000 for
+  "Deep", and half of that on phones.
+- There is no MultiPV 2. The second-best move is looked up only where it decides between Best, Great
+  and Brilliant.
+
+**Accuracy and labels (4.2, 4.3)**
+
+- Lichess adds 1 point to every move's accuracy (capped at 100) and caps evaluations at 1000
+  centipawns. Both are included.
+- chess.com also adjusts its labels to the player's rating, so ours will not always match.
+
+**Estimated Elo (4.5, 6)**
+
+- Maia-3 replaces Maia-2. Maia-2 puts everyone under 1100 in one group, and 81% of the player ratings
+  in these games are below that. Maia-3 covers 600-2600.
+- Maia-3 runs in the browser, so there is no Python service. All three designs show the same estimate.
+- Maia-3 is AGPL-3.0, not MIT. See the licences in `README.md`.
+
+**Hosting (6, 7)**
+
+- Vercel can run PyTorch, contrary to what section 6 says; it is just not needed. Hugging Face Docker
+  Spaces need a paid plan, and Render's free tier has 512 MB of memory.
+- The URL does not have to be public: Vercel's free plan can put a login in front of every
+  deployment ("All Deployments").
+
+**The games**
+
+- The history had 3,285 games on 13 December 2026. 18 are chess variants and are skipped. 1,041 have
+  chess.com's own accuracy.
+
+---
+
 ## 1. TL;DR
 
 Build a **personal, free alternative to chess.com's Game Review**:

@@ -127,7 +127,11 @@ function Badge({ icon, tone }: { icon: IconName; tone: Tone }) {
 }
 
 const RETRY_VIEW: Record<Retry['status'], { icon: IconName; tone: Tone; hint: string }> = {
-  waiting: { icon: 'target', tone: 'neutral', hint: 'Drag a piece on the board' },
+  waiting: {
+    icon: 'target',
+    tone: 'neutral',
+    hint: 'Drag a piece, or click it and then its square',
+  },
   checking: { icon: 'clock', tone: 'neutral', hint: 'The engine is looking at your move' },
   wrong: { icon: 'cross', tone: 'bad', hint: 'There is something better. Try again' },
   right: { icon: 'tick', tone: 'good', hint: 'That is the move to find' },
