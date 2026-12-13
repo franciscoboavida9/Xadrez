@@ -67,13 +67,15 @@ PGN" for any other game.
 The app includes work under licences that are stricter than the MIT `LICENSE` in this repo. That is
 fine while the repo and the app are private. Sort this out before making either of them public.
 
-| Part                                   | Licence      | Source                                                                      |
-| -------------------------------------- | ------------ | --------------------------------------------------------------------------- |
-| Stockfish 19 (lite, single-threaded)   | GPL-3.0      | `stockfish` on npm                                                          |
-| Chess pieces (cburnett, Colin Burnett) | GPL-2.0+     | [lichess-org/lila](https://github.com/lichess-org/lila)                     |
-| Opening names                          | CC0          | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) |
-| Flags                                  | MIT          | `flag-icons` on npm                                                         |
-| Board component                        | MIT          | `react-chessboard` on npm                                                   |
-| chess.js                               | BSD-2-Clause | `chess.js` on npm                                                           |
+| Part                                 | Licence      | Source                                                                      |
+| ------------------------------------ | ------------ | --------------------------------------------------------------------------- |
+| Stockfish 19 (lite, single-threaded) | GPL-3.0      | `stockfish` on npm                                                          |
+| Opening names                        | CC0          | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) |
+| Flags                                | MIT          | `flag-icons` on npm                                                         |
+| Board component                      | MIT          | `react-chessboard` on npm                                                   |
+| chess.js                             | BSD-2-Clause | `chess.js` on npm                                                           |
 
-The move icons and colours are our own. Nothing is taken from chess.com.
+The look copies chess.com on purpose: its dark greys, its move signs, and a wood board and pieces
+modelled on its wood theme. No chess.com files are used: `npm run wood` draws the board and pieces, and
+the move signs are in `classes.tsx`. It is still a close imitation, so it needs a look of its own before
+the app is shared.

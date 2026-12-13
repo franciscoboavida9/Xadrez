@@ -1,54 +1,53 @@
 @import 'tailwindcss';
 
 :root {
-  /* Surfaces */
-  --bg: #1b1418;
-  --surface: #2a2026;
-  --surface-2: #40323a;
-  --line: #55434d;
-  --text: #f8f1ec;
-  --muted: #c3b2b4;
-  --accent: #f0b54a;
-  --accent-ink: #2b1c04;
-  --accent-edge: #b27a1c;
-  --button: #54424c;
-  --button-edge: #382a32;
-  --ivory: #f5ede3;
-  --ivory-ink: #2a2026;
-  --ebony: #120d10;
+  /* Surfaces: chess.com's dark greys */
+  --bg: #302e2b;
+  --surface: #262522;
+  --surface-dark: #211f1c;
+  --line: #4a4844;
+  --text: #f1f0ee;
+  --muted: #b5b3b0;
+  --accent: #81b64c;
+  --accent-hover: #92c95c;
+  --accent-edge: #5d8a35;
+  --button: #3d3b38;
+  --button-hover: #4b4945;
+  --button-edge: #2c2a27;
+  --radius: 5px;
 
-  /* Move classes: text and icon tiles */
-  --c-brilliant: #1fc2b0;
-  --c-great: #6a9dfa;
-  --c-best: #5bb85f;
-  --c-excellent: #8cc152;
-  --c-good: #a9b777;
-  --c-book: #b79ae4;
-  --c-inaccuracy: #e6cd3c;
-  --c-mistake: #f59440;
-  --c-miss: #f07ab3;
-  --c-blunder: #f75f5a;
+  /* Move classes: text and icons */
+  --c-brilliant: #26c2a3;
+  --c-great: #749bbf;
+  --c-best: #81b64c;
+  --c-excellent: #81b64c;
+  --c-good: #95b776;
+  --c-book: #d5a47d;
+  --c-inaccuracy: #f7c631;
+  --c-mistake: #ffa459;
+  --c-miss: #ff7769;
+  --c-blunder: #fa412d;
 
-  /* Board, eval bar, graph and clocks */
-  --board-light: #f0e4d7;
-  --board-dark: #96707a;
-  --board-radius: 8px;
-  --arrow-played: #e0a526;
-  --arrow-best: #2f9e6e;
-  --eval-white: #f5ede3;
-  --eval-black: #40323a;
-  --graph-white: #f0e4d7;
-  --graph-black: #55434d;
-  --graph-radius: 12px;
-  --clock-active: #f0b54a;
+  /* Board (the wood itself is review/board.webp), eval bar and graph */
+  --board-radius: 4px;
+  --coordinate-on-light: #62853f;
+  --coordinate-on-dark: #ebecd0;
+  --arrow-played: #f0a020;
+  --arrow-best: #81b64c;
+  --eval-bar-width: 26px;
+  --eval-white: #fff;
+  --eval-black: #403d39;
+  --graph-white: #fff;
+  --graph-black: #403d39;
+  --graph-radius: 4px;
 
   /* Move list */
-  --move-size: 17px;
-  --move-height: 44px;
-  --move-row-alt: rgb(255 255 255 / 0.035);
-  --move-hover: rgb(255 255 255 / 0.08);
-  --move-active: #55434d;
-  --move-time: #8a7580;
+  --move-size: 16px;
+  --move-height: 38px;
+  --move-row-alt: rgb(255 255 255 / 0.03);
+  --move-hover: rgb(255 255 255 / 0.07);
+  --move-active: #4b4945;
+  --move-time: #75726e;
 
   color-scheme: dark;
 }
@@ -105,7 +104,7 @@ button:disabled {
   min-width: 0;
   min-height: calc(var(--move-height, 40px) - 6px);
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   text-align: left;
   font-weight: 700;
 }

@@ -45,7 +45,7 @@ export function Avatar({
   const style = {
     width: size,
     height: size,
-    borderRadius: 'var(--avatar-radius, 10px)',
+    borderRadius: 'var(--radius)',
     flexShrink: 0,
   };
   if (url && broken !== url)
@@ -82,7 +82,7 @@ export function formatClock(seconds: number): string {
 function Clock({ seconds, color, active }: { seconds: number; color: Color; active: boolean }) {
   const low = seconds < 20;
   const white = color === 'white';
-  const accent = 'var(--clock-active, #5fd3bc)';
+  const accent = 'var(--accent)';
   return (
     <div
       data-testid={`clock-${color}`}
@@ -93,13 +93,12 @@ function Clock({ seconds, color, active }: { seconds: number; color: Color; acti
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
-        minWidth: 'var(--clock-width, 116px)',
+        minWidth: 116,
         padding: '6px 12px',
-        borderRadius: 'var(--clock-radius, 10px)',
-        background: white ? 'var(--clock-white, #f4f5f2)' : 'var(--clock-black, #23282d)',
-        color: low ? (white ? '#c81e2b' : '#ff7a7f') : white ? '#1b1f23' : '#eef1f3',
-        outline: active ? `3px solid ${accent}` : '1px solid rgb(128 128 128 / 0.35)',
-        opacity: active ? 1 : 0.78,
+        borderRadius: 'var(--radius)',
+        background: white ? '#fff' : 'var(--surface)',
+        color: low ? (white ? '#c81e2b' : '#ff7a7f') : white ? '#262522' : '#fff',
+        opacity: active ? 1 : 0.55,
         fontSize: 22,
         fontWeight: 700,
         fontVariantNumeric: 'tabular-nums',

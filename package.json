@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "openings": "tsx scripts/build-openings.ts",
+    "wood": "tsx scripts/build-wood.ts",
     "perf": "tsx scripts/perf.ts",
     "preview": "npm run preview -w @chess-review/web"
   },

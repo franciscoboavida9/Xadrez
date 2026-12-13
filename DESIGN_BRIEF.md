@@ -1,7 +1,8 @@
 # Review screen design brief
 
-> The MVP uses design A (classic) only. Designs B and C are parked, see `BACKLOG.md`. The readability
-> rules, the screen flow and the player bars below still apply.
+> None of the three designs below was kept. The current look follows chess.com: dark greys, wood board
+> and pieces, its move signs, and a white bubble for the verdict. The readability rules, the screen flow
+> and the player bars below still apply.
 
 It was written for three review designs and refines section 3.4 of `SPEC.md`.
 

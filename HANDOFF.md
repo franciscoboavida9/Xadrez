@@ -3,9 +3,12 @@
 **Start here in a new session.** Then `DESIGN_BRIEF.md` (how it should look) and `SPEC.md` (the
 original request, with corrections at the top).
 
-**What this is:** a simple MVP on branch `mvp-simplify`. One page: board on the left, one panel on the
-right with three steps (my games, summary, review). Everything else is on `parked/extra-features` and
-listed in `BACKLOG.md`. Nothing is deployed.
+**What this is:** a simple MVP, on `main`. One page: board on the left, one panel on the right with
+three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
+`BACKLOG.md`. Nothing is deployed.
+
+**Waiting for review:** branch `prototype/chesscom-wood`, the MVP with a new look. Francisco liked none
+of the three designs and asked for chess.com's dark greys, wood board and wood pieces.
 
 **How Francisco wants to work:** short explanations, sensible decisions without many questions, and
 everything verified before it is called done. Push the branch; Francisco reviews and merges. Never open
@@ -30,7 +33,7 @@ The laptop slows down under long load. Measured back to back while warm, the par
 
 ## Next steps
 
-1. Francisco reviews and merges `mvp-simplify`.
+1. Francisco reviews `prototype/chesscom-wood`.
 2. Decide what comes back from `BACKLOG.md`.
 3. Deploy on Vercel with root directory `apps/web` and Deployment Protection set to "All Deployments".
    Ask first.
@@ -51,6 +54,8 @@ The laptop slows down under long load. Measured back to back while warm, the par
   browser; test live sync in a visible window.
 - `scripts/.cache/` (downloaded games, calibration data) is not in git and exists only on this laptop.
   The scripts download the games again when needed.
-- **Licences:** Stockfish is GPL-3.0 and the pieces are GPLv2+. Fine while this is private; revisit the
-  MIT `LICENSE` before the repo or app goes public.
+- **Wood set:** `npm run wood` draws `review/board.webp` and `review/pieces/*.webp`; shapes, colours and
+  grain are in `scripts/build-wood.ts`. chess.com refuses scripted downloads of its own images (403).
+- **Before going public:** Stockfish is GPL-3.0, so revisit the MIT `LICENSE`. The look imitates
+  chess.com closely, so it needs changing too.
 - Not tested on a real phone.

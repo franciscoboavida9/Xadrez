@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '../review/icons';
+import { PanelHead } from '../review/PanelHead';
 import { STRENGTHS, updateSettings, useSettings, type Strength } from '../settings';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
@@ -28,26 +29,36 @@ export function GameList({ username }: { username: string }) {
   const toggle = (form: 'settings' | 'pgn') => setOpen(open === form ? null : form);
   return (
     <section className="cl-panel" aria-label="My games">
-      <header className="cl-title cl-title-games">
-        <h1>My games</h1>
-        <button type="button" className="cl-tool" disabled={busy} onClick={sync}>
-          <Icon name="sync" size={20} />
-          Sync
-        </button>
-        <button
-          type="button"
-          className="cl-tool"
-          aria-label="Settings"
-          title="Settings"
-          aria-expanded={open === 'settings'}
-          onClick={() => toggle('settings')}
-        >
-          <Icon name="settings" size={22} />
-        </button>
-        <p className="cl-status" role="status" title={status}>
-          {status}
-        </p>
-      </header>
+      <PanelHead
+        title="My Games"
+        left={
+          <button
+            type="button"
+            className="cl-tool"
+            aria-label="Sync"
+            title="Check chess.com for new games"
+            disabled={busy}
+            onClick={sync}
+          >
+            <Icon name="sync" size={22} />
+          </button>
+        }
+        right={
+          <button
+            type="button"
+            className="cl-tool"
+            aria-label="Settings"
+            title="Settings"
+            aria-expanded={open === 'settings'}
+            onClick={() => toggle('settings')}
+          >
+            <Icon name="settings" />
+          </button>
+        }
+      />
+      <p className="cl-status cl-sync" role="status" title={status}>
+        {status}
+      </p>
       {open === 'settings' && <SettingsForm />}
       {open === 'pgn' && <PgnForm />}
       <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>

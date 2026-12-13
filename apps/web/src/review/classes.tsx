@@ -17,60 +17,55 @@ export const CLASS_LABEL: Record<Classification, string> = {
 /** CSS colour of a class. The values live in index.css. */
 export const classColor = (c: Classification) => `var(--c-${c})`;
 
-/** Our own symbols, drawn on a 24x24 grid on a rounded tile. */
+const exclamation = (x: number) => (
+  <path key={x} d={`M${x - 1.9} 4.8h3.8l-.7 8.4h-2.4zM${x - 1.7} 15h3.4v3.4h-3.4z`} />
+);
+const question = (x: number) => (
+  <g key={x}>
+    <path
+      d={`M${x - 2.6} 8.6c0-3.6 5.4-3.6 5.4 0 0 2.2-2.7 2.3-2.7 4.8`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+    />
+    <path d={`M${x - 1.6} 15h3.4v3.4h-3.4z`} />
+  </g>
+);
+
+/** The usual chess.com signs, drawn by us on a 24x24 grid. */
 const SYMBOL: Record<Classification, ReactNode> = {
-  // cut gem
-  brilliant: <path d="M8 7h8l3 4-7 8-7-8zM5 11h14M10 11l2 8 2-8-2-4z" />,
-  // rising double chevron
-  great: <path d="m6.5 12 5.5-5 5.5 5M6.5 17.500l5.500-5 5.500 5" />,
-  // bullseye
-  best: (
-    <>
-      <circle cx="12" cy="12" r="6.5" />
-      <circle cx="12" cy="12" r="2" fill="currentColor" />
-    </>
+  brilliant: [exclamation(8.9), exclamation(15.1)],
+  great: exclamation(12),
+  best: <path d="m12 4.3 2.3 4.9 5.3.7-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.7z" />,
+  excellent: (
+    <path d="M5.5 11h2.7v7.2H5.5zM9.3 11l2.5-3.2.3-3c1.9-.3 2.9 1 2.7 2.7L14.4 9.7h3.3c1 0 1.6.8 1.4 1.7l-1.2 5.4c-.2.9-.9 1.4-1.7 1.4h-5.1l-1.8-.8z" />
   ),
-  // double tick
-  excellent: <path d="m4.500 12.500 3.500 3.500 7-8M12 15.500l.8.500 7-8" />,
-  // single tick
-  good: <path d="m6.500 12.500 4 4 7.500-9" />,
-  // bookmark
-  book: <path d="M8 6h8v12.500l-4-3.500-4 3.500z" />,
-  // wave
-  inaccuracy: <path d="M5 13.500c2.300-4.500 4.700-4.500 7-1.500s4.700 3 7-1.500" />,
-  // falling line
-  mistake: <path d="M6 7.500 11 12l2-2 5 6.500M18 12v4.500h-4.500" />,
-  // dashed ring with a slash
+  good: <path d="m5.2 12.4 2.2-2.2 2.9 2.9 6.3-6.4 2.2 2.2-8.5 8.7z" />,
+  book: (
+    <path d="M4.7 7c2.3-.9 4.7-.7 6.7.6v10.2c-2-1.2-4.4-1.4-6.7-.6zM19.3 7c-2.3-.9-4.7-.7-6.7.6v10.2c2-1.2 4.4-1.4 6.7-.6z" />
+  ),
+  inaccuracy: [question(8.7), exclamation(15.8)],
+  mistake: question(12),
   miss: (
-    <>
-      <circle cx="12" cy="12" r="6.5" strokeDasharray="4.2 2.6" />
-      <path d="m9.500 14.500 5-5" />
-    </>
+    <path d="m7.9 5.7 4.1 4.1 4.1-4.1 2.2 2.2-4.1 4.1 4.1 4.1-2.2 2.2-4.1-4.1-4.1 4.1-2.2-2.2L9.8 12 5.7 7.9z" />
   ),
-  // bolt
-  blunder: <path d="M13.500 5 7.500 13h4l-1 6 6-8h-4z" fill="currentColor" />,
+  blunder: [question(8.2), question(15.6)],
 };
 
-export function ClassIcon({ type, size = 24 }: { type: Classification; size?: number }) {
+export function ClassIcon({ type, size = 24 }: { type: Classification; size?: number | string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width={size}
-      height={size}
       role="img"
       aria-label={CLASS_LABEL[type]}
-      style={{ flexShrink: 0, color: 'var(--class-symbol, #fff)' }}
+      style={{ display: 'block', flexShrink: 0, width: size, height: size, color: '#fff' }}
     >
-      <rect x="1" y="1" width="22" height="22" rx="7" style={{ fill: classColor(type) }} />
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <circle cx="12" cy="12" r="12" style={{ fill: classColor(type) }} />
+      {/* The same sign a little lower, as a soft edge. */}
+      <g fill="#000" color="#000" opacity="0.2" transform="translate(0 .7)">
         {SYMBOL[type]}
       </g>
+      <g fill="currentColor">{SYMBOL[type]}</g>
     </svg>
   );
 }
