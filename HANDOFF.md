@@ -8,9 +8,8 @@ three steps (my games, summary, review). Everything else is on `parked/extra-fea
 `BACKLOG.md`. Nothing is deployed.
 
 **Waiting for review:** branch `prototype/chesscom-wood`, the MVP with a new look. Francisco liked none
-of the three designs and asked for chess.com's dark greys. The pieces are Lichess's Merida set on a
-Lichess wood board. `wood4` is a stand-in until Francisco picks one of `wood`, `wood2`, `wood3`, `wood4`,
-`maple` and `maple2`.
+of the three designs and asked for chess.com's dark greys. Francisco then
+chose Lichess's Merida pieces and its `wood4` board.
 
 **How Francisco wants to work:** short explanations, sensible decisions without many questions, and
 everything verified before it is called done. Push the branch; Francisco reviews and merges. Never open
@@ -35,8 +34,7 @@ The laptop slows down under long load. Measured back to back while warm, the par
 
 ## Next steps
 
-1. Francisco picks the board: replace `review/board.jpg`, set the two `--coordinate-*` colours in
-   `index.css`, and update the README credits. Then Francisco reviews the branch.
+1. Francisco reviews and merges `prototype/chesscom-wood`.
 2. Decide what comes back from `BACKLOG.md`.
 3. Deploy on Vercel with root directory `apps/web` and Deployment Protection set to "All Deployments".
    Ask first.
