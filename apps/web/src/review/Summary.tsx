@@ -65,18 +65,20 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
         <div className="cl-summary-graph">
           <EvalGraph ctl={{ ...ctl, jump: openAt }} height={72} />
         </div>
-        <Row label="Players">
-          <Player ctl={ctl} color={left} />
-          <Player ctl={ctl} color={right} />
-        </Row>
-        <Row label="Accuracy">
-          <Box color={left} className="cl-accuracy">
-            <Accuracy stats={review.stats[left]} />
-          </Box>
-          <Box color={right} className="cl-accuracy">
-            <Accuracy stats={review.stats[right]} />
-          </Box>
-        </Row>
+        <div className="cl-players">
+          <Row label="Players">
+            <Player ctl={ctl} color={left} />
+            <Player ctl={ctl} color={right} />
+          </Row>
+          <Row label="Accuracy">
+            <Box color={left}>
+              <Accuracy stats={review.stats[left]} />
+            </Box>
+            <Box color={right}>
+              <Accuracy stats={review.stats[right]} />
+            </Box>
+          </Row>
+        </div>
 
         <div className="cl-counts">
           {classes.map((type) => (
@@ -99,10 +101,10 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
         </div>
 
         <Row label="Estimated Elo">
-          <Box color={left} className="cl-elo">
+          <Box color={left}>
             <Elo value={elo?.[left]} />
           </Box>
-          <Box color={right} className="cl-elo">
+          <Box color={right}>
             <Elo value={elo?.[right]} />
           </Box>
         </Row>
@@ -174,29 +176,23 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
-  const { name, rating } = ctl.record[color];
+  const { name } = ctl.record[color];
+  const won = ctl.record.result === (color === 'white' ? '1-0' : '0-1');
   const profile = useProfile(name, ctl.record.source === 'chesscom');
   return (
     <div className="cl-player">
-      <Avatar name={name} url={profile?.avatar ?? null} size={52} />
       <strong title={name}>{name}</strong>
-      {rating !== null && <span>{rating}</span>}
+      <span className="cl-avatar" data-won={won}>
+        <Avatar url={profile?.avatar ?? null} size="100%" />
+      </span>
     </div>
   );
 }
 
 /** A big number on the colour of that player's pieces. */
-function Box({
-  color,
-  className,
-  children,
-}: {
-  color: Color;
-  className: string;
-  children: ReactNode;
-}) {
+function Box({ color, children }: { color: Color; children: ReactNode }) {
   return (
-    <div className={`cl-box ${className}`} data-color={color}>
+    <div className="cl-box" data-color={color}>
       {children}
     </div>
   );
@@ -204,11 +200,7 @@ function Box({
 
 function CountRow({ type, mine, theirs }: { type: Classification; mine: number; theirs: number }) {
   const count = (value: number) => (
-    <span
-      className="cl-count"
-      style={{ color: value ? classColor(type) : undefined }}
-      data-zero={value === 0}
-    >
+    <span className="cl-count" style={{ color: classColor(type) }}>
       {value}
     </span>
   );

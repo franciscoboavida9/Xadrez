@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Color } from '@chess-review/core';
 import { useProfile } from '../library/profiles';
+import pawn from './pieces/bP.svg';
 
 /** chess.com uses a few codes of its own next to the ISO ones. */
 const SPECIAL_FLAGS: Record<string, string> = {
@@ -32,40 +33,30 @@ function Flag({ country }: { country: string | null }) {
   );
 }
 
-export function Avatar({
-  name,
-  url,
-  size = 44,
-}: {
-  name: string;
-  url: string | null;
-  size?: number;
-}) {
+/** The player's chess.com picture, or a grey pawn for players without one. */
+export function Avatar({ url, size = 44 }: { url: string | null; size?: number | string }) {
   const [broken, setBroken] = useState<string | null>(null);
-  const style = {
-    width: size,
-    height: size,
-    borderRadius: 'var(--radius)',
-    flexShrink: 0,
-  };
-  if (url && broken !== url)
-    return (
-      <img
-        src={url}
-        alt=""
-        referrerPolicy="no-referrer"
-        onError={() => setBroken(url)}
-        style={{ ...style, objectFit: 'cover' }}
-      />
-    );
-  // Our own placeholder: a figure on a colour picked from the name.
-  const hue = [...name.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const found = url !== null && broken !== url;
   return (
-    <svg viewBox="0 0 44 44" aria-hidden="true" style={style}>
-      <rect width="44" height="44" fill={`hsl(${hue} 34% 42%)`} />
-      <circle cx="22" cy="17" r="7.5" fill={`hsl(${hue} 45% 82%)`} />
-      <path d="M7 44c0-10 6-16 15-16s15 6 15 16z" fill={`hsl(${hue} 45% 82%)`} />
-    </svg>
+    <img
+      src={found ? url : pawn}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => found && setBroken(url)}
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        boxSizing: 'border-box',
+        objectFit: 'cover',
+        borderRadius: 'var(--radius)',
+        ...(!found && {
+          padding: 3,
+          background: '#e7e6e4',
+          filter: 'contrast(0.45) brightness(1.2)',
+        }),
+      }}
+    />
   );
 }
 
@@ -137,7 +128,7 @@ export function PlayerBar({ color, name, rating, lookUp, seconds, toMove }: Play
       data-testid={`player-${color}`}
       style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, minWidth: 0 }}
     >
-      <Avatar name={name} url={profile?.avatar ?? null} />
+      <Avatar url={profile?.avatar ?? null} />
       <div
         style={{
           flex: 1,
