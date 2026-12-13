@@ -48,17 +48,25 @@ PGN" for any other game.
 
 ## How the numbers are made
 
-- **Accuracy** follows Lichess's formula, so it differs from chess.com's.
+- **Accuracy** is made to resemble chess.com's, whose formula is secret. Every move scores 100 minus a
+  penalty for the winning chances it gives up, and bad moves count for more in the game's average. The
+  two constants are fitted on games with chess.com's own numbers; on other games the result is 4.7
+  points off on average. Lichess's formula is in `lichess.ts`, for comparison.
 - **Move labels** come from the share of winning chances a move gives up. Brilliant, Great and Miss
   have extra rules, because chess.com's are secret.
-- **Estimated Elo** starts from the player's real rating and moves it up or down, depending on how the
-  accuracy in this game compares with what is typical at that rating. It says how well someone played
-  this game, not how strong they are.
+- **Best** is the engine's choice, or a move that gives up less than 0.5% win chance, which is less than
+  the noise of a search. Analysing a game again gives exactly the same result.
+- **Estimated Elo** is the chess.com rating at which people typically play moves like these. Maia-3, a
+  model trained on human games, tells which rating explains the moves best. The players' real ratings
+  are not used. If Maia-3 cannot load, a simpler formula on the engine's numbers takes over. The result
+  is rounded up to the next multiple of 50.
+
+`CALIBRATION.md` has the measurements behind these choices.
 
 ## Known limits
 
-- The Elo needs the players' ratings, so a pasted PGN without them gets no estimate. Games with fewer
-  than 15 moves per side are marked as unreliable.
+- One game says little about a rating: the estimated Elo is off by about 170 points on average. Games with
+  fewer than 15 moves per side are marked as unreliable.
 - Games opened with "Paste PGN" are not added to the list.
 - Clearing the browser's data deletes the saved analyses. They can be made again.
 
@@ -80,6 +88,8 @@ Both Lichess assets are unmodified copies. Their authors and licences are as lis
 | Part                                 | Author                                                                 | Licence      | Source                                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
 | Stockfish 19 (lite, single-threaded) | The Stockfish developers; JavaScript port by Nathan Rugg and Chess.com | GPL-3.0      | `stockfish` on npm                                                          |
+| Maia-3 (5M, rating model)            | CSSLab, University of Toronto                                          | AGPL-3.0     | [CSSLab/maia3](https://github.com/CSSLab/maia3)                             |
+| ONNX Runtime                         | Microsoft                                                              | MIT          | `onnxruntime-web` on npm                                                    |
 | Opening names                        | Lichess                                                                | CC0          | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) |
 | Board component                      | Ryan Gregory                                                           | MIT          | `react-chessboard` on npm                                                   |
 | chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |

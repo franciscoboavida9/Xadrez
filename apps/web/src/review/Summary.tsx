@@ -148,15 +148,14 @@ function Accuracy({ stats }: { stats: PlayerStats }) {
 
 function eloNote(elo: EloEstimate | null): string {
   if (!elo) return 'Ready when the analysis is done.';
-  if (elo.white === null && elo.black === null) return 'Needs the players’ ratings in the PGN.';
   if (elo.confidence === 'low') return 'This game is too short for a reliable estimate.';
-  return 'Rough estimate: real rating, adjusted for accuracy in this game.';
+  return 'Rough estimate from the moves of this game only.';
 }
 
 /** `undefined` while the analysis runs, null when there is no estimate. */
 function Elo({ value }: { value: number | null | undefined }) {
   if (value === undefined) return <Empty />;
-  return value === null ? <>–</> : <>≈ {value}</>;
+  return value === null ? <>–</> : <>{value}</>;
 }
 
 /** Holds the place of a number that is not known yet. */

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatScore, gameAccuracy, moveAccuracy, winPercent, winPercentFromCp } from '../src';
+import {
+  formatScore,
+  gameAccuracy,
+  lichessAccuracy,
+  lichessMoveAccuracy,
+  moveAccuracy,
+  winPercent,
+  winPercentFromCp,
+} from '../src';
 import lichessGames from './lichess-games.json';
 
 describe('win percentage', () => {
@@ -22,23 +30,47 @@ describe('win percentage', () => {
   });
 });
 
-describe('accuracy', () => {
+describe('accuracy like chess.com', () => {
+  it('is 100 for a perfect move and falls with the loss', () => {
+    expect(moveAccuracy(0)).toBe(100);
+    const at = [0, 0.02, 0.05, 0.1, 0.2, 0.5].map(moveAccuracy);
+    expect(at).toEqual([...at].sort((a, b) => b - a));
+    expect(at[5]).toBeGreaterThan(0);
+  });
+  it('lets bad moves weigh more than an ordinary average does', () => {
+    const losses = [0, 0, 0, 0.3];
+    const average = losses.map(moveAccuracy).reduce((a, b) => a + b) / losses.length;
+    expect(gameAccuracy(losses)!).toBeLessThan(average);
+    expect(gameAccuracy([0, 0])).toBeCloseTo(100);
+    expect(gameAccuracy([])).toBeNull();
+  });
+  it('has the fitted constants', () => {
+    // A typical game: scripts/fit-accuracy.ts prints the constants behind this.
+    expect(gameAccuracy([0, 0, 0.01, 0.02, 0, 0.05, 0.15, 0, 0.03, 0.3])).toBeCloseTo(60.85, 1);
+  });
+  it('stays between 0 and 100', () => {
+    expect(gameAccuracy([1, 1, 1])!).toBeGreaterThanOrEqual(0);
+    expect(gameAccuracy([0, 0, 0])!).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('accuracy like Lichess', () => {
   it('gives 100 when nothing is lost and includes the +1 bonus', () => {
-    expect(moveAccuracy(50, 50)).toBe(100);
-    expect(moveAccuracy(40, 60)).toBe(100);
-    expect(moveAccuracy(60, 50)).toBeCloseTo(64.58, 1);
-    expect(moveAccuracy(100, 0)).toBe(0);
+    expect(lichessMoveAccuracy(50, 50)).toBe(100);
+    expect(lichessMoveAccuracy(40, 60)).toBe(100);
+    expect(lichessMoveAccuracy(60, 50)).toBeCloseTo(64.58, 1);
+    expect(lichessMoveAccuracy(100, 0)).toBe(0);
   });
 
   it.each(lichessGames)('reproduces Lichess game $id', ({ evals, accuracy }) => {
-    const ours = gameAccuracy([15, ...evals]);
-    expect(Math.abs(ours.white! - accuracy.white)).toBeLessThanOrEqual(1);
-    expect(Math.abs(ours.black! - accuracy.black)).toBeLessThanOrEqual(1);
+    const ours = lichessAccuracy([15, ...evals]);
+    expect(Math.round(ours.white!)).toBe(accuracy.white);
+    expect(Math.round(ours.black!)).toBe(accuracy.black);
   });
 
   it('copes with very short games', () => {
-    expect(gameAccuracy([15])).toEqual({ white: null, black: null });
-    expect(gameAccuracy([15, 20]).white).toBe(100);
-    expect(gameAccuracy([15, 20]).black).toBeNull();
+    expect(lichessAccuracy([15])).toEqual({ white: null, black: null });
+    expect(lichessAccuracy([15, 20]).white).toBe(100);
+    expect(lichessAccuracy([15, 20]).black).toBeNull();
   });
 });

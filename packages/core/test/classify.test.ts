@@ -3,6 +3,8 @@ import {
   boardFromFen,
   classifyMove,
   explain,
+  gameAccuracy,
+  moveAccuracy,
   parsePgn,
   positionKey,
   reviewGame,
@@ -66,6 +68,15 @@ describe('static exchange evaluation', () => {
 });
 
 describe('classification by expected points lost', () => {
+  it('is Best for the engine’s choice and for any other move that loses next to nothing', () => {
+    const at = (san: string, after: number) =>
+      play(QUIET, san, [[cp(50), 'f1b5']], [cp(after), 'g8f6']).classification;
+    expect(at('Bb5', 20)).toBe('best');
+    expect(at('a3', 50)).toBe('best');
+    expect(at('a3', 70)).toBe('best');
+    expect(at('a3', 47)).toBe('best');
+    expect(at('a3', 40)).toBe('excellent');
+  });
   const lossOf = (after: number) =>
     play(
       QUIET,
@@ -281,10 +292,21 @@ describe('reviewGame', () => {
     expect(review.opening).toEqual({ eco: 'C70', name: 'Ruy Lopez: Morphy Defense' });
     expect(review.moves.map((m) => m.classification)).toEqual([
       ...Array<string>(6).fill('book'),
-      'excellent',
+      'best',
     ]);
     expect(review.stats.white.counts.book).toBe(3);
-    expect(review.stats.white.accuracy).toBe(100);
+    expect(review.stats.white.accuracy).toBeCloseTo(100);
+  });
+  it('builds the game accuracy from the same losses as the labels', () => {
+    // Black's 2... Nc6 drops a rook according to the engine.
+    const worse = evals.map((e, i) => (i >= 4 ? evaluation(e.fen, [cp(500), 'a2a4']) : e));
+    const { moves, stats } = reviewGame(game, worse, {});
+    const blunder = moves[3]!;
+    expect(blunder.classification).toBe('blunder');
+    expect(blunder.accuracy).toBe(moveAccuracy(blunder.loss));
+    const losses = moves.flatMap((m, i) => (i % 2 ? [m.loss] : []));
+    expect(stats.black.accuracy).toBe(gameAccuracy(losses));
+    expect(stats.white.accuracy).toBeCloseTo(100);
   });
   it('rejects a mismatched number of evaluations', () => {
     expect(() => reviewGame(game, evals.slice(1), {})).toThrow(/evaluations/);

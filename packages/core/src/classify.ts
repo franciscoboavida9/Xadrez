@@ -25,6 +25,8 @@ export interface ClassifyInput {
   before: PositionEval;
   after: PositionEval;
   isBook: boolean;
+  /** Only scripts/labels.ts changes this. */
+  bestMargin?: number;
 }
 
 const zone = (win: number): number =>
@@ -53,13 +55,15 @@ export function classifyMove(input: ClassifyInput): {
   winAfter: number;
 } {
   const { move, previous, previousLoss, before, after, isBook } = input;
+  const { bestMargin = CONFIG.best.margin } = input;
   const pov = move.color;
   const [best, second] = before.lines;
+  /** The engine's own choice, as opposed to a move that is just as good. */
   const isBest = best.pv[0] === move.uci;
   const winBefore = winPercent(best.score, pov);
   // The best move loses nothing by definition; the difference is only search noise.
-  const winAfter = isBest ? winBefore : winPercent(after.lines[0].score, pov);
-  const loss = isBest ? 0 : Math.max(0, (winBefore - winAfter) / 100);
+  const winAfter = isBest ? winBefore : Math.min(winBefore, winPercent(after.lines[0].score, pov));
+  const loss = (winBefore - winAfter) / 100;
   const result = (classification: Classification) => ({
     classification,
     loss,
@@ -87,7 +91,7 @@ export function classifyMove(input: ClassifyInput): {
     )
       return result('great');
   }
-  if (isBest) return result('best');
+  if (isBest || loss <= bestMargin) return result('best');
 
   const { miss } = CONFIG;
   if (
@@ -122,6 +126,10 @@ export const reviewStart = (
   return { moves: [], evals: [], stats: { white: none(), black: none() }, opening: null };
 };
 
+/** Opening theory is perfect play. Its positions only get a glance, so their loss is mostly noise. */
+const lossForAccuracy = ({ classification, loss }: Pick<MoveReview, 'classification' | 'loss'>) =>
+  classification === 'book' ? 0 : loss;
+
 /** Turns engine output for every position (moves + 1 entries) into a full game review. */
 export function reviewGame(game: ParsedGame, evals: PositionEval[], book: OpeningBook): GameReview {
   if (evals.length !== game.moves.length + 1)
@@ -145,29 +153,27 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     return {
       ply: move.ply,
       ...verdict,
-      accuracy: moveAccuracy(verdict.winBefore, verdict.winAfter),
+      accuracy: moveAccuracy(lossForAccuracy(verdict)),
       evalAfter: after.lines[0].score,
     };
   });
 
   const cps = evals.map((e) => toCappedCp(e.lines[0].score));
-  const startColor = game.moves[0]?.color ?? 'white';
-  const accuracy = gameAccuracy(cps, startColor);
   const statsFor = (color: Color): PlayerStats => {
     const counts = emptyCounts();
+    const losses: number[] = [];
     let lost = 0;
-    let total = 0;
     game.moves.forEach((move, i) => {
       if (move.color !== color) return;
-      total++;
+      losses.push(lossForAccuracy(moves[i]!));
       counts[moves[i]!.classification]++;
       const sign = color === 'white' ? 1 : -1;
       lost += Math.max(0, sign * (cps[i]! - cps[i + 1]!));
     });
     return {
-      moves: total,
-      acpl: total ? lost / total : 0,
-      accuracy: accuracy[color] ?? 100,
+      moves: losses.length,
+      acpl: losses.length ? lost / losses.length : 0,
+      accuracy: gameAccuracy(losses) ?? 100,
       counts,
     };
   };

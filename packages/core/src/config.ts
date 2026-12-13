@@ -8,8 +8,15 @@ export const CONFIG = {
     /** ...which gets the full budget if it costs at least this much win chance. */
     glanceGap: 8,
   },
+  /**
+   * A move that is not the engine's choice is Best too if it loses no more than this, which is less
+   * than the noise of a search. See CALIBRATION.md.
+   */
+  best: { margin: 0.005 },
   /** chess.com's published expected-points limits. */
   loss: { excellent: 0.02, good: 0.05, inaccuracy: 0.1, mistake: 0.2 },
+  /** Fitted, see accuracy.ts. */
+  accuracy: { decay: 11.02, power: 0.277 },
   great: {
     /** The second-best move must cost at least this much. */
     minGapToSecond: 0.12,
@@ -38,23 +45,8 @@ export const CONFIG = {
   elo: {
     min: 100,
     max: 2800,
+    /** Estimates are rounded up to a multiple of this. `min` and `max` are multiples too. */
+    step: 50,
     shortGameMoves: 15,
-    /**
-     * ln(100 - accuracy) that is typical at a rating: start + perPoint * rating. Straight lines
-     * through both players of 260 of Francisco's games, analysed with the Fast budget.
-     */
-    typicalError: {
-      bullet: { start: 3.585, perPoint: -0.000441 },
-      blitz: { start: 3.697, perPoint: -0.000755 },
-      rapid: { start: 3.495, perPoint: -0.000414 },
-    },
-    /** Keeps a flawless game from counting as infinitely strong. */
-    errorFloor: 3,
-    /**
-     * Rating points per unit of ln(error), so halving the errors is worth about 280 points. A choice,
-     * not a fit: the spread of ratings over the spread of ln(error) gives 475, and it is a bit lower
-     * because one game is partly luck.
-     */
-    pointsPerStep: 400,
   },
 } as const;

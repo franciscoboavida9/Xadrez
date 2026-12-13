@@ -34,26 +34,6 @@ most items need some rework to fit in again.
 | Design B, library: light, dashboard-like          | Works                                     | `apps/web/src/review/designs/library/`          |
 | Design C, maia: gradients, Elo as the hero number | Works; its font only exists on Windows    | `apps/web/src/review/designs/maia/`             |
 
-## Estimated Elo
-
-| Feature                      | State                                                   | Where on the parked branch                                               |
-| ---------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Maia-3 plus a fitted formula | Works; adds a 12 MB download. Needs a refit (see below) | `packages/core/src/elo/`, `apps/web/src/elo/`, `apps/web/public/models/` |
-| Calibration scripts          | Work                                                    | `scripts/analyse.ts`, `scripts/fit.ts`, `scripts/export_maia.py`         |
-| Search budget comparison     | Works                                                   | `scripts/budget.ts`                                                      |
-
-Average distance from the real rating, on 260 games (520 players) the models had not seen:
-
-| Method                                    | Error, in points |
-| ----------------------------------------- | ---------------- |
-| Guessing the average for the time control | 267              |
-| Formula on accuracy and mistakes, no Maia | 248              |
-| Maia-3 plus a small formula               | 163              |
-
-So Maia is the one to bring back if the estimate should not depend on the real rating. The parked
-`model.json` is still the older fit on 95 games. To refit, run `npx tsx scripts/fit.ts` on the parked
-branch; its input, `scripts/.cache/analysed.jsonl`, exists only on Francisco's laptop.
-
 ## Never built
 
 - `COMPARISON.md` with 5 recent games next to chess.com's own numbers.

@@ -1,4 +1,11 @@
-import type { ByColor, GameResult, PlayerInfo, PositionEval, TimeClass } from '@chess-review/core';
+import type {
+  ByColor,
+  GameResult,
+  MaiaResult,
+  PlayerInfo,
+  PositionEval,
+  TimeClass,
+} from '@chess-review/core';
 
 export interface GameInfo {
   /** The chess.com uuid, or a hash of a pasted PGN. */
@@ -36,12 +43,14 @@ export interface MonthRecord {
   games: number;
 }
 
-/** Engine output for one game. Everything else is derived from it, so rules can change freely. */
+/** Engine and rating-model output for one game. Everything else is derived from it, so rules can change freely. */
 export interface AnalysisRecord {
   /** `${gameId}|${engine}|${strength}` */
   key: string;
   gameId: string;
   evals: PositionEval[];
+  /** Null when the rating model could not run. */
+  maia: MaiaResult | null;
   updatedAt: number;
 }
 

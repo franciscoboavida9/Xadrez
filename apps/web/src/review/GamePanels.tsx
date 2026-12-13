@@ -35,7 +35,7 @@ export function GamePanels({ id }: { id: string }) {
   const { live, error, retry } = useAnalysis(
     id,
     strength,
-    Boolean(loaded?.record && !loaded.analysis),
+    Boolean(loaded?.record && !loaded.analysis?.maia),
   );
 
   const record = loaded?.record;
@@ -48,7 +48,7 @@ export function GamePanels({ id }: { id: string }) {
       const review = reviewGame(game, analysis.evals, book);
       const elo = estimateElo({
         stats: review.stats,
-        ratings: { white: record.white.rating, black: record.black.rating },
+        maia: analysis.maia,
         timeClass: record.timeClass,
       });
       return { record, game, review, elo, me, analysis: { done: true, percent: 100 } };

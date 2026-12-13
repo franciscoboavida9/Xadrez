@@ -1,26 +1,21 @@
 import { Chess } from 'chess.js';
 import { needsSecondLine } from './classify';
 import { CONFIG } from './config';
-import { terminalEval, type Search } from './engine';
-import type { ParsedGame, PositionEval, Score } from './types';
+import { terminalEval, type Lines, type RunTask, type Search } from './engine';
+import type { ParsedGame, ParsedMove, PositionEval, Score } from './types';
 import { winPercent } from './winprob';
 
 export interface EvaluateOptions {
-  /** Search budget per position. */
+  /** Search budget for each position. */
   nodes: number;
   /** Half-moves that are still opening theory. They only need a glance. */
   bookPlies: number;
-  /** How many searches may wait in the engine pool at the same time. */
-  parallel: number;
   signal?: AbortSignal;
-  /** Called for every evaluated position, roughly in game order, and again if it is refined. */
+  /** Called once for every evaluated position, roughly in game order. */
   onEval?: (index: number, evaluation: PositionEval) => void;
   /** Share of the work done, 0-1. */
   onProgress?: (share: number) => void;
 }
-
-/** The first pass takes about this share of the time. */
-const FIRST_PASS = 0.85;
 
 const otherMoves = (fen: string, played: string): string[] =>
   new Chess(fen)
@@ -28,60 +23,57 @@ const otherMoves = (fen: string, played: string): string[] =>
     .map((move) => move.from + move.to + (move.promotion ?? ''))
     .filter((uci) => uci !== played);
 
-async function inParallel<T>(items: T[], parallel: number, work: (item: T) => Promise<void>) {
-  let next = 0;
-  const lane = async () => {
-    while (next < items.length) await work(items[next++]!);
-  };
-  await Promise.all(Array.from({ length: parallel }, lane));
+/** The best move apart from the one that was played. Looks closer only if it seems much worse. */
+async function secondBest(search: Search, move: ParsedMove, [best]: Lines, nodes: number) {
+  const moves = otherMoves(move.fenBefore, move.uci);
+  if (moves.length === 0) return null;
+  const lookUp = async (budget: number) =>
+    (await search({ fen: move.fenBefore, nodes: Math.round(budget), moves }))[0];
+  const gap = (score: Score) => winPercent(best.score, move.color) - winPercent(score, move.color);
+  const second = await lookUp(nodes * CONFIG.search.glance);
+  return gap(second.score) >= CONFIG.search.glanceGap ? lookUp(nodes) : second;
 }
 
 /**
- * Evaluates every position of a game once (moves + 1 results). Afterwards it looks up the
- * second-best move, but only where that decides between Best, Great and Brilliant.
+ * Evaluates every position of a game (moves + 1 results), plus the second-best move where the label
+ * depends on it. Every position is a task of its own that starts from a cleared
+ * engine, so the same game and budget always give the same result, however many engines there are.
  */
 export async function evaluateGame(
   game: ParsedGame,
-  search: Search,
-  { nodes, bookPlies, parallel, signal, onEval, onProgress }: EvaluateOptions,
+  run: RunTask,
+  { nodes, bookPlies, signal, onEval, onProgress }: EvaluateOptions,
 ): Promise<PositionEval[]> {
   const fens = [game.initialFen, ...game.moves.map((move) => move.fenAfter)];
-  const evals = new Array<PositionEval>(fens.length);
-  const save = (index: number, evaluation: PositionEval) => {
-    evals[index] = evaluation;
-    onEval?.(index, evaluation);
+  let done = 0;
+
+  const evaluate = async (fen: string, index: number): Promise<PositionEval> => {
+    const over = terminalEval(fen);
+    if (over) return { fen, lines: [over] };
+    const inBook = index < bookPlies;
+    // The last book position is the starting point for judging the first real move.
+    const budget = inBook ? Math.min(nodes, CONFIG.search.bookNodes) : nodes;
+    const move = game.moves[index];
+    return run(async (search) => {
+      const top = await search({ fen, nodes: budget });
+      const result: PositionEval = { fen, lines: [top[0]] };
+      if (!move || inBook) return result;
+      if (needsSecondLine(move, game.moves[index - 1] ?? null, result)) {
+        const second = await secondBest(search, move, top, nodes);
+        if (second) result.lines.push(second);
+      }
+      return result;
+    }, signal);
   };
 
-  let done = 0;
-  await inParallel([...fens.keys()], parallel, async (index) => {
-    const fen = fens[index]!;
-    // The last book position is the starting point for judging the first real move.
-    const budget = index < bookPlies ? Math.min(nodes, CONFIG.search.bookNodes) : nodes;
-    const line = terminalEval(fen) ?? (await search({ fen, nodes: budget }, signal));
-    save(index, { fen, lines: [line] });
-    onProgress?.((++done / fens.length) * FIRST_PASS);
-  });
-
-  const unclear = game.moves.filter(
-    (move, i) =>
-      move.ply > bookPlies && needsSecondLine(move, game.moves[i - 1] ?? null, evals[i]!),
+  const evals = await Promise.all(
+    fens.map(async (fen, index) => {
+      const evaluation = await evaluate(fen, index);
+      onEval?.(index, evaluation);
+      onProgress?.(++done / fens.length);
+      return evaluation;
+    }),
   );
-  let refined = 0;
-  await inParallel(unclear, parallel, async (move) => {
-    const index = move.ply - 1;
-    const { fen, lines } = evals[index]!;
-    const moves = otherMoves(fen, move.uci);
-    if (moves.length > 0) {
-      const lookUp = (budget: number) => search({ fen, nodes: budget, moves }, signal);
-      const gap = (score: Score) =>
-        winPercent(lines[0].score, move.color) - winPercent(score, move.color);
-      let second = await lookUp(Math.round(nodes * CONFIG.search.glance));
-      if (gap(second.score) >= CONFIG.search.glanceGap) second = await lookUp(nodes);
-      save(index, { fen, lines: [lines[0], second] });
-    }
-    onProgress?.(FIRST_PASS + (++refined / unclear.length) * (1 - FIRST_PASS));
-  });
   signal?.throwIfAborted();
-  onProgress?.(1);
   return evals;
 }

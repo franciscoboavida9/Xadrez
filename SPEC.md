@@ -14,7 +14,7 @@ with `DESIGN_BRIEF.md`, those two are right.
 - A simple MVP first: one page with the board on the left and one panel on the right (my games, then
   the summary, then the review). `README.md` describes it.
 - Set aside for later, on the branch `parked/extra-features` and listed in `BACKLOG.md`: designs B and
-  C, trends, filters, batch analysis, Maia and the fitted Elo, Retry and backups.
+  C, trends, filters, batch analysis, Retry and backups.
 - One app (`apps/web`, Vite + React) instead of three separate prototypes. This replaces the layout in
   section 2 and the separate stacks in section 6.
 - npm workspaces instead of pnpm.
@@ -33,20 +33,24 @@ with `DESIGN_BRIEF.md`, those two are right.
 - One engine needs about two minutes per game at depth 16, so up to six run side by side.
 - Each position gets a fixed number of nodes instead of a depth: 150,000 for "Fast", 500,000 for
   "Deep", and half of that on phones.
-- There is no MultiPV 2. The second-best move is looked up only where it decides between Best, Great
-  and Brilliant.
+- There is no MultiPV 2: it costs more and did not make the labels better (`CALIBRATION.md`). The
+  second-best move is looked up only where it decides between Best, Great and Brilliant.
+- The engine is cleared before every position, so a game always gets the same result.
 
 **Accuracy and labels (4.2, 4.3)**
 
-- Lichess adds 1 point to every move's accuracy (capped at 100) and caps evaluations at 1000
-  centipawns. Both are included.
+- The app uses a formula fitted to chess.com's accuracies instead of Lichess's. Lichess's is kept in
+  `lichess.ts` and gives the same numbers as Lichess itself. It adds 1 point to every move's accuracy
+  (capped at 100) and caps evaluations at 1000 centipawns.
+- A move that loses less than 0.5% win chance is Best, even if the engine preferred another one.
 - chess.com also adjusts its labels to the player's rating, so ours will not always match.
 
 **Estimated Elo (4.5, 6)**
 
-- The MVP starts from the player's real rating and adjusts it by how the accuracy compares with what is
-  typical at that rating. `elo/heuristic.ts` does not exist; see `packages/core/src/elo.ts`.
-- If Maia comes back, use Maia-3, not Maia-2. Maia-2 puts everyone under 1100 in one group, and 81% of
+- The real ratings are not used. The estimate comes from Maia-3 plus a small fitted formula, with a
+  formula on the engine's numbers as the fallback: `packages/core/src/elo/`. `elo/heuristic.ts` does
+  not exist. The shown number is rounded up to a multiple of 50.
+- It is Maia-3, not Maia-2. Maia-2 puts everyone under 1100 in one group, and 81% of
   the player ratings in these games are below that. Maia-3 covers 600-2600 and runs in the browser, so
   no Python service is needed. Its licence is AGPL-3.0, not MIT.
 

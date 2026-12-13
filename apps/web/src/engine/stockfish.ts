@@ -3,7 +3,7 @@ import type { Strength } from '../settings';
 
 const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
 /** Part of every cache key. Change it when a new engine or budget should replace old results. */
-export const ENGINE_ID = 'sf19-lite-1';
+export const ENGINE_ID = 'sf19-lite-2';
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);
@@ -31,7 +31,7 @@ export const engine = new EnginePool(
   Math.max(1, Math.min(IS_PHONE ? 3 : 6, cores - 1)),
 );
 
-/** Positions searched per move, see scripts/budget.ts for how the numbers were chosen. */
+/** Positions searched for each best move. CALIBRATION.md compares them. */
 const NODES: Record<Strength, number> = { fast: 150_000, deep: 500_000 };
 export const nodesFor = (strength: Strength): number =>
   IS_PHONE ? NODES[strength] / 2 : NODES[strength];
