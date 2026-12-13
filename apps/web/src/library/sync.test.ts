@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { store } from '../storage';
-import { addPgn, loadOlder, syncRecent } from './sync';
 
 const raw = (uuid: string, change = {}) => ({
   uuid,
@@ -19,8 +18,16 @@ const raw = (uuid: string, change = {}) => ({
 });
 
 const requests: string[] = [];
+let store: (typeof import('../storage'))['store'];
+let sync: typeof import('./sync');
 beforeEach(async () => {
-  await store.clear();
+  // An empty browser every time.
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  vi.resetModules();
+  const { default: Dexie } = await import('dexie');
+  Dexie.dependencies.indexedDB = indexedDB;
+  ({ store } = await import('../storage'));
+  sync = await import('./sync');
   requests.length = 0;
   vi.useFakeTimers({ now: new Date('2026-12-13T12:00:00Z'), toFake: ['Date'] });
   vi.stubGlobal('fetch', async (url: string) => {
@@ -45,32 +52,30 @@ afterEach(() => {
 });
 
 describe('syncRecent', () => {
-  it('fetches the last two months once, then only the current one', async () => {
-    expect(await syncRecent('Me')).toBe(2);
-    expect(requests).toEqual(['2026/12', '2026/11']);
-    requests.length = 0;
-    expect(await syncRecent('Me')).toBe(0);
-    expect(requests).toEqual(['2026/12']);
+  it('fetches only the current month', async () => {
+    expect(await sync.syncRecent('Me')).toBe(1);
+    expect(await sync.syncRecent('Me')).toBe(0);
+    expect(requests).toEqual(['2026/12', '2026/12']);
   });
 
   it('fills in the months missed since the last visit', async () => {
     vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
-    await syncRecent('Me');
+    await sync.syncRecent('Me');
     requests.length = 0;
     vi.setSystemTime(new Date('2026-12-13T12:00:00Z'));
-    expect(await syncRecent('Me')).toBe(2);
+    expect(await sync.syncRecent('Me')).toBe(2);
     expect(requests).toEqual(['2026/12', '2026/11', '2026/10']);
   });
 
   it('reports a wrong name, but not a month without games', async () => {
     vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
-    expect(await syncRecent('Me')).toBe(1);
+    expect(await sync.syncRecent('Me')).toBe(0);
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
-    await expect(syncRecent('nobody')).rejects.toThrow(/does not know/);
+    await expect(sync.syncRecent('nobody')).rejects.toThrow(/does not know/);
   });
 
   it('translates chess.com fields', async () => {
-    await syncRecent('Me');
+    await sync.syncRecent('Me');
     expect(await store.getGame('dec')).toMatchObject({
       result: '1-0',
       ending: 'resignation',
@@ -80,23 +85,41 @@ describe('syncRecent', () => {
   });
 });
 
-describe('loadOlder', () => {
-  it('goes back one month at a time until there is enough', async () => {
-    await syncRecent('Me');
+describe('olderMonth', () => {
+  it('goes back one month with games at a time', async () => {
+    await sync.syncRecent('Me');
     requests.length = 0;
-    expect(await loadOlder('Me', 1)).toBe(1);
-    expect(requests).toEqual(['archives', '2026/10']);
-    expect(await loadOlder('Me', 1)).toBe(1);
-    expect(await loadOlder('Me', 1)).toBe(0);
+    expect(await sync.olderMonth('Me', null)).toBe('2026/12');
+    expect(requests).toEqual([]);
+    expect(await sync.olderMonth('Me', '2026/12')).toBe('2026/11');
+    expect(await sync.olderMonth('Me', '2026/11')).toBe('2026/10');
+    expect(await sync.olderMonth('Me', '2026/10')).toBe('2026/08');
+    expect(await sync.olderMonth('Me', '2026/08')).toBeNull();
+    expect(requests.filter((r) => r !== 'archives')).toEqual(['2026/11', '2026/10', '2026/08']);
+  });
+
+  it('uses saved months without asking chess.com again', async () => {
+    await sync.syncRecent('Me');
+    await sync.olderMonth('Me', '2026/12');
+    requests.length = 0;
+    expect(await sync.olderMonth('Me', '2026/12')).toBe('2026/11');
+    expect(requests).toEqual([]);
+  });
+
+  it('starts at the last month with games when the new month is still empty', async () => {
+    vi.setSystemTime(new Date('2027-01-01T12:00:00Z'));
+    await sync.syncRecent('Me');
+    expect(await sync.savedMonth('Me')).toBeNull();
+    expect(await sync.olderMonth('Me', null)).toBe('2026/12');
   });
 });
 
 describe('addPgn', () => {
   it('gives the same game the same id', async () => {
-    const id = await addPgn('[White "A"]\n\n1. e4 e5 *');
-    expect(await addPgn('[White "A"]\n\n1. e4 {hi} e5 *')).toBe(id);
-    expect(await addPgn('[White "B"]\n\n1. e4 e5 *')).not.toBe(id);
-    expect(await store.listGames()).toHaveLength(2);
-    await expect(addPgn('nonsense')).rejects.toThrow();
+    const id = await sync.addPgn('[White "A"]\n\n1. e4 e5 *');
+    expect(await sync.addPgn('[White "A"]\n\n1. e4 {hi} e5 *')).toBe(id);
+    expect(await sync.addPgn('[White "B"]\n\n1. e4 e5 *')).not.toBe(id);
+    expect(await store.listGames(0)).toHaveLength(2);
+    await expect(sync.addPgn('nonsense')).rejects.toThrow();
   });
 });

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { clockAt, type Color } from '@chess-review/core';
+import type { Color } from '@chess-review/core';
 import { useProfile } from '../library/profiles';
-import type { ReviewController } from './useReview';
 
 /** chess.com uses a few codes of its own next to the ISO ones. */
 const SPECIAL_FLAGS: Record<string, string> = {
@@ -121,19 +120,25 @@ function Clock({ seconds, color, active }: { seconds: number; color: Color; acti
   );
 }
 
-export function PlayerBar({ ctl, color }: { ctl: ReviewController; color: Color }) {
-  const { game, record, ply, fen } = ctl;
-  const player = record[color];
-  const onChessCom = record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/'));
-  const profile = useProfile(player.name, onChessCom);
-  const seconds = clockAt(game, ply, color);
-  const toMove: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
+export interface PlayerBarProps {
+  color: Color;
+  name: string;
+  rating: number | null;
+  /** Whether chess.com may know this player's avatar and country. */
+  lookUp: boolean;
+  /** Time left; null hides the clock. */
+  seconds: number | null;
+  toMove: boolean;
+}
+
+export function PlayerBar({ color, name, rating, lookUp, seconds, toMove }: PlayerBarProps) {
+  const profile = useProfile(name, lookUp);
   return (
     <div
       data-testid={`player-${color}`}
       style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, minWidth: 0 }}
     >
-      <Avatar name={player.name} url={profile?.avatar ?? null} />
+      <Avatar name={name} url={profile?.avatar ?? null} />
       <div
         style={{
           flex: 1,
@@ -152,14 +157,12 @@ export function PlayerBar({ ctl, color }: { ctl: ReviewController; color: Color 
             whiteSpace: 'nowrap',
           }}
         >
-          {player.name}
+          {name}
         </span>
-        {player.rating !== null && <span style={{ color: 'var(--muted)' }}>({player.rating})</span>}
+        {rating !== null && <span style={{ color: 'var(--muted)' }}>({rating})</span>}
         <Flag country={profile?.country ?? null} />
       </div>
-      {seconds !== null && (
-        <Clock seconds={seconds} color={color} active={toMove === color && ply < ctl.last} />
-      )}
+      {seconds !== null && <Clock seconds={seconds} color={color} active={toMove} />}
     </div>
   );
 }

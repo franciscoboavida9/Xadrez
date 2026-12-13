@@ -1,6 +1,4 @@
-import { IndexedDbStore } from './indexeddb';
-import type { GameStore } from './types';
+import { GameStore } from './indexeddb';
 
-export * from './types';
-/** The one place that decides where data lives. */
-export const store: GameStore = new IndexedDbStore();
+export const store = new GameStore();
+export type * from './types';

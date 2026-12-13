@@ -1,44 +1,54 @@
 @import 'tailwindcss';
 
 :root {
-  /* App surfaces (dark) */
-  --bg: #12191e;
-  --surface: #1c252c;
-  --surface-2: #26323a;
-  --line: #33424c;
-  --text: #eef3f4;
-  --muted: #a3b3bb;
-  --accent: #3cc4ab;
-  --accent-ink: #06231e;
+  /* Surfaces */
+  --bg: #1b1418;
+  --surface: #2a2026;
+  --surface-2: #40323a;
+  --line: #55434d;
+  --text: #f8f1ec;
+  --muted: #c3b2b4;
+  --accent: #f0b54a;
+  --accent-ink: #2b1c04;
+  --accent-edge: #b27a1c;
+  --button: #54424c;
+  --button-edge: #382a32;
+  --ivory: #f5ede3;
+  --ivory-ink: #2a2026;
+  --ebony: #120d10;
 
   /* Move classes: text and icon tiles */
-  --c-brilliant: #14b5a5;
-  --c-great: #4d8df6;
-  --c-best: #4caf50;
-  --c-excellent: #74b849;
-  --c-good: #93a862;
-  --c-book: #a98bd8;
-  --c-inaccuracy: #e0b21b;
-  --c-mistake: #f08a2c;
-  --c-miss: #ea5fa4;
-  --c-blunder: #ee4b4b;
+  --c-brilliant: #1fc2b0;
+  --c-great: #6a9dfa;
+  --c-best: #5bb85f;
+  --c-excellent: #8cc152;
+  --c-good: #a9b777;
+  --c-book: #b79ae4;
+  --c-inaccuracy: #e6cd3c;
+  --c-mistake: #f59440;
+  --c-miss: #f07ab3;
+  --c-blunder: #f75f5a;
 
-  /* Board, eval bar and graph */
-  --board-light: #e3e9e6;
-  --board-dark: #5f8a94;
+  /* Board, eval bar, graph and clocks */
+  --board-light: #f0e4d7;
+  --board-dark: #96707a;
+  --board-radius: 8px;
   --arrow-played: #e0a526;
   --arrow-best: #2f9e6e;
-  --board-picked: rgb(255 214 90 / 0.6);
-  --eval-white: #f4f5f2;
-  --eval-black: #2d363d;
-  --graph-white: #eef1ee;
-  --graph-black: #3b464e;
+  --eval-white: #f5ede3;
+  --eval-black: #40323a;
+  --graph-white: #f0e4d7;
+  --graph-black: #55434d;
+  --graph-radius: 12px;
+  --clock-active: #f0b54a;
 
   /* Move list */
+  --move-size: 17px;
+  --move-height: 44px;
   --move-row-alt: rgb(255 255 255 / 0.035);
   --move-hover: rgb(255 255 255 / 0.08);
-  --move-active: rgb(255 255 255 / 0.17);
-  --move-time: #64757f;
+  --move-active: #55434d;
+  --move-time: #8a7580;
 
   color-scheme: dark;
 }
@@ -56,8 +66,7 @@ body {
   font-size: 16px;
   line-height: 1.5;
 }
-button,
-select {
+button {
   cursor: pointer;
 }
 button:disabled {
@@ -68,50 +77,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* Shared controls for the library and settings pages */
-@layer components {
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 20px;
-    border-radius: 14px;
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .btn:hover:not(:disabled) {
-    filter: brightness(1.15);
-  }
-  .btn:disabled {
-    opacity: 0.5;
-  }
-  .btn-primary {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-  .card {
-    border-radius: 20px;
-    background: var(--surface);
-    padding: 24px;
-  }
-  .field {
-    min-height: 48px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    padding: 0 14px;
-    font-size: 16px;
-  }
-}
-
-/* Move list, shared by all designs */
+/* Move list */
 .moves {
   overflow-y: auto;
   overscroll-behavior: contain;

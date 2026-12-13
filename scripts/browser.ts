@@ -4,16 +4,13 @@
  * chess.com answers headless browsers with a bot challenge, so its API is replayed from the games
  * that scripts/games.ts downloaded. Everything else is the real app.
  */
-import { existsSync, readFileSync } from 'node:fs';
 import { chromium, type Page } from '@playwright/test';
 import { allGames, PLAYER } from './games';
 
 export const URL_BASE = process.env['APP_URL'] ?? 'http://localhost:5173';
-export const SEED = process.env['SEED'] ?? 'scripts/.cache/seed.json';
 
 export async function openApp(
   viewport = { width: 1440, height: 1000 },
-  { seed = true } = {},
 ): Promise<{ page: Page; errors: string[]; close: () => Promise<void> }> {
   const games = await allGames();
   const browser = await chromium.launch();
@@ -45,14 +42,5 @@ export async function openApp(
     const country = name === PLAYER ? 'PT' : name === 'shimm38' ? 'SG' : 'XX';
     return json({ country: `https://api.chess.com/pub/country/${country}` });
   });
-  if (seed && existsSync(SEED)) {
-    await page.goto(`${URL_BASE}/settings`);
-    await page.setInputFiles('input[type=file]', {
-      name: 'seed.json',
-      mimeType: 'application/json',
-      buffer: readFileSync(SEED),
-    });
-    await page.getByText('Backup imported.').waitFor();
-  }
   return { page, errors, close: () => browser.close() };
 }

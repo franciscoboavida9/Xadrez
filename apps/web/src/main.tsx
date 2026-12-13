@@ -1,29 +1,21 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { App } from './App';
+import { warmUp } from './analysis/analyse';
 import './index.css';
-
-const LibraryPage = lazy(async () => ({
-  default: (await import('./library/LibraryPage')).LibraryPage,
-}));
-const ReviewPage = lazy(async () => ({
-  default: (await import('./review/ReviewPage')).ReviewPage,
-}));
-const SettingsPage = lazy(async () => ({ default: (await import('./SettingsPage')).SettingsPage }));
+import './app.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <Suspense>
-        <Routes>
-          <Route path="/game/:id" element={<ReviewPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<LibraryPage />} />
-        </Routes>
-      </Suspense>
+      <Routes>
+        <Route path="/game/:id" element={<App />} />
+        <Route path="*" element={<App />} />
+      </Routes>
     </BrowserRouter>
   </StrictMode>,
 );
 
-// Once the first screen is there, load the engine, rating model and opening book for later.
-setTimeout(() => void import('./analysis/analyse').then(({ warmUp }) => warmUp()), 1500);
+// Once the first screen is there, load the engine and opening book for later.
+setTimeout(warmUp, 1500);

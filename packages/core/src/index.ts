@@ -11,5 +11,4 @@ export * from './engine';
 export * from './classify';
 export * from './evaluate';
 export * from './explain';
-export * from './elo/maia';
-export * from './elo/estimate';
+export * from './elo';

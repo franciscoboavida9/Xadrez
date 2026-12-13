@@ -118,8 +118,6 @@ export interface GameReview {
 
 export type Confidence = 'low' | 'medium' | 'high';
 
-export interface EloEstimate {
-  white: number;
-  black: number;
+export interface EloEstimate extends ByColor<number | null> {
   confidence: Confidence;
 }

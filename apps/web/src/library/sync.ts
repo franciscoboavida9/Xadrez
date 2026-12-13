@@ -6,7 +6,7 @@ import {
   type ChessComGame,
   type GameResult,
 } from '@chess-review/core';
-import { store, type GameRecord } from '../storage';
+import { store, type GameRecord, type MonthRecord } from '../storage';
 
 const client = new ChessComClient();
 
@@ -72,26 +72,33 @@ const monthOf = (time: number): string =>
 const shiftMonth = (month: string, count: number): string =>
   monthOf(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + count));
 
-async function fetchMonths(user: string, months: string[]): Promise<number> {
-  let added = 0;
-  for (const month of months) {
-    const games = await client.monthGames(user, month).catch(async (error: unknown) => {
-      if (!(error instanceof ChessComError) || error.status !== 404) throw error;
-      // Either a month without games or a wrong name. This throws if it is the name.
-      await client.listMonths(user);
-      return [];
-    });
-    added += await store.addGames(games.filter((g) => /\b1\. /.test(g.pgn!)).map(fromChessCom));
-    // chess.com publishes with a delay, so a month stays open for a few days after it ends.
-    const closed = Date.parse(`${shiftMonth(month, 1).replace('/', '-')}-04`) < Date.now();
-    await store.putMonth({ id: `${user}/${month}`, complete: closed });
-  }
+/** When a "yyyy/mm" month starts, in milliseconds. */
+export const startOfMonth = (month: string): number =>
+  Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1);
+
+/** Saves the games of one month. Returns how many were new. */
+async function fetchMonth(user: string, month: string): Promise<number> {
+  const all = await client.monthGames(user, month).catch(async (error: unknown) => {
+    if (!(error instanceof ChessComError) || error.status !== 404) throw error;
+    // Either a month without games or a wrong name. This throws if it is the name.
+    await client.listMonths(user);
+    return [];
+  });
+  // Some games end before the first move.
+  const games = all.filter((g) => /\b1\. /.test(g.pgn!)).map(fromChessCom);
+  const added = await store.addGames(games);
+  // chess.com publishes with a delay, so a month stays open for a few days after it ends.
+  const closed = Date.parse(`${shiftMonth(month, 1).replace('/', '-')}-04`) < Date.now();
+  await store.putMonth({ id: `${user}/${month}`, complete: closed, games: games.length });
   return added;
 }
 
-async function knownMonths(user: string): Promise<Map<string, boolean>> {
+const userOf = (username: string) => username.trim().toLowerCase();
+
+/** The saved months of one player, by "yyyy/mm". */
+async function savedMonths(user: string): Promise<Map<string, MonthRecord>> {
   const records = (await store.listMonths()).filter((m) => m.id.startsWith(`${user}/`));
-  return new Map(records.map((m) => [m.id.slice(user.length + 1), m.complete]));
+  return new Map(records.map((m) => [m.id.slice(user.length + 1), m]));
 }
 
 /**
@@ -99,36 +106,47 @@ async function knownMonths(user: string): Promise<Map<string, boolean>> {
  * missed since the last visit are filled in too. Returns the number of new games.
  */
 export async function syncRecent(username: string): Promise<number> {
-  const user = username.trim().toLowerCase();
-  const known = await knownMonths(user);
+  const user = userOf(username);
+  const saved = await savedMonths(user);
   const current = monthOf(Date.now());
-  // The very first time there is little to see early in the month, so take the previous one too.
-  const oldest = [...known.keys(), shiftMonth(current, -1)].sort()[0]!;
-  const wanted: string[] = [];
+  const oldest = [...saved.keys(), current].sort()[0]!;
+  let added = 0;
   for (let month = current; month >= oldest; month = shiftMonth(month, -1))
-    if (!known.get(month)) wanted.push(month);
-  return fetchMonths(user, wanted);
+    if (!saved.get(month)?.complete) added += await fetchMonth(user, month);
+  return added;
+}
+
+/** The newest saved month with games, at or before `last`. No network. */
+export async function savedMonth(
+  username: string,
+  last = monthOf(Date.now()),
+): Promise<string | null> {
+  const months = [...(await savedMonths(userOf(username)))];
+  return (
+    months
+      .filter(([month, { games }]) => month <= last && games > 0)
+      .map(([month]) => month)
+      .sort()
+      .at(-1) ?? null
+  );
 }
 
 /**
- * Loads months from before the oldest saved one, newest first, until at least `minimum` games
- * were added. Returns the number of new games; 0 means there is nothing older.
+ * The next month with games before `month`, or the newest one of all without it. Fetched from
+ * chess.com if it is not saved yet. Null if there is nothing older.
  */
-export async function loadOlder(
-  username: string,
-  minimum: number,
-  onProgress?: (added: number) => void,
-): Promise<number> {
-  const user = username.trim().toLowerCase();
-  const known = await knownMonths(user);
-  const months = (await client.listMonths(user)).reverse().filter((month) => !known.has(month));
-  let added = 0;
-  for (const month of months) {
-    if (added >= minimum) break;
-    added += await fetchMonths(user, [month]);
-    onProgress?.(added);
+export async function olderMonth(username: string, month: string | null): Promise<string | null> {
+  const user = userOf(username);
+  const last = month ? shiftMonth(month, -1) : monthOf(Date.now());
+  const found = await savedMonth(user, last);
+  if (found) return found;
+  const saved = await savedMonths(user);
+  for (const older of (await client.listMonths(user)).sort().reverse()) {
+    if (older > last || saved.has(older)) continue;
+    await fetchMonth(user, older);
+    if ((await savedMonth(user, older)) === older) return older;
   }
-  return added;
+  return null;
 }
 
 /** Saves a pasted PGN and returns its game id. Pasting the same game twice gives the same id. */
