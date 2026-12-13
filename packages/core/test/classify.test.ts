@@ -1,0 +1,297 @@
+import { describe, expect, it } from 'vitest';
+import {
+  boardFromFen,
+  classifyMove,
+  explain,
+  parsePgn,
+  positionKey,
+  reviewGame,
+  sacrificeOf,
+  squareIndex,
+  staticExchange,
+  type PositionEval,
+  type Score,
+} from '../src';
+import book from '../src/openings-data.json';
+import type { OpeningBook } from '../src';
+
+const cp = (value: number): Score => ({ kind: 'cp', cp: value });
+const evaluation = (fen: string, ...lines: [Score, string][]): PositionEval => ({
+  fen,
+  lines: lines.map(([score, pv]) => ({ score, pv: pv.split(' ').filter(Boolean), depth: 16 })) as [
+    PositionEval['lines'][0],
+  ],
+});
+/** A single move played from a position, with its neighbours' scores. */
+function play(
+  fen: string,
+  san: string,
+  before: [Score, string][],
+  after: [Score, string],
+  extra: { previousLoss?: number; previousCaptureOn?: string } = {},
+) {
+  const move = parsePgn(
+    `[SetUp "1"]\n[FEN "${fen}"]\n\n1${fen.includes(' b ') ? '...' : '.'} ${san} *`,
+  ).moves[0]!;
+  const previous = extra.previousCaptureOn
+    ? { ...move, to: extra.previousCaptureOn, captured: 'n' as const }
+    : null;
+  const input = {
+    move,
+    previous,
+    previousLoss: extra.previousLoss ?? 0,
+    before: evaluation(fen, ...(before as [[Score, string]])),
+    after: evaluation(move.fenAfter, after),
+    isBook: false,
+  };
+  return { ...input, ...classifyMove(input) };
+}
+
+const QUIET = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+
+describe('static exchange evaluation', () => {
+  const see = (fen: string, from: string, to: string) =>
+    staticExchange(boardFromFen(fen), squareIndex(from), squareIndex(to));
+  it('wins a free piece and loses a queen for a defended pawn', () => {
+    expect(see('4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1', 'd1', 'd5')).toBe(3);
+    expect(see('4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1', 'd1', 'd5')).toBe(-8);
+  });
+  it('sees through batteries', () => {
+    expect(see('3rk3/8/8/3p4/8/8/3R4/3RK3 w - - 0 1', 'd2', 'd5')).toBe(1);
+  });
+  it('does not let a king take a defended piece', () => {
+    expect(see('8/8/2k5/3p4/8/8/8/3RKR2 w - - 0 1', 'd1', 'd5')).toBe(-4);
+    expect(see('8/8/2k5/3p4/8/8/3R4/3RK3 w - - 0 1', 'd2', 'd5')).toBe(1);
+  });
+});
+
+describe('classification by expected points lost', () => {
+  const lossOf = (after: number) =>
+    play(
+      QUIET,
+      'a3',
+      [
+        [cp(50), 'f1b5'],
+        [cp(45), 'f1c4'],
+      ],
+      [cp(after), 'g8f6'],
+    ).classification;
+  it('follows the published limits', () => {
+    expect(lossOf(40)).toBe('excellent');
+    expect(lossOf(10)).toBe('good');
+    expect(lossOf(-40)).toBe('inaccuracy');
+    expect(lossOf(-120)).toBe('mistake');
+    expect(lossOf(-400)).toBe('blunder');
+  });
+  it('calls the top engine move best even if the next search disagrees', () => {
+    const r = play(
+      QUIET,
+      'Bb5',
+      [
+        [cp(50), 'f1b5'],
+        [cp(45), 'f1c4'],
+      ],
+      [cp(0), 'g8f6'],
+    );
+    expect(r.classification).toBe('best');
+    expect(r.loss).toBe(0);
+  });
+});
+
+describe('great and miss', () => {
+  it('needs an only move that changes the outcome', () => {
+    const great = play(
+      QUIET,
+      'Bb5',
+      [
+        [cp(20), 'f1b5'],
+        [cp(-300), 'f1c4'],
+      ],
+      [cp(20), 'g8f6'],
+    );
+    expect(great.classification).toBe('great');
+    const stillWinning = play(
+      QUIET,
+      'Bb5',
+      [
+        [cp(900), 'f1b5'],
+        [cp(400), 'f1c4'],
+      ],
+      [cp(900), 'g8f6'],
+    );
+    expect(stillWinning.classification).toBe('best');
+  });
+  it('flags an unpunished mistake, but not a blunder that loses the game', () => {
+    const before: [Score, string][] = [
+      [cp(400), 'f1b5'],
+      [cp(60), 'f1c4'],
+    ];
+    expect(play(QUIET, 'a3', before, [cp(30), 'g8f6'], { previousLoss: 0.3 }).classification).toBe(
+      'miss',
+    );
+    expect(
+      play(QUIET, 'a3', before, [cp(-500), 'g8f6'], { previousLoss: 0.3 }).classification,
+    ).toBe('blunder');
+    expect(play(QUIET, 'a3', before, [cp(30), 'g8f6']).classification).toBe('blunder');
+  });
+});
+
+describe('brilliant', () => {
+  const mate = (moves: number): Score => ({ kind: 'mate', moves, winner: 'white' });
+
+  it('finds Morphy’s queen sacrifice in the Opera Game', () => {
+    const fen = '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16';
+    const r = play(
+      fen,
+      'Qb8+',
+      [
+        [mate(2), 'b3b8 d7b8 d1d8'],
+        [cp(-20), 'b3e6'],
+      ],
+      [mate(1), 'd7b8 d1d8'],
+    );
+    expect(r.classification).toBe('brilliant');
+    expect(explain({ ...r, bestMove: { uci: 'b3b8', san: 'Qb8+' } })).toBe(
+      'Brilliant: offers the queen for a forced mate.',
+    );
+  });
+
+  it('finds Legal’s mate, where the queen is left hanging by a knight move', () => {
+    const fen = 'r2qkbnr/ppp2p1p/2np2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 6';
+    const r = play(
+      fen,
+      'Nxe5',
+      [
+        [cp(250), 'f3e5'],
+        [cp(40), 'h2h3'],
+      ],
+      [cp(250), 'd6e5 d1g4'],
+    );
+    expect(sacrificeOf(r.move)).toMatchObject({ piece: 'q' });
+    expect(r.classification).toBe('brilliant');
+  });
+
+  it('finds Byrne–Fischer 17...Be6, leaving the queen en prise', () => {
+    const fen = 'r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17';
+    const r = play(
+      fen,
+      'Be6',
+      [
+        [cp(-300), 'g4e6'],
+        [cp(150), 'b6b5'],
+      ],
+      [cp(-300), 'c5b6 e6c4'],
+    );
+    expect(sacrificeOf(r.move)).toMatchObject({ piece: 'q' });
+    expect(r.classification).toBe('brilliant');
+  });
+
+  it('ignores even trades, recaptures, winning positions and bad sacrifices', () => {
+    const trade = 'r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+    expect(
+      play(
+        trade,
+        'Bxc6',
+        [
+          [cp(30), 'b5c6'],
+          [cp(25), 'e1g1'],
+        ],
+        [cp(30), 'd7c6'],
+      ).classification,
+    ).toBe('best');
+    const opera = '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16';
+    expect(
+      play(
+        opera,
+        'Qb8+',
+        [
+          [mate(2), 'b3b8'],
+          [cp(900), 'b3e6'],
+        ],
+        [mate(1), 'd7b8'],
+      ).classification,
+    ).toBe('best');
+    expect(
+      play(
+        opera,
+        'Qb8+',
+        [
+          [cp(0), 'b3e6'],
+          [cp(-20), 'b3b7'],
+        ],
+        [cp(-900), 'd7b8'],
+      ).classification,
+    ).toBe('blunder');
+    expect(
+      play(
+        opera,
+        'Qxe6+',
+        [
+          [cp(300), 'b3e6'],
+          [cp(0), 'b3b7'],
+        ],
+        [cp(300), 'f7e6'],
+        {
+          previousCaptureOn: 'e6',
+        },
+      ).classification,
+    ).toBe('best');
+  });
+});
+
+describe('explanations', () => {
+  it('names the piece that hangs', () => {
+    const r = play(
+      QUIET,
+      'Nxe5',
+      [
+        [cp(40), 'f1b5'],
+        [cp(35), 'f1c4'],
+      ],
+      [cp(-350), 'c6e5 d2d4'],
+    );
+    expect(r.classification).toBe('blunder');
+    expect(explain({ ...r, bestMove: { uci: 'f1b5', san: 'Bb5' } })).toBe(
+      'Blunder: this leaves the knight on e5 to be won after taking the pawn. Bb5 was best.',
+    );
+  });
+  it('reports mates that were allowed or missed', () => {
+    const allowed = play(
+      QUIET,
+      'a3',
+      [[cp(40), 'f1b5']],
+      [{ kind: 'mate', moves: 2, winner: 'black' }, 'd8h4'],
+    );
+    expect(explain({ ...allowed, bestMove: null })).toBe('Blunder: this allows mate in 2.');
+    const missed = play(QUIET, 'a3', [[mateIn(1), 'f1b5']], [cp(0), 'g8f6']);
+    expect(explain({ ...missed, bestMove: { uci: 'f1b5', san: 'Bb5' } })).toBe(
+      'Blunder: Bb5 was mate in 1 move.',
+    );
+  });
+  const mateIn = (moves: number): Score => ({ kind: 'mate', moves, winner: 'white' });
+});
+
+describe('reviewGame', () => {
+  const game = parsePgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bf1 *');
+  const fens = [game.initialFen, ...game.moves.map((m) => m.fenAfter)];
+  const evals = fens.map((fen) => evaluation(fen, [cp(30), 'a2a4'], [cp(20), 'b2b4']));
+
+  it('labels book moves and names the opening', () => {
+    const review = reviewGame(game, evals, book as unknown as OpeningBook);
+    expect(review.opening).toEqual({ eco: 'C70', name: 'Ruy Lopez: Morphy Defense' });
+    expect(review.moves.map((m) => m.classification)).toEqual([
+      ...Array<string>(6).fill('book'),
+      'excellent',
+    ]);
+    expect(review.stats.white.counts.book).toBe(3);
+    expect(review.stats.white.accuracy).toBe(100);
+  });
+  it('rejects a mismatched number of evaluations', () => {
+    expect(() => reviewGame(game, evals.slice(1), {})).toThrow(/evaluations/);
+  });
+  it('keys positions without move counters', () => {
+    expect(positionKey(game.initialFen)).toBe(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -',
+    );
+  });
+});

@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ChessComClient, ChessComError } from '../src';
+
+const json = (body: unknown, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), { status, headers });
+
+describe('ChessComClient', () => {
+  it('lists months and drops variants', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({ archives: ['https://x/games/2026/12', 'https://x/games/2025/01'] }),
+      )
+      .mockResolvedValueOnce(
+        json({
+          games: [
+            { rules: 'chess', pgn: 'x' },
+            { rules: 'chess960', pgn: 'x' },
+            { rules: 'chess' },
+          ],
+        }),
+      );
+    const client = new ChessComClient({ fetch });
+    expect(await client.listMonths(' SomeOne ')).toEqual(['2025/01', '2026/12']);
+    expect(fetch.mock.calls[0]).toEqual([
+      'https://api.chess.com/pub/player/someone/games/archives',
+      // The browser adds the ETag itself; a header of our own would be refused.
+      { cache: 'no-cache' },
+    ]);
+    expect(await client.monthGames('someone', '2026/12')).toHaveLength(1);
+  });
+
+  it('never runs two requests at once', async () => {
+    let active = 0;
+    let peak = 0;
+    const fetch = vi.fn(async () => {
+      peak = Math.max(peak, ++active);
+      await new Promise((r) => setTimeout(r, 5));
+      active--;
+      return json({ games: [] });
+    });
+    const client = new ChessComClient({ fetch });
+    await Promise.all(['2026/01', '2026/02', '2026/03'].map((m) => client.monthGames('a', m)));
+    expect(peak).toBe(1);
+  });
+
+  it('backs off on 429 and keeps working after a failure', async () => {
+    const sleep = vi.fn(async () => {});
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json({}, 429))
+      .mockResolvedValueOnce(json({}, 429, { 'retry-after': '3' }))
+      .mockResolvedValueOnce(json({ archives: [] }))
+      .mockResolvedValueOnce(json({}, 404))
+      .mockResolvedValueOnce(json({ archives: [] }));
+    const client = new ChessComClient({ fetch, sleep });
+    expect(await client.listMonths('a')).toEqual([]);
+    expect(sleep.mock.calls).toEqual([[1000], [3000]]);
+    await expect(client.listMonths('nobody')).rejects.toBeInstanceOf(ChessComError);
+    expect(await client.listMonths('a')).toEqual([]);
+  });
+});

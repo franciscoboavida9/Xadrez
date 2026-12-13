@@ -1,0 +1,32 @@
+import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+const require = createRequire(import.meta.url);
+
+/** The engine is loaded as a plain worker script, so it is served as-is instead of bundled. */
+function copyEngine() {
+  const from = join(dirname(require.resolve('stockfish/package.json')), 'bin');
+  const to = join(import.meta.dirname, 'public/engine');
+  mkdirSync(to, { recursive: true });
+  for (const file of ['stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'])
+    copyFileSync(join(from, file), join(to, file));
+}
+copyEngine();
+
+/** Flags are served one by one, so only the ones on screen are downloaded. */
+cpSync(
+  join(dirname(require.resolve('flag-icons/package.json')), 'flags/4x3'),
+  join(import.meta.dirname, 'public/flags'),
+  { recursive: true },
+);
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
+  build: { target: 'es2023' },
+});

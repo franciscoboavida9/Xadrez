@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { clockAt, parsePgn, PgnError, timeClassOf } from '../src';
+
+// Layout of a real chess.com export, with the player names replaced.
+const CHESSCOM = `[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.02"]
+[Round "-"]
+[White "player_one"]
+[Black "player_two"]
+[Result "1-0"]
+[CurrentPosition "r1bqkbnr/ppp2Qpp/2np4/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"]
+[Timezone "UTC"]
+[ECO "C20"]
+[ECOUrl "https://www.chess.com/openings/Kings-Pawn-Opening"]
+[UTCDate "2026.11.02"]
+[UTCTime "20:15:01"]
+[WhiteElo "971"]
+[BlackElo "988"]
+[TimeControl "180+2"]
+[Termination "player_one won by checkmate"]
+[Link "https://www.chess.com/game/live/1"]
+
+1. e4 {[%clk 0:03:01.9]} 1... e5 {[%clk 0:03:00.5]} 2. Bc4 {[%clk 0:03:01]} 2... Nc6 {[%clk 0:02:55]} 3. Qh5 {[%clk 0:03:00]} 3... d6 {[%clk 0:02:50.1]} 4. Qxf7# {[%clk 0:02:58]} 1-0
+`;
+
+describe('parsePgn', () => {
+  it('reads a chess.com game with clocks', () => {
+    const game = parsePgn(CHESSCOM);
+    expect(game.white).toEqual({ name: 'player_one', rating: 971 });
+    expect(game.result).toBe('1-0');
+    expect(game.timeClass).toBe('blitz');
+    expect(game.date).toBe('2026-11-02');
+    expect(game.moves).toHaveLength(7);
+    expect(game.moves[0]).toMatchObject({ ply: 1, color: 'white', san: 'e4', uci: 'e2e4' });
+    expect(game.moves[0]!.clock).toBeCloseTo(181.9);
+    expect(game.moves[0]!.timeSpent).toBeCloseTo(0.1);
+    expect(game.moves[3]).toMatchObject({ clock: 175, timeSpent: 7.5 });
+    expect(game.moves[6]).toMatchObject({ san: 'Qxf7#', captured: 'p', piece: 'q' });
+    expect(game.moves[1]!.fenBefore).toBe(game.moves[0]!.fenAfter);
+  });
+
+  it('knows both clocks at every point of the game', () => {
+    const game = parsePgn(CHESSCOM);
+    expect([clockAt(game, 0, 'white'), clockAt(game, 0, 'black')]).toEqual([180, 180]);
+    expect([clockAt(game, 1, 'white'), clockAt(game, 1, 'black')]).toEqual([181.9, 180]);
+    expect([clockAt(game, 6, 'white'), clockAt(game, 6, 'black')]).toEqual([180, 170.1]);
+    expect(clockAt(parsePgn('[TimeControl "300"]\n\n1. e4 *'), 1, 'white')).toBeNull();
+  });
+
+  it('reads a bare move list', () => {
+    const game = parsePgn('1. e4 e5 2. Nf3');
+    expect(game.white).toEqual({ name: 'Unknown', rating: null });
+    expect(game.timeClass).toBe('unknown');
+    expect(game.moves.map((m) => m.san)).toEqual(['e4', 'e5', 'Nf3']);
+  });
+
+  it('starts from a custom position', () => {
+    const game = parsePgn('[SetUp "1"]\n[FEN "4k3/P7/8/8/8/8/8/4K3 w - - 0 1"]\n\n1. a8=Q+ *');
+    expect(game.moves[0]).toMatchObject({ uci: 'a7a8q', promotion: 'q' });
+  });
+
+  it('rejects junk, empty games and variants', () => {
+    expect(() => parsePgn('1. e4 Zz9')).toThrow(PgnError);
+    expect(() => parsePgn('')).toThrow(PgnError);
+    expect(() => parsePgn('[Variant "Chess960"]\n\n1. e4 *')).toThrow(/standard/);
+  });
+
+  it('derives the time class', () => {
+    expect(timeClassOf('60')).toBe('bullet');
+    expect(timeClassOf('180+2')).toBe('blitz');
+    expect(timeClassOf('600')).toBe('rapid');
+    expect(timeClassOf('1/86400')).toBe('daily');
+  });
+});

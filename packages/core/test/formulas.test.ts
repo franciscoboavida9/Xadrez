@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { formatScore, gameAccuracy, moveAccuracy, winPercent, winPercentFromCp } from '../src';
+import lichessGames from './lichess-games.json';
+
+describe('win percentage', () => {
+  it('matches the Lichess curve', () => {
+    expect(winPercentFromCp(0)).toBe(50);
+    expect(winPercentFromCp(100)).toBeCloseTo(59.1, 1);
+    expect(winPercentFromCp(-300)).toBeCloseTo(24.89, 1);
+  });
+  it('caps at 1000 centipawns and treats mate as the cap', () => {
+    expect(winPercentFromCp(5000)).toBe(winPercentFromCp(1000));
+    expect(winPercent({ kind: 'mate', moves: 3, winner: 'black' }, 'black')).toBe(
+      winPercentFromCp(1000),
+    );
+    expect(winPercent({ kind: 'mate', moves: 0, winner: 'white' }, 'black')).toBeCloseTo(2.46, 1);
+  });
+  it('formats scores', () => {
+    expect(formatScore({ kind: 'cp', cp: 35 })).toBe('+0.35');
+    expect(formatScore({ kind: 'cp', cp: -1250 })).toBe('-12.5');
+    expect(formatScore({ kind: 'mate', moves: 2, winner: 'black' })).toBe('-M2');
+  });
+});
+
+describe('accuracy', () => {
+  it('gives 100 when nothing is lost and includes the +1 bonus', () => {
+    expect(moveAccuracy(50, 50)).toBe(100);
+    expect(moveAccuracy(40, 60)).toBe(100);
+    expect(moveAccuracy(60, 50)).toBeCloseTo(64.58, 1);
+    expect(moveAccuracy(100, 0)).toBe(0);
+  });
+
+  it.each(lichessGames)('reproduces Lichess game $id', ({ evals, accuracy }) => {
+    const ours = gameAccuracy([15, ...evals]);
+    expect(Math.abs(ours.white! - accuracy.white)).toBeLessThanOrEqual(1);
+    expect(Math.abs(ours.black! - accuracy.black)).toBeLessThanOrEqual(1);
+  });
+
+  it('copes with very short games', () => {
+    expect(gameAccuracy([15])).toEqual({ white: null, black: null });
+    expect(gameAccuracy([15, 20]).white).toBe(100);
+    expect(gameAccuracy([15, 20]).black).toBeNull();
+  });
+});
