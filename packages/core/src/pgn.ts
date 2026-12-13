@@ -1,0 +1,107 @@
+import { Chess } from 'chess.js';
+import type { Color, GameResult, ParsedGame, ParsedMove, PlayerInfo, TimeClass } from './types';
+
+/** Estimated duration (base + 40 increments) decides the class, as on chess.com. */
+export function timeClassOf(timeControl: string | null): TimeClass {
+  if (!timeControl) return 'unknown';
+  if (timeControl.includes('/')) return 'daily';
+  const match = /^(\d+)(?:\+(\d+(?:\.\d+)?))?$/.exec(timeControl);
+  if (!match) return 'unknown';
+  const seconds = Number(match[1]) + 40 * Number(match[2] ?? 0);
+  if (seconds < 180) return 'bullet';
+  if (seconds < 600) return 'blitz';
+  return 'rapid';
+}
+
+function parseClock(comment: string | undefined): number | null {
+  const match = comment && /\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/.exec(comment);
+  if (!match) return null;
+  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+}
+
+function player(name: string | undefined, rating: string | undefined): PlayerInfo {
+  const value = Number(rating);
+  return {
+    name: name && name !== '?' ? name : 'Unknown',
+    rating: Number.isFinite(value) && value > 0 ? value : null,
+  };
+}
+
+export class PgnError extends Error {}
+
+export function parsePgn(pgn: string): ParsedGame {
+  const chess = new Chess();
+  try {
+    chess.loadPgn(pgn.trim());
+  } catch (cause) {
+    throw new PgnError('This PGN could not be read.', { cause });
+  }
+  const headers: Record<string, string> = {};
+  for (const [key, value] of Object.entries(chess.getHeaders()))
+    if (typeof value === 'string') headers[key] = value;
+
+  const variant = headers['Variant']?.toLowerCase();
+  if (variant && variant !== 'standard' && variant !== 'from position')
+    throw new PgnError(`Only standard chess is supported, not ${headers['Variant']}.`);
+
+  const history = chess.history({ verbose: true });
+  if (history.length === 0) throw new PgnError('This PGN contains no moves.');
+
+  const comments = new Map(chess.getComments().map((c) => [c.fen, c.comment]));
+  const timeControl =
+    headers['TimeControl'] && headers['TimeControl'] !== '-' ? headers['TimeControl'] : null;
+  const tc = /^(\d+)(?:\+(\d+(?:\.\d+)?))?$/.exec(timeControl ?? '');
+  const base = tc ? Number(tc[1]) : null;
+  const increment = Number(tc?.[2] ?? 0);
+  const lastClock: { w: number | null; b: number | null } = { w: base, b: base };
+
+  const moves = history.map((move, index): ParsedMove => {
+    const clock = parseClock(comments.get(move.after));
+    const before = lastClock[move.color];
+    const timeSpent =
+      clock !== null && before !== null ? Math.max(0, before + increment - clock) : null;
+    lastClock[move.color] = clock;
+    return {
+      ply: index + 1,
+      moveNumber: Number(move.before.split(' ')[5]),
+      color: move.color === 'w' ? 'white' : 'black',
+      san: move.san,
+      uci: move.from + move.to + (move.promotion ?? ''),
+      from: move.from,
+      to: move.to,
+      piece: move.piece,
+      captured: move.captured ?? null,
+      promotion: move.promotion ?? null,
+      fenBefore: move.before,
+      fenAfter: move.after,
+      clock,
+      timeSpent: timeSpent === null ? null : Math.round(timeSpent * 10) / 10,
+    };
+  });
+
+  const rawDate = headers['UTCDate'] ?? headers['Date'] ?? '';
+  return {
+    headers,
+    white: player(headers['White'], headers['WhiteElo']),
+    black: player(headers['Black'], headers['BlackElo']),
+    result: (['1-0', '0-1', '1/2-1/2'].includes(headers['Result'] ?? '')
+      ? headers['Result']
+      : '*') as GameResult,
+    timeControl,
+    timeClass: timeClassOf(timeControl),
+    date: /^\d{4}\.\d{2}\.\d{2}$/.test(rawDate) ? rawDate.replaceAll('.', '-') : null,
+    initialFen: history[0]!.before,
+    moves,
+  };
+}
+
+/** Seconds on a player's clock after `ply` half-moves. Null for games without clock times. */
+export function clockAt(game: ParsedGame, ply: number, color: Color): number | null {
+  if (!game.moves.some((move) => move.clock !== null)) return null;
+  for (let i = Math.min(ply, game.moves.length) - 1; i >= 0; i--) {
+    const move = game.moves[i]!;
+    if (move.color === color && move.clock !== null) return move.clock;
+  }
+  const base = /^(\d+)(?:\+[\d.]+)?$/.exec(game.timeControl ?? '');
+  return base ? Number(base[1]) : null;
+}

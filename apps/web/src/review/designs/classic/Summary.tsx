@@ -1,0 +1,210 @@
+import { useState, type ReactNode } from 'react';
+import {
+  CLASSIFICATIONS,
+  type Classification,
+  type Color,
+  type PlayerStats,
+} from '@chess-review/core';
+import { useProfile } from '../../../library/profiles';
+import { ClassIcon, classColor, CLASS_LABEL, summaryClasses } from '../../classes';
+import { EvalGraph } from '../../EvalGraph';
+import { Avatar } from '../../PlayerBar';
+import type { ReviewController } from '../../useReview';
+import { Icon } from './icons';
+
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function resultTitle({ record, me }: ReviewController): string {
+  if (record.result === '*') return 'Unfinished game';
+  if (record.result === '1/2-1/2') return 'Draw';
+  const winner: Color = record.result === '1-0' ? 'white' : 'black';
+  if (me) return winner === me ? 'You won' : 'You lost';
+  return winner === 'white' ? 'White won' : 'Black won';
+}
+
+/** Screen 1: the game at a glance. Every row shares the same three columns: label, me, opponent. */
+export function Summary({ ctl }: { ctl: ReviewController }) {
+  const { record, review, elo, left, right, analysis } = ctl;
+  const percent = Math.round(analysis.percent);
+  const [expanded, setExpanded] = useState(false);
+  const classes = expanded ? CLASSIFICATIONS : summaryClasses(review.stats).main;
+  // The graph opens the review on the move that was clicked.
+  const openAt = (ply: number) => {
+    ctl.startReview();
+    ctl.jump(ply);
+  };
+
+  return (
+    <section className="cl-panel" aria-label="Game summary" data-provisional={!analysis.done}>
+      <header className="cl-title">
+        <h1>
+          {resultTitle(ctl)}
+          {record.ending && <small> by {record.ending}</small>}
+        </h1>
+        {analysis.done ? (
+          <p className="cl-status">
+            {review.opening?.name ?? record.opening ?? 'Chess game'}, {DATE.format(record.playedAt)}
+          </p>
+        ) : (
+          <Progress percent={percent} />
+        )}
+      </header>
+
+      <div className="cl-scroll">
+        <Row label="Players">
+          <Player ctl={ctl} color={left} />
+          <Player ctl={ctl} color={right} />
+        </Row>
+        <Row label="Accuracy">
+          <Box color={left} className="cl-accuracy">
+            <Accuracy stats={review.stats[left]} />
+          </Box>
+          <Box color={right} className="cl-accuracy">
+            <Accuracy stats={review.stats[right]} />
+          </Box>
+        </Row>
+
+        <div className="cl-summary-graph">
+          <EvalGraph ctl={{ ...ctl, jump: openAt }} height={56} />
+        </div>
+
+        <div className="cl-counts">
+          {classes.map((type) => (
+            <CountRow
+              key={type}
+              type={type}
+              mine={review.stats[left].counts[type]}
+              theirs={review.stats[right].counts[type]}
+            />
+          ))}
+          <button
+            type="button"
+            className="cl-more"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Show less' : 'Show more'}
+            <Icon name="chevron" size={20} />
+          </button>
+        </div>
+
+        <Row label="Game rating">
+          <Box color={left} className="cl-elo">
+            <Elo value={elo?.[left]} />
+          </Box>
+          <Box color={right} className="cl-elo">
+            <Elo value={elo?.[right]} />
+          </Box>
+        </Row>
+        <p className="cl-note" data-warning={elo?.confidence === 'low'}>
+          {!elo
+            ? 'Ready when the analysis is done.'
+            : elo.confidence === 'low'
+              ? 'This game is too short for a reliable rating estimate.'
+              : 'The strength each of you showed in this one game.'}
+        </p>
+      </div>
+
+      <footer className="cl-start">
+        <button
+          type="button"
+          className={analysis.done ? 'cl-btn cl-btn-primary' : 'cl-btn'}
+          onClick={ctl.startReview}
+        >
+          {analysis.done ? 'Start Review' : `Start now · ${percent}%`}
+        </button>
+      </footer>
+    </section>
+  );
+}
+
+function Progress({ percent }: { percent: number }) {
+  return (
+    <div className="cl-status cl-progress">
+      <span>Analysing</span>
+      <div
+        role="progressbar"
+        aria-label="Analysis"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span style={{ width: `${percent}%` }} />
+      </div>
+      <strong>{percent}%</strong>
+    </div>
+  );
+}
+
+function Accuracy({ stats }: { stats: PlayerStats }) {
+  return stats.moves ? <>{stats.accuracy.toFixed(1)}</> : <Empty />;
+}
+
+function Elo({ value }: { value: number | undefined }) {
+  return value === undefined ? <Empty /> : <>≈ {value}</>;
+}
+
+/** Holds the place of a number that is not known yet. */
+function Empty() {
+  return <span className="cl-empty" role="img" aria-label="Not ready yet" />;
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="cl-row">
+      <h2 className="cl-label">{label}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
+  const { name, rating } = ctl.record[color];
+  const profile = useProfile(name, ctl.record.source === 'chesscom');
+  return (
+    <div className="cl-player">
+      <Avatar name={name} url={profile?.avatar ?? null} size={48} />
+      <strong title={name}>{name}</strong>
+      {rating !== null && <span>{rating}</span>}
+    </div>
+  );
+}
+
+/** A big number on the colour of that player's pieces. */
+function Box({
+  color,
+  className,
+  children,
+}: {
+  color: Color;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`cl-box ${className}`} data-color={color}>
+      {children}
+    </div>
+  );
+}
+
+function CountRow({ type, mine, theirs }: { type: Classification; mine: number; theirs: number }) {
+  const count = (value: number) => (
+    <span
+      className="cl-count"
+      style={{ color: value ? classColor(type) : undefined }}
+      data-zero={value === 0}
+    >
+      {value}
+    </span>
+  );
+  return (
+    <div className="cl-row cl-count-row" data-testid={`count-${type}`}>
+      <span className="cl-label">{CLASS_LABEL[type]}</span>
+      {count(mine)}
+      <span className="cl-count-icon" aria-hidden="true">
+        <ClassIcon type={type} size={30} />
+      </span>
+      {count(theirs)}
+    </div>
+  );
+}

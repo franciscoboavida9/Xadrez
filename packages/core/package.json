@@ -1,0 +1,13 @@
+{
+  "name": "@chess-review/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openings-data": "./src/openings-data.json"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}

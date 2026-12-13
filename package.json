@@ -1,0 +1,39 @@
+{
+  "name": "chess-review",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @chess-review/web",
+    "build": "npm run build -w @chess-review/web",
+    "test": "node scripts/vitest.mjs run",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p apps/web --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "bench": "tsx scripts/budget.ts",
+    "openings": "tsx scripts/build-openings.ts",
+    "calibrate:analyse": "tsx scripts/analyse.ts",
+    "perf": "tsx scripts/perf.ts",
+    "preview": "npm run preview -w @chess-review/web"
+  },
+  "devDependencies": {
+    "@chess-review/core": "*",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "chess.js": "^1.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "onnxruntime-node": "^1.31.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

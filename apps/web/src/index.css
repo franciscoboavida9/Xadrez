@@ -1,0 +1,177 @@
+@import 'tailwindcss';
+
+:root {
+  /* App surfaces (dark) */
+  --bg: #12191e;
+  --surface: #1c252c;
+  --surface-2: #26323a;
+  --line: #33424c;
+  --text: #eef3f4;
+  --muted: #a3b3bb;
+  --accent: #3cc4ab;
+  --accent-ink: #06231e;
+
+  /* Move classes: text and icon tiles */
+  --c-brilliant: #14b5a5;
+  --c-great: #4d8df6;
+  --c-best: #4caf50;
+  --c-excellent: #74b849;
+  --c-good: #93a862;
+  --c-book: #a98bd8;
+  --c-inaccuracy: #e0b21b;
+  --c-mistake: #f08a2c;
+  --c-miss: #ea5fa4;
+  --c-blunder: #ee4b4b;
+
+  /* Board, eval bar and graph */
+  --board-light: #e3e9e6;
+  --board-dark: #5f8a94;
+  --arrow-played: #e0a526;
+  --arrow-best: #2f9e6e;
+  --board-picked: rgb(255 214 90 / 0.6);
+  --eval-white: #f4f5f2;
+  --eval-black: #2d363d;
+  --graph-white: #eef1ee;
+  --graph-black: #3b464e;
+
+  /* Move list */
+  --move-row-alt: rgb(255 255 255 / 0.035);
+  --move-hover: rgb(255 255 255 / 0.08);
+  --move-active: rgb(255 255 255 / 0.17);
+  --move-time: #64757f;
+
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Shared controls for the library and settings pages */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 20px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.15);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .card {
+    border-radius: 20px;
+    background: var(--surface);
+    padding: 24px;
+  }
+  .field {
+    min-height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    padding: 0 14px;
+    font-size: 16px;
+  }
+}
+
+/* Move list, shared by all designs */
+.moves {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: var(--move-size, 16px);
+}
+.moves-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 1fr;
+  align-items: center;
+  min-height: var(--move-height, 40px);
+  padding-inline: 8px;
+}
+.moves-row:nth-child(odd) {
+  background: var(--move-row-alt);
+}
+.moves-number {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.move {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: calc(var(--move-height, 40px) - 6px);
+  padding: 0 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-weight: 700;
+}
+.move:hover {
+  background: var(--move-hover);
+}
+.move[aria-current='true'] {
+  background: var(--move-active);
+}
+.move-icon {
+  display: grid;
+  flex-shrink: 0;
+}
+.move-san {
+  flex: 1;
+  white-space: nowrap;
+}
+.move-time {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 44px;
+  min-width: 14px;
+}
+.move-time > span {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--move-time);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
