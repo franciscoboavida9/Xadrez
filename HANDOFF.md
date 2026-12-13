@@ -7,12 +7,12 @@ original request, with corrections at the top).
 three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
 `BACKLOG.md`. Nothing is deployed.
 
-**Waiting for review:**
+**Merged on 13 December 2026:** better labels, accuracy close to chess.com's, and an Elo that does not use
+the real ratings (PR #4). `CALIBRATION.md` has every measurement.
 
-- `fix/analysis-numbers`: better labels, accuracy close to chess.com's, and an Elo that does not use the
-  real ratings. `CALIBRATION.md` has every measurement.
-- `prototype/chesscom-wood` has one commit that is not in `main`: `fefeafa`, the summary with names and
-  avatars next to the accuracy. `fix/analysis-numbers` starts from `main`, so it does not have it.
+**Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
+accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not
+been tested together with the new numbers.
 
 The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
 Lichess.
@@ -40,10 +40,14 @@ The laptop slows down under long load. Measured back to back while warm, the par
 
 ## Next steps
 
-1. Francisco reviews and merges `fix/analysis-numbers`, and decides about `fefeafa` (see above). Both
-   change `Summary.tsx`, in different places.
-2. Decide what comes back from `BACKLOG.md`.
-3. Deploy on Vercel with root directory `apps/web` and Deployment Protection set to "All Deployments".
+Francisco wants to keep improving the UI, and maybe add a backend later. Ask what to start with.
+
+1. `fefeafa` first (see above): start the next UI branch from `main`, bring it in and check the summary in
+   a browser.
+2. UI improvements. Board and pieces stay as they are.
+3. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
+4. Decide what comes back from `BACKLOG.md`.
+5. Deploy on Vercel with root directory `apps/web` and Deployment Protection set to "All Deployments".
    Ask first.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
