@@ -10,13 +10,15 @@ import {
 } from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
 import type { ReviewController } from './useReview';
+/** Lichess's "wood4" board. Credits are in README.md. */
+import boardImage from './board.jpg';
 
 const files = import.meta.glob<string>('./pieces/*.svg', {
   eager: true,
   query: '?url',
   import: 'default',
 });
-/** cburnett set by Colin M.L. Burnett, GPLv2+. */
+/** Merida set by Armando Hernandez Marroquin, GPLv2+. */
 const PIECES: PieceRenderObject = Object.fromEntries(
   Object.entries(files).map(([path, url]) => [
     path.slice(-6, -4),
@@ -24,7 +26,14 @@ const PIECES: PieceRenderObject = Object.fromEntries(
   ]),
 );
 
-const coordinates = (color: string): CSSProperties => ({ color, fontSize: 12, fontWeight: 700 });
+/** Coordinates grow with the board, as on chess.com. */
+const coordinate: CSSProperties = {
+  position: 'absolute',
+  fontSize: 'max(11px, 2.3cqw)',
+  fontWeight: 600,
+  lineHeight: 1,
+  userSelect: 'none',
+};
 
 interface BoardProps {
   fen: string;
@@ -64,7 +73,7 @@ function Board({ fen, orientation, shown }: BoardProps) {
       data-orientation={orientation}
       // The pieces do nothing, so keep them out of the keyboard order.
       inert
-      style={{ position: 'relative' }}
+      style={{ position: 'relative', containerType: 'inline-size' }}
     >
       <Chessboard
         options={{
@@ -76,17 +85,23 @@ function Board({ fen, orientation, shown }: BoardProps) {
           allowDrawingArrows: false,
           animationDurationInMs: 180,
           arrows,
-          boardStyle: { borderRadius: 'var(--board-radius, 10px)', overflow: 'hidden' },
-          lightSquareStyle: { backgroundColor: 'var(--board-light)' },
-          darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
-          lightSquareNotationStyle: coordinates('var(--board-dark)'),
-          darkSquareNotationStyle: coordinates('var(--board-light)'),
+          boardStyle: {
+            borderRadius: 'var(--board-radius)',
+            overflow: 'hidden',
+            background: `url(${boardImage}) 0 0 / 100% 100%`,
+          },
+          lightSquareStyle: { backgroundColor: 'transparent' },
+          darkSquareStyle: { backgroundColor: 'transparent' },
+          lightSquareNotationStyle: { color: 'var(--coordinate-on-light)' },
+          darkSquareNotationStyle: { color: 'var(--coordinate-on-dark)' },
+          numericNotationStyle: { ...coordinate, top: '5%', left: '5%' },
+          alphaNotationStyle: { ...coordinate, bottom: '4%', right: '5%' },
           squareStyles,
         }}
       />
       {shown && type && (
         <SquareBadge square={shown.move.to} orientation={orientation}>
-          <ClassIcon type={type} size={30} />
+          <ClassIcon type={type} size="clamp(22px, 4.6cqw, 40px)" />
         </SquareBadge>
       )}
     </div>
@@ -142,10 +157,10 @@ function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
       data-testid="eval-bar"
       style={{
         position: 'relative',
-        width: 'var(--eval-bar-width, 26px)',
+        width: 'var(--eval-bar-width)',
         flexShrink: 0,
         overflow: 'hidden',
-        borderRadius: 'var(--eval-bar-radius, 8px)',
+        borderRadius: 'var(--board-radius)',
         background: 'var(--eval-black)',
       }}
     >

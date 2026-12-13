@@ -11,6 +11,7 @@ import { useProfile } from '../library/profiles';
 import { ClassIcon, classColor, CLASS_LABEL, summaryClasses } from './classes';
 import { EvalGraph } from './EvalGraph';
 import { Icon } from './icons';
+import { PanelHead } from './PanelHead';
 import { Avatar } from './PlayerBar';
 import type { ReviewController } from './useReview';
 
@@ -38,15 +39,19 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
 
   return (
     <section className="cl-panel" aria-label="Game summary" data-provisional={!analysis.done}>
-      <header className="cl-title">
-        <Link to="/" className="cl-tool cl-back">
-          <Icon name="back" size={20} />
-          Games
-        </Link>
-        <h1>
+      <PanelHead
+        title="Game Review"
+        left={
+          <Link to="/" className="cl-tool" aria-label="Back to my games" title="Back to my games">
+            <Icon name="back" />
+          </Link>
+        }
+      />
+      <div className="cl-title">
+        <h2>
           {resultTitle(ctl)}
           {record.ending && <small> by {record.ending}</small>}
-        </h1>
+        </h2>
         {analysis.done ? (
           <p className="cl-status">
             {review.opening?.name ?? record.opening ?? 'Chess game'}, {DATE.format(record.playedAt)}
@@ -54,9 +59,12 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
         ) : (
           <Progress percent={percent} />
         )}
-      </header>
+      </div>
 
       <div className="cl-scroll">
+        <div className="cl-summary-graph">
+          <EvalGraph ctl={{ ...ctl, jump: openAt }} height={72} />
+        </div>
         <Row label="Players">
           <Player ctl={ctl} color={left} />
           <Player ctl={ctl} color={right} />
@@ -69,10 +77,6 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
             <Accuracy stats={review.stats[right]} />
           </Box>
         </Row>
-
-        <div className="cl-summary-graph">
-          <EvalGraph ctl={{ ...ctl, jump: openAt }} height={56} />
-        </div>
 
         <div className="cl-counts">
           {classes.map((type) => (
@@ -163,7 +167,7 @@ function Empty() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="cl-row">
-      <h2 className="cl-label">{label}</h2>
+      <h3 className="cl-label">{label}</h3>
       {children}
     </div>
   );
@@ -174,7 +178,7 @@ function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
   const profile = useProfile(name, ctl.record.source === 'chesscom');
   return (
     <div className="cl-player">
-      <Avatar name={name} url={profile?.avatar ?? null} size={48} />
+      <Avatar name={name} url={profile?.avatar ?? null} size={52} />
       <strong title={name}>{name}</strong>
       {rating !== null && <span>{rating}</span>}
     </div>
@@ -213,7 +217,7 @@ function CountRow({ type, mine, theirs }: { type: Classification; mine: number; 
       <span className="cl-label">{CLASS_LABEL[type]}</span>
       {count(mine)}
       <span className="cl-count-icon" aria-hidden="true">
-        <ClassIcon type={type} size={30} />
+        <ClassIcon type={type} size={26} />
       </span>
       {count(theirs)}
     </div>

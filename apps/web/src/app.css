@@ -15,7 +15,7 @@
 }
 .board-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Panel */
@@ -23,15 +23,32 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
-.cl-title {
-  padding: clamp(10px, 1.6dvh, 18px) 24px clamp(8px, 1.4dvh, 14px);
-  border-bottom: 2px solid var(--bg);
+.cl-head {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 6px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-dark);
 }
-.cl-title h1 {
-  font-size: 24px;
+.cl-head h1 {
+  font-size: 19px;
+  font-weight: 700;
+}
+.cl-head > :last-child {
+  justify-self: end;
+}
+.cl-title {
+  padding: clamp(8px, 1.4dvh, 16px) 24px 0;
+  text-align: center;
+}
+.cl-title h2 {
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -58,7 +75,7 @@
   height: 12px;
   overflow: hidden;
   border-radius: 6px;
-  background: var(--bg);
+  background: var(--surface-dark);
 }
 .cl-progress > [role='progressbar'] > span {
   display: block;
@@ -79,28 +96,24 @@
 }
 
 /* Step 1: the games */
-.cl-title-games {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-}
-.cl-title-games .cl-status {
-  grid-column: 1 / -1;
+.cl-sync {
+  flex-shrink: 0;
   height: auto;
+  padding: 8px 16px;
   white-space: normal;
+  text-align: center;
 }
 .cl-games {
   flex: 1;
   min-height: 0;
-  padding: 8px;
+  padding: 0;
 }
 .cl-game {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 10px 16px;
 }
 .cl-games li:nth-child(odd) .cl-game {
   background: var(--move-row-alt);
@@ -114,10 +127,10 @@
 .cl-outcome {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 44px;
-  border-radius: 12px;
-  font-weight: 800;
+  width: 56px;
+  height: 40px;
+  border-radius: var(--radius);
+  font-weight: 700;
 }
 .cl-game-text {
   min-width: 0;
@@ -149,18 +162,18 @@
   width: 14px;
   height: 14px;
   border: 1px solid var(--muted);
-  border-radius: 4px;
-  background: var(--ebony);
+  border-radius: 3px;
+  background: #3a3734;
 }
 .cl-game-color[data-color='white'] {
-  background: var(--ivory);
+  background: #fff;
 }
 .cl-games-footer {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
   padding: 12px 16px 16px;
-  border-top: 2px solid var(--bg);
+  border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 .cl-link {
   padding: 0 12px;
@@ -177,8 +190,8 @@
   gap: 14px;
   margin: 12px 16px 4px;
   padding: 16px;
-  border-radius: 16px;
-  background: var(--bg);
+  border-radius: var(--radius);
+  background: var(--surface-dark);
 }
 .cl-form > label,
 .cl-form legend {
@@ -196,8 +209,8 @@
   min-height: 48px;
   padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  border-radius: var(--radius);
+  background: var(--button);
   font-weight: 400;
 }
 textarea.cl-field {
@@ -221,9 +234,6 @@ textarea.cl-field {
   accent-color: var(--accent);
 }
 
-.cl-back {
-  margin: -4px 0 2px -12px;
-}
 .cl-alert {
   display: flex;
   align-items: center;
@@ -231,7 +241,7 @@ textarea.cl-field {
   gap: 12px;
   margin-bottom: 12px;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--c-blunder) 22%, var(--surface));
 }
 .cl-missing {
@@ -253,8 +263,9 @@ textarea.cl-field {
   align-items: center;
 }
 .cl-label {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
+  color: var(--muted);
 }
 .cl-player {
   display: flex;
@@ -279,10 +290,9 @@ textarea.cl-field {
 .cl-box {
   display: grid;
   place-items: center;
-  border-radius: 14px;
-  background: var(--ebony);
-  color: var(--ivory);
-  box-shadow: inset 0 0 0 2px var(--line);
+  border-radius: var(--radius);
+  background: var(--button);
+  color: #fff;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -292,14 +302,12 @@ textarea.cl-field {
     color 300ms;
 }
 .cl-box[data-color='white'] {
-  background: var(--ivory);
-  color: var(--ivory-ink);
-  box-shadow: none;
+  background: #fff;
+  color: var(--surface);
 }
 /* Numbers that can still change are outlined; they fill in when the analysis is done. */
 .cl-panel[data-provisional='true'] .cl-box {
   background: transparent;
-  box-shadow: none;
   outline: 2px dashed var(--line);
   outline-offset: -2px;
   color: var(--muted);
@@ -326,18 +334,18 @@ textarea.cl-field {
   background: var(--line);
 }
 .cl-accuracy {
-  height: clamp(58px, 11dvh - 26px, 96px);
+  height: clamp(48px, 7.6dvh, 80px);
   margin-top: clamp(6px, 1.2dvh, 16px);
-  font-size: clamp(40px, 4.8dvh, 52px);
-  font-weight: 900;
+  font-size: clamp(30px, 4dvh, 42px);
+  font-weight: 700;
 }
 .cl-row:has(.cl-accuracy) .cl-label {
   margin-top: clamp(6px, 1.2dvh, 16px);
 }
 .cl-elo {
-  height: clamp(54px, 6.6dvh, 76px);
-  font-size: 34px;
-  font-weight: 800;
+  height: clamp(44px, 5.6dvh, 62px);
+  font-size: 26px;
+  font-weight: 700;
 }
 .cl-note {
   margin-top: 6px;
@@ -347,18 +355,15 @@ textarea.cl-field {
 }
 
 .cl-counts {
-  margin-bottom: 4px;
+  margin-block: clamp(2px, 0.8dvh, 10px);
 }
 .cl-count-row {
   position: relative;
-  min-height: clamp(33px, 4.2dvh, 48px);
-}
-.cl-count-row + .cl-count-row {
-  border-top: 1px solid rgb(255 255 255 / 0.06);
+  min-height: clamp(30px, 3.9dvh, 44px);
 }
 .cl-count {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: center;
@@ -380,7 +385,7 @@ textarea.cl-field {
   gap: 6px;
   width: 100%;
   min-height: clamp(32px, 4dvh, 44px);
-  border-radius: 12px;
+  border-radius: var(--radius);
   color: var(--muted);
   font-size: 16px;
   font-weight: 700;
@@ -396,7 +401,7 @@ textarea.cl-field {
   rotate: 180deg;
 }
 .cl-summary-graph {
-  margin-block: clamp(8px, 1.4dvh, 16px) clamp(2px, 0.6dvh, 8px);
+  margin-bottom: clamp(8px, 1.6dvh, 20px);
 }
 /* Nothing is selected yet on the summary. */
 .cl-summary-graph [data-testid='graph-marker'] {
@@ -407,10 +412,10 @@ textarea.cl-field {
 }
 .cl-start .cl-btn {
   width: 100%;
-  min-height: clamp(56px, 6.8dvh, 72px);
-  border-radius: 18px;
-  font-size: 24px;
-  font-weight: 900;
+  min-height: clamp(54px, 6.4dvh, 66px);
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 /* Buttons with a pressed edge */
@@ -422,7 +427,7 @@ textarea.cl-field {
   min-width: 0;
   min-height: 52px;
   padding: 0 10px 4px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--button);
   box-shadow: inset 0 -4px 0 var(--edge);
   color: var(--text);
@@ -432,7 +437,7 @@ textarea.cl-field {
   transition: background-color 120ms;
 }
 .cl-btn:hover:not(:disabled) {
-  background: #65505c;
+  background: var(--button-hover);
 }
 .cl-btn:active:not(:disabled),
 .cl-btn[aria-expanded='true'] {
@@ -445,10 +450,11 @@ textarea.cl-field {
 .cl-btn-primary {
   --edge: var(--accent-edge);
   background: var(--accent);
-  color: var(--accent-ink);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
 }
 .cl-btn-primary:hover:not(:disabled) {
-  background: #f8c669;
+  background: var(--accent-hover);
 }
 .cl-icon {
   flex-shrink: 0;
@@ -460,19 +466,14 @@ textarea.cl-field {
 }
 
 /* Review: tools, feedback card, moves, graph, controls */
-.cl-tools {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 0 12px 8px;
-}
 .cl-tool {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
+  padding: 0 10px;
+  border-radius: var(--radius);
   color: var(--muted);
   font-size: 16px;
   font-weight: 700;
@@ -489,15 +490,21 @@ textarea.cl-field {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 14px;
-  margin: 16px 16px 10px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--bg);
+  gap: 12px;
+  padding: 14px 16px 12px;
+}
+/* The white bubble, as on chess.com but without the coach. */
+.cl-bubble {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #312e2b;
 }
 .cl-verdict {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   column-gap: 12px;
   align-items: center;
 }
@@ -505,7 +512,7 @@ textarea.cl-field {
   grid-row: span 2;
 }
 .cl-headline {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -515,31 +522,33 @@ textarea.cl-field {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 15px;
-  color: var(--muted);
+  color: #6b6864;
 }
 .cl-eval {
   grid-area: 1 / 3 / span 2;
-  min-width: 64px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface-2);
+  min-width: 60px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: #fff;
   text-align: center;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 .cl-eval[data-ahead='white'] {
-  background: var(--ivory);
-  color: var(--ivory-ink);
+  background: #fff;
+  color: #312e2b;
+  box-shadow: inset 0 0 0 1px #c9c6c2;
 }
 .cl-badge {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--surface-2);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e6e4e1;
 }
 .cl-actions {
   display: grid;
@@ -555,29 +564,28 @@ textarea.cl-field {
   line-height: 1.45;
 }
 .cl-explanation p + p {
-  color: var(--muted);
+  color: #6b6864;
 }
 .cl-line-label {
   margin-right: 8px;
-  color: var(--text);
+  color: #312e2b;
   font-weight: 700;
 }
 .app .moves {
   flex: 1;
   min-height: 0;
-  padding-inline: 8px;
 }
 .cl-graph {
-  padding: 14px 16px 0;
+  padding: 12px 16px 0;
 }
 .cl-controls {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  padding: 14px 16px 16px;
+  padding: 12px 16px 16px;
 }
 .cl-controls .cl-btn {
-  min-height: 56px;
+  min-height: 54px;
 }
 
 /* Wide: board and panel side by side, exactly as tall as the window */
@@ -608,7 +616,7 @@ textarea.cl-field {
     display: flex;
     flex: 1;
     flex-direction: column;
-    justify-content: safe space-between;
+    justify-content: space-between;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
@@ -623,23 +631,18 @@ textarea.cl-field {
   .cl-player strong {
     margin-top: 0;
   }
-  .cl-count-icon svg {
-    width: 26px;
-    height: 26px;
-  }
   .cl-note:not([data-warning='true']) {
     display: none;
   }
-  .cl-card {
-    gap: 12px;
-    margin: 12px 12px 6px;
-    padding: 12px;
+  .cl-head {
+    min-height: 46px;
   }
-  .cl-tools {
-    padding-bottom: 4px;
+  .cl-card {
+    gap: 10px;
+    padding: 12px 16px 8px;
   }
   .app .moves {
-    --move-height: 40px;
+    --move-height: 34px;
   }
   .cl-graph,
   .cl-controls {
@@ -662,7 +665,7 @@ textarea.cl-field {
     position: sticky;
     bottom: 0;
     z-index: 20;
-    border-radius: 0 0 20px 20px;
+    border-radius: 0 0 var(--radius) var(--radius);
     background: var(--surface);
   }
 }
@@ -691,22 +694,18 @@ textarea.cl-field {
     font-size: 14px;
   }
   .cl-accuracy {
-    height: 76px;
-    font-size: 38px;
+    height: 64px;
+    font-size: 32px;
   }
   .cl-elo {
-    font-size: 28px;
+    font-size: 24px;
   }
   .cl-game > .cl-icon {
     display: none;
   }
   .cl-card {
     gap: 10px;
-    margin: 10px 10px 8px;
-    padding: 12px;
-  }
-  .cl-tool {
-    padding-inline: 8px;
+    padding: 10px;
   }
   /* The verdict gets the full width so that it stays on one line. */
   .cl-headline {

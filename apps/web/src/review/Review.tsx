@@ -1,31 +1,43 @@
-import { Link } from 'react-router';
 import { EvalGraph } from './EvalGraph';
 import { Feedback } from './Feedback';
 import { Icon, type IconName } from './icons';
 import { MoveList } from './MoveList';
+import { PanelHead } from './PanelHead';
 import type { ReviewController } from './useReview';
 
 /** Step 3: one move at a time. Only the move list scrolls. */
 export function Review({ ctl }: { ctl: ReviewController }) {
   return (
     <section className="cl-panel" aria-label="Move by move review">
+      <PanelHead
+        title="Game Review"
+        left={
+          <button
+            type="button"
+            className="cl-tool"
+            aria-label="Back to the summary"
+            title="Back to the summary"
+            onClick={ctl.showSummary}
+          >
+            <Icon name="back" />
+          </button>
+        }
+        right={
+          <button
+            type="button"
+            className="cl-tool"
+            aria-label="Flip board"
+            title="Flip board (F)"
+            onClick={ctl.flip}
+          >
+            <Icon name="flip" />
+          </button>
+        }
+      />
       <Feedback ctl={ctl} />
-      <div className="cl-tools">
-        <Link to="/" className="cl-tool">
-          <Icon name="back" size={20} />
-          Games
-        </Link>
-        <button type="button" className="cl-tool" onClick={ctl.showSummary}>
-          Summary
-        </button>
-        <button type="button" className="cl-tool" title="Flip board (F)" onClick={ctl.flip}>
-          <Icon name="flip" size={22} />
-          Flip
-        </button>
-      </div>
       <MoveList ctl={ctl} iconSize={22} />
       <div className="cl-graph">
-        <EvalGraph ctl={ctl} height={84} />
+        <EvalGraph ctl={ctl} height={76} />
       </div>
       <Controls ctl={ctl} />
     </section>

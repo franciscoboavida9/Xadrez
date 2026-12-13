@@ -62,18 +62,28 @@ PGN" for any other game.
 - Games opened with "Paste PGN" are not added to the list.
 - Clearing the browser's data deletes the saved analyses. They can be made again.
 
-## Licences
+## Credits
 
-The app includes work under licences that are stricter than the MIT `LICENSE` in this repo. That is
-fine while the repo and the app are private. Sort this out before making either of them public.
+**Artwork**
 
-| Part                                   | Licence      | Source                                                                      |
-| -------------------------------------- | ------------ | --------------------------------------------------------------------------- |
-| Stockfish 19 (lite, single-threaded)   | GPL-3.0      | `stockfish` on npm                                                          |
-| Chess pieces (cburnett, Colin Burnett) | GPL-2.0+     | [lichess-org/lila](https://github.com/lichess-org/lila)                     |
-| Opening names                          | CC0          | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) |
-| Flags                                  | MIT          | `flag-icons` on npm                                                         |
-| Board component                        | MIT          | `react-chessboard` on npm                                                   |
-| chess.js                               | BSD-2-Clause | `chess.js` on npm                                                           |
+| Asset                | Author                                                            | Licence                                                | Source                                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Merida chess pieces  | Armando Hernandez Marroquin                                       | [GPL-2.0+](https://www.gnu.org/licenses/gpl-2.0.txt)   | [lila, `public/piece/merida`](https://github.com/lichess-org/lila/tree/eab0a91b911ee3ff50b29743fe017000c4e68932/public/piece/merida)           |
+| Wood board (`wood4`) | The lila authors and [pirouetti](https://lichess.org/@/pirouetti) | [AGPL-3.0+](https://www.gnu.org/licenses/agpl-3.0.txt) | [lila, `public/images/board`](https://github.com/lichess-org/lila/blob/eab0a91b911ee3ff50b29743fe017000c4e68932/public/images/board/wood4.jpg) |
+| Flags                | Panayiotis Lipiridis                                              | MIT                                                    | `flag-icons` on npm                                                                                                                            |
 
-The move icons and colours are our own. Nothing is taken from chess.com.
+Both Lichess assets are unmodified copies. Their authors and licences are as listed in lila's
+[COPYING.md](https://github.com/lichess-org/lila/blob/eab0a91b911ee3ff50b29743fe017000c4e68932/COPYING.md), checked on 13 December 2026.
+
+**Software and data**
+
+| Part                                 | Author                                                                 | Licence      | Source                                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| Stockfish 19 (lite, single-threaded) | The Stockfish developers; JavaScript port by Nathan Rugg and Chess.com | GPL-3.0      | `stockfish` on npm                                                          |
+| Opening names                        | Lichess                                                                | CC0          | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) |
+| Board component                      | Ryan Gregory                                                           | MIT          | `react-chessboard` on npm                                                   |
+| chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |
+
+The GPL and AGPL parts are stricter than the MIT `LICENSE` in this repo. That is fine while the repo and
+the app are private; sort it out before sharing either of them. The colours and move signs imitate
+chess.com's, but no chess.com files are used.

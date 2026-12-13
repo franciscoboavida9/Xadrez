@@ -34,27 +34,42 @@ export function Feedback({ ctl }: { ctl: ReviewController }) {
 
   return (
     <div className="cl-card">
-      <div className="cl-verdict" aria-live="polite">
-        {review ? (
-          <ClassIcon type={review.classification} size={46} />
-        ) : (
-          <span className="cl-badge">
-            <Icon name={current ? 'clock' : 'play'} size={26} />
-          </span>
-        )}
-        <p className="cl-headline">{current && !review ? 'Analysing this move…' : headline(ctl)}</p>
-        <p className="cl-played">
-          {current
-            ? `Played: ${numbered(current.move.moveNumber, current.move.color, current.move.san)}`
-            : (ctl.review.opening?.name ?? `${last} half-moves`)}
-        </p>
-        {(review || !current) && (
-          <span
-            className="cl-eval"
-            data-ahead={score.kind === 'mate' ? score.winner : score.cp < 0 ? 'black' : 'white'}
-          >
-            {formatScore(score)}
-          </span>
+      <div className="cl-bubble">
+        <div className="cl-verdict" aria-live="polite">
+          {review ? (
+            <ClassIcon type={review.classification} size={40} />
+          ) : (
+            <span className="cl-badge">
+              <Icon name={current ? 'clock' : 'play'} size={26} />
+            </span>
+          )}
+          <p className="cl-headline">
+            {current && !review ? 'Analysing this move…' : headline(ctl)}
+          </p>
+          <p className="cl-played">
+            {current
+              ? `Played: ${numbered(current.move.moveNumber, current.move.color, current.move.san)}`
+              : (ctl.review.opening?.name ?? `${last} half-moves`)}
+          </p>
+          {(review || !current) && (
+            <span
+              className="cl-eval"
+              data-ahead={score.kind === 'mate' ? score.winner : score.cp < 0 ? 'black' : 'white'}
+            >
+              {formatScore(score)}
+            </span>
+          )}
+        </div>
+        {explained && current && review && (
+          <div className="cl-explanation" key={ply}>
+            <p>{review.explanation}</p>
+            {review.bestLine.length > 0 && (
+              <p>
+                <span className="cl-line-label">Best line</span>
+                {lineText(current.move, review.bestLine)}
+              </p>
+            )}
+          </div>
         )}
       </div>
       <div className="cl-actions">
@@ -76,17 +91,6 @@ export function Feedback({ ctl }: { ctl: ReviewController }) {
           Next
         </button>
       </div>
-      {explained && current && review && (
-        <div className="cl-explanation" key={ply}>
-          <p>{review.explanation}</p>
-          {review.bestLine.length > 0 && (
-            <p>
-              <span className="cl-line-label">Best line</span>
-              {lineText(current.move, review.bestLine)}
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
