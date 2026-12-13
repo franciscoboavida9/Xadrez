@@ -28,10 +28,10 @@
   --c-miss: #ff7769;
   --c-blunder: #fa412d;
 
-  /* Board (the wood itself is review/board.webp), eval bar and graph */
+  /* Board (the wood itself is review/board.jpg), eval bar and graph */
   --board-radius: 4px;
-  --coordinate-on-light: #62853f;
-  --coordinate-on-dark: #ebecd0;
+  --coordinate-on-light: #7a4d27;
+  --coordinate-on-dark: #f0dcb4;
   --arrow-played: #f0a020;
   --arrow-best: #81b64c;
   --eval-bar-width: 26px;

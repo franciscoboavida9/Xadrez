@@ -10,17 +10,18 @@ import {
 } from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
 import type { ReviewController } from './useReview';
-import boardImage from './board.webp';
+/** Lichess's "wood4" board. Credits are in README.md. */
+import boardImage from './board.jpg';
 
-const files = import.meta.glob<string>('./pieces/*.webp', {
+const files = import.meta.glob<string>('./pieces/*.svg', {
   eager: true,
   query: '?url',
   import: 'default',
 });
-/** Wood set, drawn by scripts/build-wood.ts. */
+/** Merida set by Armando Hernandez Marroquin, GPLv2+. */
 const PIECES: PieceRenderObject = Object.fromEntries(
   Object.entries(files).map(([path, url]) => [
-    path.slice(-7, -5),
+    path.slice(-6, -4),
     () => <img src={url} alt="" draggable={false} style={{ width: '100%', height: '100%' }} />,
   ]),
 );
