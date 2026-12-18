@@ -76,10 +76,15 @@ export class UciEngine {
   private ready: Promise<void> | null = null;
   private multiPv = 1;
 
+  private readonly timeoutMs: number;
+  private readonly hashMb: number;
+
   constructor(
     private readonly transport: UciTransport,
-    private readonly timeoutMs = SEARCH_TIMEOUT_MS,
+    { timeoutMs = SEARCH_TIMEOUT_MS, hashMb = 16 }: { timeoutMs?: number; hashMb?: number } = {},
   ) {
+    this.timeoutMs = timeoutMs;
+    this.hashMb = hashMb;
     transport.onLine((line) => this.listener?.(line));
     transport.onError((error) => {
       this.error = error;
@@ -113,7 +118,10 @@ export class UciEngine {
   private init(): Promise<void> {
     this.ready ??= (async () => {
       await this.waitFor(['uci'], (line) => line === 'uciok');
-      await this.waitFor(['setoption name Hash value 16', 'isready'], (line) => line === 'readyok');
+      await this.waitFor(
+        [`setoption name Hash value ${this.hashMb}`, 'isready'],
+        (line) => line === 'readyok',
+      );
     })();
     return this.ready;
   }
@@ -133,9 +141,9 @@ export class UciEngine {
   async search({ fen, history, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
     await this.init();
     const turn = turnOf(fen);
-    const lines: EngineLine[] = [];
-    /** The latest first line, even if its score is only a bound. */
-    let latest: EngineLine | null = null;
+    /** The latest line with an exact score, and the latest line at all, per MultiPV slot. */
+    const exact: EngineLine[] = [];
+    const latest: EngineLine[] = [];
     let chosen: string | undefined;
     const position =
       history && history.moves.length > 0
@@ -150,17 +158,28 @@ export class UciEngine {
         chosen = raw.split(/\s+/)[1];
         return true;
       }
-      const pv = Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1);
-      const line = parseInfo(raw, turn);
-      if (line) lines[pv - 1] = line;
-      if (pv === 1) latest = parseInfo(raw, turn, true) ?? latest;
+      const slot = Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1) - 1;
+      const line = parseInfo(raw, turn, true);
+      if (!line) return false;
+      latest[slot] = line;
+      if (!/\b(upper|lower)bound\b/.test(raw)) exact[slot] = line;
       return false;
     });
-    // The move the engine plays is the one in `bestmove`. When the last exact score belongs to
-    // another move, the latest line that starts with the chosen move, even with a bound, is closer.
-    const last = latest as EngineLine | null;
-    if (chosen && lines[0] && lines[0].pv[0] !== chosen && last?.pv[0] === chosen) lines[0] = last;
-    const [best, ...rest] = lines;
+    const lines = exact.map((line, slot) => {
+      const newest = latest[slot]!;
+      // The move the engine plays is the one in `bestmove`. When the last exact score belongs to
+      // another move, the latest line that starts with the chosen move, even with a bound, is closer.
+      if (slot === 0)
+        return chosen && line.pv[0] !== chosen && newest.pv[0] === chosen ? newest : line;
+      // The other slots are reordered at every depth, so an older exact line can name a move
+      // that has since moved to another slot. The newest line is right about the move.
+      return newest.depth > line.depth ? newest : line;
+    });
+    // Whatever is left over, a move is listed once, in its best place.
+    const unique = lines.filter(
+      (line, i) => line && !lines.slice(0, i).some((other) => other?.pv[0] === line.pv[0]),
+    );
+    const [best, ...rest] = unique;
     if (!best) throw new Error(`The engine returned no evaluation for ${fen}`);
     return [best, ...rest];
   }

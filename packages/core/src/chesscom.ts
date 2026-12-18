@@ -39,6 +39,14 @@ export interface ChessComClientOptions {
 }
 
 const BASE = 'https://api.chess.com/pub/player';
+const player = (username: string) => `${BASE}/${encodeURIComponent(username.trim().toLowerCase())}`;
+
+/** What a player's public profile says about them, as far as the app uses it. */
+export interface ChessComProfile {
+  avatar: string | null;
+  /** Country code, e.g. "PT". */
+  country: string | null;
+}
 
 /**
  * chess.com Published-Data API client. Requests run strictly one at a time and back off on 429.
@@ -59,18 +67,26 @@ export class ChessComClient {
 
   /** Months that contain games, oldest first, as "yyyy/mm". */
   async listMonths(username: string): Promise<string[]> {
-    const body = await this.get<{ archives: string[] }>(
-      `${BASE}/${encodeURIComponent(username.trim().toLowerCase())}/games/archives`,
-    );
+    const body = await this.get<{ archives: string[] }>(`${player(username)}/games/archives`);
     return body.archives.map((url) => url.split('/').slice(-2).join('/')).sort();
   }
 
   /** Standard-chess games of one month. Variants such as chess960 are left out. */
   async monthGames(username: string, month: string): Promise<ChessComGame[]> {
-    const body = await this.get<{ games: ChessComGame[] }>(
-      `${BASE}/${encodeURIComponent(username.trim().toLowerCase())}/games/${month}`,
-    );
+    const body = await this.get<{ games: ChessComGame[] }>(`${player(username)}/games/${month}`);
     return body.games.filter((game) => game.rules === 'chess' && Boolean(game.pgn));
+  }
+
+  /** Avatar and country of a player; both null for a player chess.com does not know. */
+  async profile(username: string): Promise<ChessComProfile> {
+    try {
+      const body = await this.get<{ avatar?: string; country?: string }>(player(username));
+      return { avatar: body.avatar ?? null, country: body.country?.split('/').pop() ?? null };
+    } catch (error) {
+      if (error instanceof ChessComError && error.status === 404)
+        return { avatar: null, country: null };
+      throw error;
+    }
   }
 
   private get<T>(url: string): Promise<T> {

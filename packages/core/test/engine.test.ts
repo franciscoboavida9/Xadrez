@@ -125,8 +125,24 @@ describe('UciEngine', () => {
     expect(best.score).toEqual({ kind: 'cp', cp: -30 });
   });
 
+  it('lists each move once when a later depth reorders the lines', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 13 multipv 1 score cp 38 pv f1b5',
+        'info depth 13 multipv 2 score cp 35 pv d2d4',
+        'info depth 13 multipv 3 score cp 30 pv f1c4',
+        'info depth 14 multipv 1 score cp 42 pv f1b5',
+        'info depth 14 multipv 2 score cp 30 pv f1c4',
+        'info depth 14 multipv 3 score cp 19 upperbound pv d2d4',
+        'bestmove f1b5',
+      ]),
+    );
+    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 3 });
+    expect(lines.map((line) => line.pv[0])).toEqual(['f1b5', 'f1c4', 'd2d4']);
+  });
+
   it('gives up on an engine that stops answering', async () => {
-    const engine = new UciEngine(scripted([]), 50);
+    const engine = new UciEngine(scripted([]), { timeoutMs: 50 });
     await expect(engine.search({ fen: START, nodes: 1 })).rejects.toThrow('stopped responding');
     expect(engine.failed).toBe(true);
   });
