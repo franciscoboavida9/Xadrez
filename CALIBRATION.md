@@ -1,8 +1,45 @@
-# Calibration, 13 December 2026
+# Calibration, 13 December 2026, updated 18 December
 
 How well the three numbers hold up on real games, before and after the changes on
-`fix/analysis-numbers`. Every number comes from a script in `scripts/` that reads `scripts/.cache/`. That
-folder has real games in it, so it is not in git.
+`fix/analysis-numbers`. The update of 18 December is the next section; the rest is the measurement
+of 13 December, with its tables brought up to date where the update changed them. Every number comes
+from a script in `scripts/` that reads `scripts/.cache/`. That folder has real games in it, so it is
+not in git.
+
+## Update, 18 December 2026 (`fix/correctness`)
+
+What changed, and why:
+
+- **The engine gets the game's moves**, not just the position, so it sees repetitions. The last
+  position counts as a draw after a threefold repetition or the 50-move rule.
+- **The engine's choice is the move in `bestmove`.** Before, it was the first move of the last line
+  with an exact score, which can be an older line.
+- **Giving up a forced mate in 3 or fewer is a Miss**, even when the position stays won. Win chances
+  treat a mate like +10, so a move that kept +12 instead of mating counted as Best.
+- **No Great for obvious moves**: taking material that was left to be won, or answering a check.
+  A king stepping out of check is never Brilliant.
+- **Average centipawn loss** counts only moves that lose something by the labels' own measure. Book
+  moves and the engine's own choice count as 0. A book move's loss no longer feeds Miss.
+- New `ENGINE_ID` (`sf19-lite-3`): saved analyses are redone when a game is opened.
+
+All 600 games were analysed again with the new code (Fast, plus 24 games with Deep and the phone
+budget). The 94 games missing before are now included.
+
+|                                           | 13 December | 18 December |
+| ----------------------------------------- | ----------- | ----------- |
+| Same label as the deep search, Fast       | 74.0%       | 74.4%       |
+| Same label as the deep search, Deep       | 76.4%       | 76.7%       |
+| Accuracy, average distance from chess.com | 4.7 (+0.5)  | 4.7 (+0.5)  |
+| Elo, Maia-3 (the app)                     | 164         | 164         |
+| Elo, engine's numbers only (the fallback) | 244         | 243         |
+
+- The label rules apply to the deep search too, so the reference itself has fewer Great moves (12
+  instead of 31) and more Miss (25 instead of 21). The agreement says the labels hold up with a
+  smaller search, not that they match chess.com.
+- The label tables come from the searches saved by `search-tests.ts`, which were made without the
+  game's moves. Repetitions are rare in these 1,045 positions, so this changes little.
+- The accuracy constants were fitted again and gave 4.7 too, so they stay as they were.
+- `model.json` was fitted again: only the fallback changed, because Maia-3 does not use the engine.
 
 ## Data
 
@@ -10,7 +47,7 @@ folder has real games in it, so it is not in git.
   them have chess.com's own accuracies.
 - Split by game: 423 to fit on, 177 to test on, with a fixed seed (`split.json`). The tables show **test
   games only**, except for the labels, which are not fitted.
-- 506 of the 600 games have been through the engine, including all 420 with accuracies.
+- All 600 games have been through the engine (506 of them on 13 December).
 - Ratings run from 100 to 1550, and 91% are under 1300. This says nothing about strong players.
 
 ## Best moves and labels
@@ -21,11 +58,11 @@ Compared with a deep search: Stockfish 19 (the full program), 5 million nodes, b
 
 | Same label as the deep search | Before | Now |
 | ----------------------------- | ------ | --- |
-| Fast                          | 61%    | 74% |
-| Deep                          | 62%    | 76% |
-| Fast, first choice only       | 62%    | 73% |
-| Deep, first choice only       | 65%    | 76% |
-| Best moves found, Fast        | 60%    | 86% |
+| Fast                          | 59%    | 74% |
+| Deep                          | 61%    | 77% |
+| Fast, first choice only       | 61%    | 73% |
+| Deep, first choice only       | 63%    | 76% |
+| Best moves found, Fast        | 59%    | 86% |
 | Same game analysed twice      | 80%    | all |
 
 The choices were made on every second game. On the other games, Fast went from 65% to 71% and Deep from
@@ -51,18 +88,18 @@ The position after the move gets a full search anyway, so splitting a smaller se
 says less. Searching again when a label is on a border was tried on 283 moves: 71%, against 73% for what
 the app does, at twice the cost.
 
-Rows are the deep search, columns are the app with Fast:
+Rows are the deep search, columns are the app with Fast (18 December rules):
 
 |            | Bril. | Great  | Best    | Exc.   | Good   | Inac.  | Mist.  | Miss   | Blun.  |
 | ---------- | ----- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ |
-| Brilliant  | **4** | 1      |         |        |        |        |        |        |        |
-| Great      |       | **26** | 5       |        |        |        |        |        |        |
-| Best       |       | 2      | **477** | 44     | 29     | 6      |        |        |        |
+| Brilliant  | **4** |        |         |        |        |        |        |        |        |
+| Great      |       | **10** | 2       |        |        |        |        |        |        |
+| Best       |       | 1      | **493** | 43     | 28     | 6      |        | 3      |        |
 | Excellent  |       |        | 36      | **46** | 27     | 2      | 1      |        |        |
 | Good       |       |        | 10      | 10     | **51** | 33     | 1      |        |        |
 | Inaccuracy |       |        | 4       | 2      | 17     | **54** | 7      | 1      | 1      |
 | Mistake    |       |        |         |        |        | 13     | **40** | 2      | 2      |
-| Miss       |       |        |         |        |        | 1      | 1      | **18** | 1      |
+| Miss       |       |        |         |        |        | 1      | 1      | **22** | 1      |
 | Blunder    |       |        | 1       |        |        | 1      | 9      | 2      | **57** |
 
 Most of what is left is one step off, next to a border. Good against bad moves agrees for 94%.
@@ -104,16 +141,16 @@ Average distance from the real chess.com rating, in points. The real rating is n
 | Method                           | All     | Bullet | Blitz | Rapid | Rounded up to 50 |
 | -------------------------------- | ------- | ------ | ----- | ----- | ---------------- |
 | Average rating of the time class | 255     | 247    | 252   | 262   | 254              |
-| Formula on the engine's numbers  | 244     | 237    | 235   | 258   | 245              |
+| Formula on the engine's numbers  | 243     | 228    | 236   | 258   | 244              |
 | Maia-3 plus formula (the app)    | **164** | 172    | 145   | 182   | **168**          |
 | Maia-3 and the engine's numbers  | 163     | 180    | 138   | 185   | 165              |
 
-On 354 players; on 304 for the rows with the engine's numbers. By rating:
+On 354 players. By rating:
 
 | Method                           | Under 700 | 700-999 | 1000-1299 | 1300 and up |
 | -------------------------------- | --------- | ------- | --------- | ----------- |
 | Average rating of the time class | 273       | 193     | 282       | 360         |
-| Formula on the engine's numbers  | 256       | 177     | 290       | 362         |
+| Formula on the engine's numbers  | 259       | 184     | 270       | 349         |
 | Maia-3 plus formula (the app)    | 176       | 138     | 158       | 234         |
 
 - The app uses **Maia-3 plus a small formula**. The engine's numbers alone are the fallback for when the
@@ -140,10 +177,9 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 
 - The deep reference has 1,045 positions instead of about 2,000. To add the rest, set `REFERENCE_GAMES` in
   `calibration.ts` to 38 and run `reference.ts` again; it resumes.
-- 94 of the 600 games were not analysed for lack of time. They have no chess.com accuracies, so only the
-  Elo fallback would use them. `analyse.ts fast` resumes.
 - Labels were compared with Stockfish, not with chess.com's own, which its API does not give.
 - Accuracy under 60 still comes out about 4 points too high.
+- The deep reference and `search-tests.ts` still search positions without the game's moves.
 - Phones were simulated with their search budget, not tested on a real one.
 
 ## Reproduce
