@@ -48,6 +48,28 @@ describe('Maia-3', () => {
     }
   });
 
+  // A wrong move index would give these moves next to no chance, so this checks the indexing of
+  // castling, of promotions and of Black's mirrored moves, which the reference game lacks.
+  it('rates castling and queening highly where nearly everyone plays them', async () => {
+    const rankOfPlayed = async (pgn: string) => {
+      const positions = maiaPositions(parsePgn(pgn), Infinity);
+      const last = positions.at(-1)!;
+      const logits = await run(last.tokens, Float32Array.from([1500]), 1);
+      const played = logits[last.played]!;
+      return last.legal.filter((index) => logits[index]! > played).length + 1;
+    };
+    expect(await rankOfPlayed('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O *')).toBeLessThanOrEqual(3);
+    expect(
+      await rankOfPlayed('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 O-O *'),
+    ).toBeLessThanOrEqual(3);
+    expect(
+      await rankOfPlayed('[SetUp "1"]\n[FEN "8/4P3/8/8/8/1k6/8/4K3 w - - 0 1"]\n\n1. e8=Q *'),
+    ).toBe(1);
+    expect(
+      await rankOfPlayed('[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/3p4/6K1 b - - 0 1"]\n\n1... d1=Q *'),
+    ).toBe(1);
+  });
+
   it('produces a curve per player', async () => {
     const game = parsePgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qf3 Nd4 5. Qxf7# *');
     const result = await maiaCurves(game, run);

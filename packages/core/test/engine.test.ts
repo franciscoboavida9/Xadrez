@@ -220,6 +220,37 @@ describe('EnginePool', () => {
   });
 });
 
+describe('EnginePool when an engine crashes', () => {
+  it('replaces the engine and keeps going with the next task', async () => {
+    const live = new Set<number>();
+    let created = 0;
+    const engines = new EnginePool(() => {
+      const transport = fakeEngine(live);
+      // The first engine dies as soon as it is asked to search.
+      if (++created === 1) {
+        let fail: (error: Error) => void = () => {};
+        return {
+          ...transport,
+          send: (line) =>
+            line.startsWith('go')
+              ? queueMicrotask(() => fail(new Error('crashed')))
+              : transport.send(line),
+          onError: (listener) => void (fail = listener),
+        };
+      }
+      return transport;
+    }, 1);
+    await expect(engines.run((search) => search({ fen: START, nodes: 1 }))).rejects.toThrow(
+      'crashed',
+    );
+    const [line] = await engines.run((search) => search({ fen: START, nodes: 1 }));
+    expect(line.pv[0]).toBe('e7e5');
+    expect(created).toBe(2);
+    expect(live.size).toBe(1);
+    engines.terminate();
+  });
+});
+
 describe('evaluateGame', () => {
   const line = (cp: number, move: string): EngineLine => ({
     score: { kind: 'cp', cp },
