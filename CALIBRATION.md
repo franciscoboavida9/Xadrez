@@ -20,7 +20,8 @@ What changed, and why:
   A king stepping out of check is never Brilliant.
 - **Average centipawn loss** counts only moves that lose something by the labels' own measure. Book
   moves and the engine's own choice count as 0. A book move's loss no longer feeds Miss.
-- New `ENGINE_ID` (`sf19-lite-3`): saved analyses are redone when a game is opened.
+- New `ENGINE_ID` (`sf19-lite-3`, since replaced by `CONFIG.search.version` 4): saved analyses are
+  redone when a game is opened.
 
 All 600 games were analysed again with the new code (Fast, plus 24 games with Deep and the phone
 budget). The 94 games missing before are now included.

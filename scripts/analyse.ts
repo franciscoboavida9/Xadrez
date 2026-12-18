@@ -14,11 +14,12 @@ import {
   MAIA_MODEL_FILE,
   maiaCurves,
   nodesFor,
+  searchKey,
   type MaiaResult,
   type PositionEval,
 } from '../packages/core/src';
 import { appendLine, oldAnalyses, readLines, sampleGames } from './calibration';
-import { nodeTransport } from './engine';
+import { APP_ENGINE_NAME, nodeTransport } from './engine';
 
 /** The app's budgets; "phone" is Fast on a phone. */
 export const BUDGETS = {
@@ -32,9 +33,29 @@ export const EVALS_FILE = 'evals.jsonl';
 export interface SavedEvals {
   uuid: string;
   budget: Budget;
+  /** The search they come from, as the app keys it. Older lines have none. */
+  search?: string;
   seconds: number;
   evals: PositionEval[];
 }
+/** The search a budget stands for, as the app would key its saved analyses. */
+const searchFor = (budget: Budget) => searchKey(APP_ENGINE_NAME, BUDGETS[budget]);
+
+/**
+ * Saved evaluations for one budget, by game; the latest line wins. Says so when some come from
+ * other search settings or code, which `analyse.ts` then does again.
+ */
+export function savedEvals(budget: Budget): Map<string, SavedEvals> {
+  const all = readLines<SavedEvals>(EVALS_FILE).filter((e) => e.budget === budget);
+  const byGame = new Map(all.map((e) => [e.uuid, e]));
+  const stale = [...byGame.values()].filter((e) => e.search !== searchFor(budget)).length;
+  if (stale)
+    console.warn(
+      `${stale} saved ${budget} analyses come from other search settings: run analyse.ts ${budget}.`,
+    );
+  return byGame;
+}
+
 export const MAIA_FILE = 'maia.jsonl';
 export interface SavedMaia {
   uuid: string;
@@ -88,8 +109,10 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
     const nodes = BUDGETS[what];
     if (!nodes) throw new Error('Say what to run: fast, deep, phone or maia');
     const pool = new EnginePool(nodeTransport, Number(process.argv[4] ?? 9));
-    const saved = readLines<SavedEvals>(EVALS_FILE).filter((e) => e.budget === what);
-    const done = new Set(saved.map((e) => e.uuid));
+    const search = searchFor(what);
+    const done = new Set(
+      [...savedEvals(what).values()].filter((e) => e.search === search).map((e) => e.uuid),
+    );
     const todo = games
       .filter((g) => !done.has(g.uuid))
       // Games with chess.com accuracies first: a run that is stopped early is then most useful.
@@ -108,6 +131,7 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
         appendLine(EVALS_FILE, {
           uuid,
           budget: what,
+          search,
           seconds: (Date.now() - start) / 1000,
           evals: compact(evals),
         } satisfies SavedEvals);

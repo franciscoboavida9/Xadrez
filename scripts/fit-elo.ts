@@ -21,7 +21,7 @@ import {
   type PlayerStats,
   type TimeClass,
 } from '../packages/core/src';
-import { EVALS_FILE, MAIA_FILE, type Budget, type SavedEvals, type SavedMaia } from './analyse';
+import { MAIA_FILE, savedEvals, type Budget, type SavedMaia } from './analyse';
 import { book, COLORS, mean, oldAnalyses, readLines, sampleGames, samples } from './calibration';
 import { fitLinear, type Sample } from './regression';
 
@@ -40,9 +40,7 @@ const oldGames = (): Game[] =>
   oldAnalyses().map((g) => ({ ...g, test: split.get(g.uuid) === 'test' }));
 
 async function newGames(budget: Budget): Promise<Game[]> {
-  const evals = new Map(
-    readLines<SavedEvals>(EVALS_FILE).flatMap((e) => (e.budget === budget ? [[e.uuid, e]] : [])),
-  );
+  const evals = savedEvals(budget);
   const maia = new Map(readLines<SavedMaia>(MAIA_FILE).map((m) => [m.uuid, m.maia]));
   return (await sampleGames()).flatMap(({ uuid, set, game, parsed }): Game[] => {
     const saved = evals.get(uuid);

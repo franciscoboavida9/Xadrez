@@ -3,8 +3,7 @@
  * same games so that a warm laptop slows both down equally. Run it on an otherwise idle machine.
  * Usage: npx tsx scripts/timing.ts [games]
  */
-import { EnginePool, evaluateGame } from '../packages/core/src';
-import { BUDGETS } from './analyse';
+import { EnginePool, evaluateGame, nodesFor } from '../packages/core/src';
 import { mean, referenceGames } from './calibration';
 import { nodeTransport } from './engine';
 
@@ -24,8 +23,8 @@ const seconds = async (run: () => Promise<unknown>) => {
   return (performance.now() - start) / 1000;
 };
 for (const [name, nodes] of [
-  ['fast', BUDGETS.fast],
-  ['deep', BUDGETS.deep],
+  ['fast', nodesFor('fast')],
+  ['deep', nodesFor('deep')],
 ] as const) {
   const times: [number, number][] = [];
   for (const { parsed, bookPlies } of games)

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { MAIA_KEY, type MaiaResult } from '@chess-review/core';
 import type {
   AnalysisRecord,
   GameInfo,
@@ -26,12 +27,29 @@ class Database extends Dexie {
       profiles: 'username',
     });
     // Rating-model results moved to a table of their own, and keys now name the whole search.
-    // Older analyses can never be found again, so they go.
+    // Saved rating results come along; older analyses can never be found again, so they go.
     this.version(2)
       .stores({ ratings: 'key' })
-      .upgrade((tx) => tx.table('analyses').clear());
+      .upgrade(async (tx) => {
+        const old = (await tx.table('analyses').toArray()) as {
+          gameId: string;
+          maia?: MaiaResult | null;
+          updatedAt: number;
+        }[];
+        await tx
+          .table('ratings')
+          .bulkPut(
+            old.flatMap(({ gameId, maia, updatedAt }) =>
+              maia ? [{ key: ratingKey(gameId), gameId, maia, updatedAt }] : [],
+            ),
+          );
+        await tx.table('analyses').clear();
+      });
   }
 }
+
+/** Rating-model results depend on the model and its settings, not on the engine. */
+const ratingKey = (gameId: string) => `${gameId}|${MAIA_KEY}`;
 
 const withoutPgn = ({ pgn: _pgn, ...info }: GameRecord): GameInfo => info;
 const onlyPgn = ({ id, pgn }: GameRecord) => ({ id, pgn });
@@ -74,9 +92,10 @@ export class GameStore {
     this.changed();
   }
 
-  getRating = (key: string) => this.db.ratings.get(key);
-  async putRating(rating: RatingRecord): Promise<void> {
-    await this.db.ratings.put(rating);
+  /** The rating model's result for a game, if it ran with the current model. */
+  getRating = (gameId: string) => this.db.ratings.get(ratingKey(gameId));
+  async putRating(gameId: string, maia: MaiaResult): Promise<void> {
+    await this.db.ratings.put({ key: ratingKey(gameId), gameId, maia, updatedAt: Date.now() });
     this.changed();
   }
 

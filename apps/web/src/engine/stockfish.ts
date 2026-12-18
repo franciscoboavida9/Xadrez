@@ -1,14 +1,8 @@
-import {
-  EnginePool,
-  nodesFor as coreNodesFor,
-  searchKey,
-  type Strength,
-  type UciTransport,
-} from '@chess-review/core';
+import { EnginePool, nodesFor, type Strength, type UciTransport } from '@chess-review/core';
 
 const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
-/** The engine build, as part of the key of saved analyses. */
-const ENGINE = 'sf19-lite-single';
+/** The engine build, e.g. "stockfish-19-lite-single", as part of the key of saved analyses. */
+export const ENGINE = ENGINE_URL.split('/').pop()!.replace(/\.js$/, '');
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);
@@ -37,7 +31,4 @@ export const engine = new EnginePool(
 );
 
 /** Positions searched for each move on this device. */
-export const nodesFor = (strength: Strength): number => coreNodesFor(strength, IS_PHONE);
-
-/** Names everything that decides a game's evaluations on this device, for saved analyses. */
-export const searchKeyFor = (strength: Strength): string => searchKey(ENGINE, nodesFor(strength));
+export const deviceNodes = (strength: Strength): number => nodesFor(strength, IS_PHONE);

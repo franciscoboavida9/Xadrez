@@ -64,19 +64,28 @@ describe('GameStore', () => {
       curves: { white: [-2, -1.5, -1.8], black: null },
       moves: { white: 3, black: 0 },
     };
-    await store.putRating({ key: '1|maia', gameId: '1', maia, updatedAt: 1 });
-    expect((await store.getRating('1|maia'))!.maia).toEqual(maia);
-    expect(await store.getAnalysis('1|maia')).toBeUndefined();
+    await store.putRating('1', maia);
+    expect((await store.getRating('1'))!.maia).toEqual(maia);
+    expect(await store.getRating('2')).toBeUndefined();
   });
 
-  it('drops analyses saved by the first version, which can no longer be found', async () => {
+  it('upgrades the first version: keeps rating results, drops analyses it can no longer find', async () => {
+    const maia = {
+      curves: { white: [-2, -1.5, -1.8], black: null },
+      moves: { white: 3, black: 0 },
+    };
     const old = new Dexie('test-old');
     old.version(1).stores({ games: 'id, playedAt', pgns: 'id', analyses: 'key', months: 'id' });
-    await old.table('analyses').put({ key: '1|sf19-lite-3|fast', gameId: '1', evals: [] });
+    await old.table('analyses').bulkPut([
+      { key: '1|sf19-lite-3|fast', gameId: '1', evals: [], maia, updatedAt: 1 },
+      { key: '2|sf19-lite-3|fast', gameId: '2', evals: [], maia: null, updatedAt: 1 },
+    ]);
     await old.table('months').put({ id: 'me/2026/12', complete: true, games: 1 });
     old.close();
     const upgraded = new GameStore('test-old');
     expect(await upgraded.getAnalysis('1|sf19-lite-3|fast')).toBeUndefined();
+    expect((await upgraded.getRating('1'))!.maia).toEqual(maia);
+    expect(await upgraded.getRating('2')).toBeUndefined();
     expect(await upgraded.listMonths()).toHaveLength(1);
   });
 });

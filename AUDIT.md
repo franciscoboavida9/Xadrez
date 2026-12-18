@@ -1,7 +1,11 @@
 # Engineering audit, 18 December 2026
 
-The audit Francisco approved on 18 December, kept as written. Phase 1 (correctness fixes) is on
-`fix/correctness`; the rest of the roadmap in section E is still to do.
+The audit Francisco approved on 18 December, kept as written. Progress on the roadmap in section E:
+
+- Phase 1, correctness fixes: done (`fix/correctness`, merged).
+- Phase 2, cleanup: done (`refactor/cleanup`). `ENGINE_ID` below is now `CONFIG.search.version` plus
+  a key built from the search settings.
+- Phase 3: next.
 
 ## Context
 

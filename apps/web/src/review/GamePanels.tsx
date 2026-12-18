@@ -9,7 +9,7 @@ import {
   type Color,
   type PositionEval,
 } from '@chess-review/core';
-import { analysisKey, loadBook, ratingKey } from '../analysis/analyse';
+import { analysisKey, loadBook } from '../analysis/analyse';
 import { useAnalysis } from '../analysis/useAnalysis';
 import { colorOf } from '../library/games';
 import { useSettings } from '../settings';
@@ -28,7 +28,7 @@ export function GamePanels({ id }: { id: string }) {
     const [record, analysis, rating, book] = await Promise.all([
       store.getGame(id),
       store.getAnalysis(analysisKey(id, strength)),
-      store.getRating(ratingKey(id)),
+      store.getRating(id),
       loadBook(),
     ]);
     return { record, analysis, rating, book };

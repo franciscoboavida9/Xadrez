@@ -57,7 +57,7 @@ export interface AnalysisRecord {
 
 /** Rating-model output for one game. It does not depend on the engine or its budget. */
 export interface RatingRecord {
-  /** `${gameId}|${MAIA_KEY}` */
+  /** `${gameId}|${MAIA_KEY}`: results of another model or its settings are not found. */
   key: string;
   gameId: string;
   maia: MaiaResult;

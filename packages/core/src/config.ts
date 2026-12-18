@@ -2,8 +2,9 @@
 export const CONFIG = {
   search: {
     /**
-     * Part of every saved analysis's key. Raise it when a change to the code changes what the engine
-     * returns for a game, so that saved analyses are redone.
+     * Part of every saved analysis's key. Raise it when a change to the code, or to the opening book
+     * (scripts/build-openings.ts), changes what the engine returns for a game, so that saved
+     * analyses are redone. Changes to the settings here need nothing: `searchKey` includes them.
      */
     version: 4,
     /** Positions searched for each move, by strength. CALIBRATION.md compares them. */

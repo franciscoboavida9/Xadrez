@@ -1,8 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { STRENGTHS, type Strength } from '@chess-review/core';
 
-export { STRENGTHS, type Strength };
-
 export interface Settings {
   username: string;
   strength: Strength;

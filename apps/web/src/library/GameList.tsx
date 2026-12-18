@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
-import { STRENGTHS, updateSettings, useSettings, type Strength } from '../settings';
+import { STRENGTHS, type Strength } from '@chess-review/core';
+import { updateSettings, useSettings } from '../settings';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
 import { colorOf, formatTimeControl, outcomeFor } from './games';

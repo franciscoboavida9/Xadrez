@@ -4,7 +4,7 @@
  *   git worktree add --detach scripts/.cache/before 22b8aab
  * Usage: npx tsx scripts/before.ts
  */
-import { BUDGETS } from './analyse';
+import { nodesFor } from '../packages/core/src';
 import { appendLine, book, readLines, referenceGames } from './calibration';
 import { nodeTransport } from './engine';
 
@@ -30,10 +30,10 @@ if (process.argv[1]?.endsWith('before.ts')) {
   const games = await referenceGames();
   const done = new Set(readLines<BeforeRun>(BEFORE_FILE).map((r) => `${r.run} ${r.uuid}`));
   const runs = [
-    ['fast', BUDGETS.fast],
-    ['fast again', BUDGETS.fast],
-    ['deep', BUDGETS.deep],
-    ['phone', BUDGETS.phone],
+    ['fast', nodesFor('fast')],
+    ['fast again', nodesFor('fast')],
+    ['deep', nodesFor('deep')],
+    ['phone', nodesFor('fast', true)],
   ] as const;
   for (const [run, nodes] of runs)
     for (const { uuid, parsed, bookPlies } of games) {

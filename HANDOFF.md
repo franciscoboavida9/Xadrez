@@ -67,8 +67,12 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - `scripts/.cache/evals.jsonl` has every position of the calibration games, so new formulas can be tried
   without running the engine.
 - The engine is cleared before every position, so the same game always gets the same result.
-- Changing how positions are searched means a new `ENGINE_ID` in `apps/web/src/engine/stockfish.ts`, and
-  then every game is analysed again when it is opened.
+- Saved analyses are keyed by the search (`searchKey` in `packages/core/src/evaluate.ts`). Changing a
+  setting in `CONFIG.search` needs nothing more. Changing the code that searches, or the opening book,
+  needs a higher `CONFIG.search.version`. Either way every game is analysed again when it is opened,
+  and `analyse.ts` redoes the calibration games that no longer match.
+- Maia-3's results are saved apart from the engine's, keyed by the model and its settings
+  (`MAIA_KEY`), so Fast/Deep share them.
 - `scripts/before.ts` and `scripts/timing.ts` need the old code:
   `git worktree add --detach scripts/.cache/before 22b8aab`.
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
