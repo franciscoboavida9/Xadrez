@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { ErrorBoundary } from './ErrorBoundary';
 import { GameList } from './library/GameList';
 import { BoardPanel } from './review/Board';
 import { GamePanels } from './review/GamePanels';
@@ -10,7 +11,13 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /** The whole app: the board on the left, one panel on the right. */
 export function App() {
   const { id } = useParams();
-  return <main className="app">{id ? <GamePanels key={id} id={id} /> : <Home />}</main>;
+  return (
+    <main className="app">
+      <ErrorBoundary key={id ?? ''}>
+        {id ? <GamePanels key={id} id={id} /> : <Home />}
+      </ErrorBoundary>
+    </main>
+  );
 }
 
 /** Before a game is picked: an untouched board next to the list of games. */
