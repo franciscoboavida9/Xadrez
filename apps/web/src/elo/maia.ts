@@ -3,23 +3,6 @@ import { MAIA_MODEL_FILE, maiaCurves, type MaiaResult, type ParsedGame } from '@
 import { IS_PHONE } from '../engine/stockfish';
 import type { MaiaFiles, MaiaRequest, MaiaResponse } from './maia.worker';
 
-async function download(url: string): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return response.arrayBuffer();
-}
-
-let files: Promise<MaiaFiles> | null = null;
-/** Downloads the model and its runtime once, for all workers; after a failure, again next time. */
-const downloadFiles = (): Promise<MaiaFiles> =>
-  (files ??= Promise.all([download(`/models/${MAIA_MODEL_FILE}`), download(wasmUrl)]).then(
-    ([model, wasm]) => ({ model, wasm }),
-    (error: unknown) => {
-      files = null;
-      throw error;
-    },
-  ));
-
 interface Pending {
   resolve: (logits: Float32Array) => void;
   reject: (error: Error) => void;
@@ -31,64 +14,104 @@ class MaiaWorker {
   });
   private readonly waiting = new Map<number, Pending>();
   private nextId = 0;
-  private loaded: Promise<void> | null = null;
+  /** Set once the worker is of no more use; every request then fails with it. */
+  private failure: Error | null = null;
 
-  constructor() {
+  constructor(onCrash: (failure: Error) => void) {
     this.worker.addEventListener('message', ({ data }: MessageEvent<MaiaResponse>) => {
       const request = this.waiting.get(data.id);
       this.waiting.delete(data.id);
       if ('logits' in data) request?.resolve(data.logits);
       else request?.reject(new Error(data.error));
     });
-    this.worker.addEventListener('error', (event) => {
-      for (const { reject } of this.waiting.values()) reject(new Error(event.message));
-      this.waiting.clear();
-      // Start afresh next time.
-      workers = null;
-    });
+    // A script that does not load comes without a message.
+    this.worker.addEventListener('error', (event) =>
+      onCrash(new Error(event.message || 'The rating model stopped')),
+    );
   }
 
-  /** Hands the worker its copy of the model. */
-  load(): Promise<void> {
-    return (this.loaded ??= downloadFiles().then(
-      (files) => this.worker.postMessage(files satisfies MaiaFiles),
-      (error: unknown) => {
-        this.loaded = null;
-        throw error;
-      },
-    ));
+  /** Hands the worker the model; with `transfer`, the page's own copy. */
+  load(files: MaiaFiles, transfer: boolean): void {
+    this.worker.postMessage(files, transfer ? [files.model, files.wasm] : []);
   }
 
-  async run(tokens: Float32Array, elos: Float32Array, size: number): Promise<Float32Array> {
-    await this.load();
+  run(tokens: Float32Array, elos: Float32Array, size: number): Promise<Float32Array> {
+    if (this.failure) return Promise.reject(this.failure);
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       this.waiting.set(id, { resolve, reject });
       this.worker.postMessage({ id, tokens, elos, size } satisfies MaiaRequest, [tokens.buffer]);
     });
   }
+
+  stop(failure: Error): void {
+    this.failure ??= failure;
+    this.worker.terminate();
+    for (const { reject } of this.waiting.values()) reject(failure);
+    this.waiting.clear();
+  }
 }
 
-let workers: MaiaWorker[] | null = null;
-/** Loads the rating model. The workers stay loaded for the next game. */
-export function loadMaia(): MaiaWorker[] {
-  if (workers) return workers;
-  workers = Array.from({ length: IS_PHONE ? 1 : 3 }, () => new MaiaWorker());
-  // A failure shows up again when a game is rated.
-  for (const worker of workers) worker.load().catch(() => undefined);
-  return workers;
+async function download(url: string): Promise<ArrayBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response.arrayBuffer();
 }
 
-/** Rating evidence for both players. */
-export function runMaia(game: ParsedGame, signal: AbortSignal): Promise<MaiaResult> {
-  const pool = loadMaia();
-  let next = 0;
-  return maiaCurves(
-    game,
-    (tokens, elos, size) => {
-      signal.throwIfAborted();
-      return pool[next++ % pool.length]!.run(tokens, elos, size);
-    },
-    { parallel: pool.length },
+const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
+
+interface Pool {
+  workers: MaiaWorker[];
+  /** Resolves once every worker has the model. */
+  ready: Promise<void>;
+}
+
+let pool: Pool | null = null;
+
+/** Drops a pool that failed, so that the next game starts afresh. */
+function discard(failed: Pool, failure: Error): void {
+  if (pool === failed) pool = null;
+  for (const worker of failed.workers) worker.stop(failure);
+}
+
+/**
+ * Loads the rating model. The model and its runtime are downloaded once for all workers, and the
+ * workers stay loaded for the next game.
+ */
+export function loadMaia(): Pool {
+  if (pool) return pool;
+  const current: Pool = { workers: [], ready: Promise.resolve() };
+  const crashed = (failure: Error) => discard(current, failure);
+  const workers = Array.from({ length: IS_PHONE ? 1 : 3 }, () => new MaiaWorker(crashed));
+  current.workers = workers;
+  current.ready = Promise.all([download(`/models/${MAIA_MODEL_FILE}`), download(wasmUrl)]).then(
+    ([model, wasm]) =>
+      // The last worker takes the page's copy, so the page keeps none.
+      workers.forEach((worker, i) => worker.load({ model, wasm }, i === workers.length - 1)),
   );
+  // A failure shows up again when a game is rated.
+  current.ready.catch((error: unknown) => crashed(toError(error)));
+  return (pool = current);
+}
+
+/** Rating evidence for both players. After a failure, other than leaving, the next game starts afresh. */
+export async function runMaia(game: ParsedGame, signal: AbortSignal): Promise<MaiaResult> {
+  const current = loadMaia();
+  const { workers } = current;
+  let next = 0;
+  try {
+    await current.ready;
+    return await maiaCurves(
+      game,
+      (tokens, elos, size) => {
+        signal.throwIfAborted();
+        return workers[next++ % workers.length]!.run(tokens, elos, size);
+      },
+      { parallel: workers.length },
+    );
+  } catch (error) {
+    // A model that could not be read would fail every time; the next game loads it again.
+    if (!signal.aborted) discard(current, toError(error));
+    throw error;
+  }
 }
