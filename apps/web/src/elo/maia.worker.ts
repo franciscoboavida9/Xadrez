@@ -1,13 +1,13 @@
 import * as ort from 'onnxruntime-web/wasm';
-import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
-import { MAIA_MODEL_FILE } from '@chess-review/core';
 
-const MODEL_URL = `/models/${MAIA_MODEL_FILE}`;
-
-ort.env.wasm.wasmPaths = { wasm: wasmUrl };
 // Threads would need cross-origin isolation, which would block avatars. Several workers do the job.
 ort.env.wasm.numThreads = 1;
 
+/** The model and the runtime, downloaded once by the page for every worker. */
+export interface MaiaFiles {
+  model: ArrayBuffer;
+  wasm: ArrayBuffer;
+}
 export interface MaiaRequest {
   id: number;
   tokens: Float32Array;
@@ -16,10 +16,15 @@ export interface MaiaRequest {
 }
 export type MaiaResponse = { id: number } & ({ logits: Float32Array } | { error: string });
 
-const session = ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
+let receive: (files: MaiaFiles) => void;
+const session = new Promise<MaiaFiles>((resolve) => (receive = resolve)).then(({ model, wasm }) => {
+  ort.env.wasm.wasmBinary = wasm;
+  return ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] });
+});
 session.catch(() => undefined);
 
-addEventListener('message', async ({ data }: MessageEvent<MaiaRequest>) => {
+addEventListener('message', async ({ data }: MessageEvent<MaiaFiles | MaiaRequest>) => {
+  if ('model' in data) return receive(data);
   const { id, tokens, elos, size } = data;
   try {
     const elo = new ort.Tensor('float32', elos, [size]);
