@@ -1,6 +1,24 @@
-import { maiaCurves, type MaiaResult, type ParsedGame } from '@chess-review/core';
+import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+import { MAIA_MODEL_FILE, maiaCurves, type MaiaResult, type ParsedGame } from '@chess-review/core';
 import { IS_PHONE } from '../engine/stockfish';
-import type { MaiaRequest, MaiaResponse } from './maia.worker';
+import type { MaiaFiles, MaiaRequest, MaiaResponse } from './maia.worker';
+
+async function download(url: string): Promise<ArrayBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
+let files: Promise<MaiaFiles> | null = null;
+/** Downloads the model and its runtime once, for all workers; after a failure, again next time. */
+const downloadFiles = (): Promise<MaiaFiles> =>
+  (files ??= Promise.all([download(`/models/${MAIA_MODEL_FILE}`), download(wasmUrl)]).then(
+    ([model, wasm]) => ({ model, wasm }),
+    (error: unknown) => {
+      files = null;
+      throw error;
+    },
+  ));
 
 interface Pending {
   resolve: (logits: Float32Array) => void;
@@ -13,6 +31,7 @@ class MaiaWorker {
   });
   private readonly waiting = new Map<number, Pending>();
   private nextId = 0;
+  private loaded: Promise<void> | null = null;
 
   constructor() {
     this.worker.addEventListener('message', ({ data }: MessageEvent<MaiaResponse>) => {
@@ -29,7 +48,19 @@ class MaiaWorker {
     });
   }
 
-  run(tokens: Float32Array, elos: Float32Array, size: number): Promise<Float32Array> {
+  /** Hands the worker its copy of the model. */
+  load(): Promise<void> {
+    return (this.loaded ??= downloadFiles().then(
+      (files) => this.worker.postMessage(files satisfies MaiaFiles),
+      (error: unknown) => {
+        this.loaded = null;
+        throw error;
+      },
+    ));
+  }
+
+  async run(tokens: Float32Array, elos: Float32Array, size: number): Promise<Float32Array> {
+    await this.load();
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       this.waiting.set(id, { resolve, reject });
@@ -40,8 +71,13 @@ class MaiaWorker {
 
 let workers: MaiaWorker[] | null = null;
 /** Loads the rating model. The workers stay loaded for the next game. */
-export const loadMaia = (): MaiaWorker[] =>
-  (workers ??= Array.from({ length: IS_PHONE ? 1 : 3 }, () => new MaiaWorker()));
+export function loadMaia(): MaiaWorker[] {
+  if (workers) return workers;
+  workers = Array.from({ length: IS_PHONE ? 1 : 3 }, () => new MaiaWorker());
+  // A failure shows up again when a game is rated.
+  for (const worker of workers) worker.load().catch(() => undefined);
+  return workers;
+}
 
 /** Rating evidence for both players. */
 export function runMaia(game: ParsedGame, signal: AbortSignal): Promise<MaiaResult> {
