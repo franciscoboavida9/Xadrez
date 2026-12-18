@@ -147,6 +147,71 @@ describe('great and miss', () => {
   });
 });
 
+describe('obvious moves and missed mates', () => {
+  const mate = (moves: number, winner: 'white' | 'black' = 'white'): Score => ({
+    kind: 'mate',
+    moves,
+    winner,
+  });
+
+  it('does not call taking a hanging queen Great, however bad the alternatives', () => {
+    // 1. e4 e5 2. Nf3 Qh4??
+    const fen = 'rnb1kbnr/pppp1ppp/8/4p3/4P2q/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    const r = play(
+      fen,
+      'Nxh4',
+      [
+        [cp(900), 'f3h4'],
+        [cp(0), 'b1c3'],
+      ],
+      [cp(900), 'g7g5'],
+    );
+    expect(r.classification).toBe('best');
+  });
+
+  it('does not call the only answer to a check Great', () => {
+    const fen = '4k3/8/8/8/8/8/8/r3K2R w K - 0 1';
+    const r = play(
+      fen,
+      'Ke2',
+      [
+        [cp(500), 'e1e2'],
+        [mate(1, 'black'), 'e1d2'],
+      ],
+      [cp(500), 'a1a2'],
+    );
+    expect(r.classification).toBe('best');
+  });
+
+  it('calls giving up a short mate a Miss, even when the position stays won', () => {
+    const fen = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+    const at = (san: string, before: Score, after: Score) =>
+      play(fen, san, [[before, 'd1d8']], [after, 'g8f8']).classification;
+    expect(at('Rd7', mate(1), cp(1200))).toBe('miss');
+    // A slower mate keeps the win; a long mate given up is often only search noise.
+    expect(at('Rd7', mate(1), mate(4))).toBe('best');
+    expect(at('Rd7', mate(5), cp(1200))).toBe('best');
+    // Bad enough for a label of its own.
+    expect(at('Rd7', mate(1), cp(0))).toBe('blunder');
+  });
+});
+
+describe('average centipawn loss', () => {
+  it('comes from the same losses as the labels', () => {
+    const game = parsePgn(`[SetUp "1"]\n[FEN "${QUIET}"]\n\n3. Bb5 a6 4. Ba4 *`);
+    const evals = [
+      evaluation(QUIET, [cp(50), 'f1b5']),
+      evaluation(game.moves[0]!.fenAfter, [cp(-30), 'a7a6']),
+      evaluation(game.moves[1]!.fenAfter, [cp(-30), 'b5a4']),
+      evaluation(game.moves[2]!.fenAfter, [cp(-130), 'g8f6']),
+    ];
+    const { moves, stats } = reviewGame(game, evals, {});
+    // Bb5 is the engine's own move: it loses nothing, even if the next search says otherwise.
+    expect(moves[0]!.classification).toBe('best');
+    expect(stats.white.acpl).toBe(0);
+  });
+});
+
 describe('brilliant', () => {
   const mate = (moves: number): Score => ({ kind: 'mate', moves, winner: 'white' });
 
