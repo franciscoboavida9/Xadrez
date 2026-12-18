@@ -3,9 +3,16 @@
 The audit Francisco approved on 18 December, kept as written. Progress on the roadmap in section E:
 
 - Phase 1, correctness fixes: done (`fix/correctness`, merged).
-- Phase 2, cleanup: done (`refactor/cleanup`). `ENGINE_ID` below is now `CONFIG.search.version` plus
-  a key built from the search settings.
-- Phase 3: next.
+- Phase 2, cleanup: done (`refactor/cleanup`, merged). `ENGINE_ID` below is now
+  `CONFIG.search.version` plus a key built from the search settings.
+- Phase 3, performance: done.
+  - 3.1, resume: merged.
+  - 3.2, the model downloads once: merged. Workers: 2, or 1 on phones and machines under 8 cores
+    (`perf/maia-workers`). Maia inputs stay on the page: 72 ms once per game was not worth a rework.
+  - 3.3: skipped; the whole review takes about 14 ms.
+  - 3.4, Vercel caching: merged.
+- Phase 4: 4.1 is replaced by a measured plan for the Elo, starting with the opponent's Maia
+  evidence (see CALIBRATION.md once it is done).
 
 ## Context
 

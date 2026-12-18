@@ -26,14 +26,14 @@ function createTransport(): UciTransport {
   };
 }
 
-const cores = navigator.hardwareConcurrency || 4;
+export const CORES = navigator.hardwareConcurrency || 4;
 /** Phones have slower cores, get warm and run on a battery, so they do less. */
 export const IS_PHONE = matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
 
 /** Shared by everything that needs the engine, and kept loaded. One core stays free for the page. */
 export const engine = new EnginePool(
   createTransport,
-  Math.max(1, Math.min(IS_PHONE ? 3 : 6, cores - 1)),
+  Math.max(1, Math.min(IS_PHONE ? 3 : 6, CORES - 1)),
 );
 
 /** Positions searched for each move on this device. */
