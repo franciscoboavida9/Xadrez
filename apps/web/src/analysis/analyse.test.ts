@@ -18,6 +18,8 @@ vi.mock('../engine/stockfish', () => ({
         signal?.throwIfAborted();
         engine.searches++;
         engine.onSearch();
+        // A search that is stopped while it runs gives no result, as with the real engine.
+        signal?.throwIfAborted();
         if (engine.fail) throw new Error('engine broke');
         return [{ score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
       }),
@@ -123,22 +125,35 @@ describe('analyseGame', () => {
     engine.fail = false;
   });
 
-  it('keeps the rating but no engine results when the game is left halfway', async () => {
+  it('carries on where it stopped when the game is left halfway, and keeps the rating', async () => {
     const id = await newGame();
     const controller = new AbortController();
-    // The game is left after the second position, while the rating model is still busy; the rating
+    // The game is left during the third search, while the rating model is still busy; the rating
     // model then finishes anyway.
     let release = () => {};
     maia.before = () => new Promise<void>((resolve) => (release = resolve));
     engine.onSearch = () => {
-      if (engine.searches === 2) {
+      if (engine.searches === 3) {
         controller.abort();
         release();
       }
     };
     await expect(analyse(id, controller.signal)).rejects.toThrow();
-    expect(engine.searches).toBeLessThan(5);
     expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeUndefined();
     await vi.waitFor(async () => expect(await store.getRating(id)).toBeDefined());
+    const saved = (await store.getPartial(analysisKey(id, 'fast'))).filter(Boolean).length;
+    expect(saved).toBe(2);
+
+    // The next visit searches only the rest, and the finished analysis replaces the saved positions.
+    engine.searches = 0;
+    engine.onSearch = () => {};
+    const shown: number[] = [];
+    await analyseGame(id, 'fast', new AbortController().signal, ({ evals }) =>
+      shown.push(evals.filter(Boolean).length),
+    );
+    expect(engine.searches).toBe(5 - saved);
+    expect(shown[0]).toBe(saved);
+    expect((await store.getAnalysis(analysisKey(id, 'fast')))!.evals).toHaveLength(5);
+    expect(await store.getPartial(analysisKey(id, 'fast'))).toEqual([]);
   });
 });

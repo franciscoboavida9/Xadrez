@@ -59,6 +59,21 @@ describe('GameStore', () => {
     expect(await store.getAnalysis('1|sf|deep')).toBeUndefined();
   });
 
+  it('keeps the positions of an unfinished analysis until it is finished', async () => {
+    const [position] = analysis('1').evals;
+    await store.putPartial('1|sf|fast', 2, position!);
+    await store.putPartial('1|sf|fast', 0, position!);
+    await store.putPartial('1|sf|deep', 1, position!);
+    // A key that starts the same is another analysis.
+    await store.putPartial('1|sf|fast2', 1, position!);
+    const known = await store.getPartial('1|sf|fast');
+    expect(known).toHaveLength(3);
+    expect([0, 1, 2].map((i) => i in known)).toEqual([true, false, true]);
+    await store.putAnalysis(analysis('1'));
+    expect(await store.getPartial('1|sf|fast')).toEqual([]);
+    expect(await store.getPartial('1|sf|deep')).toHaveLength(2);
+  });
+
   it('keeps rating-model results apart from engine results', async () => {
     const maia = {
       curves: { white: [-2, -1.5, -1.8], black: null },
