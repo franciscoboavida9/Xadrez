@@ -29,6 +29,7 @@ from maia3.utils import get_all_possible_moves, mirror_move
 
 SHA256 = "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
 ROOT = Path(__file__).resolve().parent.parent
+# Must match MAIA_MODEL_FILE in packages/core/src/elo/maia.ts.
 OUT = ROOT / "apps/web/public/models/maia3-5m.fp16.onnx"
 FIXTURE = ROOT / "packages/core/test/maia-reference.json"
 

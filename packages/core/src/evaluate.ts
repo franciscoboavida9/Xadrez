@@ -5,6 +5,26 @@ import { terminalEval, type Lines, type RunTask, type Search, type SearchRequest
 import type { EngineLine, ParsedGame, ParsedMove, PositionEval, Score } from './types';
 import { winPercent } from './winprob';
 
+/** How hard the engine looks at each position. */
+export type Strength = keyof typeof CONFIG.search.nodes;
+export const STRENGTHS = Object.keys(CONFIG.search.nodes) as Strength[];
+
+/** Positions searched for each move. */
+export const nodesFor = (strength: Strength, phone = false): number =>
+  Math.round(CONFIG.search.nodes[strength] * (phone ? CONFIG.search.phoneShare : 1));
+
+/**
+ * What decides what `evaluateGame` returns, apart from the game itself: saved results with another
+ * key are out of date. The settings are in it; changes to the code or to the opening book need a
+ * new `CONFIG.search.version`.
+ */
+export function searchKey(engine: string, nodes: number): string {
+  const { version, bookNodes, glance, glanceGap } = CONFIG.search;
+  // Which positions get a second-best search depends on this border too.
+  const secondLineFrom = CONFIG.great.losingBelow;
+  return [engine, `v${version}`, nodes, bookNodes, glance, glanceGap, secondLineFrom].join('|');
+}
+
 export interface EvaluateOptions {
   /** Search budget for each position. */
   nodes: number;

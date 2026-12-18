@@ -1,5 +1,4 @@
 import {
-  ChessComClient,
   ChessComError,
   parsePgn,
   timeClassOf,
@@ -7,8 +6,7 @@ import {
   type GameResult,
 } from '@chess-review/core';
 import { store, type GameRecord, type MonthRecord } from '../storage';
-
-const client = new ChessComClient();
+import { chesscom } from './client';
 
 const DRAWS = new Set([
   'agreed',
@@ -78,10 +76,10 @@ export const startOfMonth = (month: string): number =>
 
 /** Saves the games of one month. Returns how many were new. */
 async function fetchMonth(user: string, month: string): Promise<number> {
-  const all = await client.monthGames(user, month).catch(async (error: unknown) => {
+  const all = await chesscom.monthGames(user, month).catch(async (error: unknown) => {
     if (!(error instanceof ChessComError) || error.status !== 404) throw error;
     // Either a month without games or a wrong name. This throws if it is the name.
-    await client.listMonths(user);
+    await chesscom.listMonths(user);
     return [];
   });
   // Some games end before the first move.
@@ -141,7 +139,7 @@ export async function olderMonth(username: string, month: string | null): Promis
   const found = await savedMonth(user, last);
   if (found) return found;
   const saved = await savedMonths(user);
-  for (const older of (await client.listMonths(user)).sort().reverse()) {
+  for (const older of (await chesscom.listMonths(user)).sort().reverse()) {
     if (older > last || saved.has(older)) continue;
     await fetchMonth(user, older);
     if ((await savedMonth(user, older)) === older) return older;

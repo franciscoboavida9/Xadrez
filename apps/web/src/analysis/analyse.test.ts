@@ -1,0 +1,144 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Lines, MaiaResult, Task } from '@chess-review/core';
+import { store, type GameRecord } from '../storage';
+
+// The engine and the rating model run in workers, which tests do not have. These stand-ins count
+// what is asked of them.
+const engine = vi.hoisted(() => ({ searches: 0, fail: false, onSearch: () => {} }));
+const maia = vi.hoisted(() => ({ runs: 0, fail: false, before: async () => {} }));
+
+vi.mock('../engine/stockfish', () => ({
+  ENGINE: 'test-engine',
+  deviceNodes: () => 1_000,
+  engine: {
+    warmUp: async () => {},
+    run: <T>(task: Task<T>, signal?: AbortSignal) =>
+      task(async () => {
+        signal?.throwIfAborted();
+        engine.searches++;
+        engine.onSearch();
+        if (engine.fail) throw new Error('engine broke');
+        return [{ score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
+      }),
+  },
+}));
+vi.mock('../elo/maia', () => ({
+  loadMaia: () => [],
+  runMaia: async (): Promise<MaiaResult> => {
+    maia.runs++;
+    await maia.before();
+    if (maia.fail) throw new Error('model missing');
+    return {
+      curves: { white: [-2, -1.5, -1.8], black: [-2, -1.6, -1.9] },
+      moves: { white: 2, black: 2 },
+    };
+  },
+}));
+
+const { analyseGame, analysisKey } = await import('./analyse');
+
+let count = 0;
+async function newGame(): Promise<string> {
+  const id = `game-${count++}`;
+  const record: GameRecord = {
+    id,
+    source: 'pgn',
+    url: null,
+    pgn: '1. a3 h6 2. b3 g6 *',
+    playedAt: 1,
+    white: { name: 'a', rating: null },
+    black: { name: 'b', rating: null },
+    result: '*',
+    ending: null,
+    timeClass: 'blitz',
+    timeControl: null,
+    rated: false,
+    chesscomAccuracy: null,
+    opening: null,
+    updatedAt: 1,
+  };
+  await store.addGames([record]);
+  return id;
+}
+const analyse = (id: string, signal = new AbortController().signal) =>
+  analyseGame(id, 'fast', signal, () => {});
+
+beforeEach(() => {
+  engine.searches = 0;
+  engine.fail = false;
+  engine.onSearch = () => {};
+  maia.runs = 0;
+  maia.fail = false;
+  maia.before = async () => {};
+});
+
+describe('analyseGame', () => {
+  it('runs the engine and the rating model once, and saves both', async () => {
+    const id = await newGame();
+    await analyse(id);
+    expect(engine.searches).toBeGreaterThanOrEqual(5);
+    expect(maia.runs).toBe(1);
+    expect((await store.getAnalysis(analysisKey(id, 'fast')))!.evals).toHaveLength(5);
+    expect(await store.getRating(id)).toBeDefined();
+
+    // Everything is saved, so a second visit does nothing.
+    engine.searches = 0;
+    await analyse(id);
+    expect(engine.searches).toBe(0);
+    expect(maia.runs).toBe(1);
+  });
+
+  it('runs only the rating model when the engine’s results are saved', async () => {
+    const id = await newGame();
+    maia.fail = true;
+    await analyse(id);
+    // The analysis is saved without a rating, and the rating model is tried again next time.
+    expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined();
+    expect(await store.getRating(id)).toBeUndefined();
+    maia.fail = false;
+    engine.searches = 0;
+    await analyse(id);
+    expect(engine.searches).toBe(0);
+    expect(maia.runs).toBe(2);
+    expect(await store.getRating(id)).toBeDefined();
+  });
+
+  it('runs only the engine when the rating is saved, as after switching strength', async () => {
+    const id = await newGame();
+    await store.putRating(id, {
+      curves: { white: [-2, -1.5, -1.8], black: null },
+      moves: { white: 2, black: 0 },
+    });
+    await analyse(id);
+    expect(maia.runs).toBe(0);
+    expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined();
+  });
+
+  it('saves no engine results when the engine fails or the game is left', async () => {
+    const broken = await newGame();
+    engine.fail = true;
+    await expect(analyse(broken)).rejects.toThrow('engine broke');
+    expect(await store.getAnalysis(analysisKey(broken, 'fast'))).toBeUndefined();
+    engine.fail = false;
+  });
+
+  it('keeps the rating but no engine results when the game is left halfway', async () => {
+    const id = await newGame();
+    const controller = new AbortController();
+    // The game is left after the second position, while the rating model is still busy; the rating
+    // model then finishes anyway.
+    let release = () => {};
+    maia.before = () => new Promise<void>((resolve) => (release = resolve));
+    engine.onSearch = () => {
+      if (engine.searches === 2) {
+        controller.abort();
+        release();
+      }
+    };
+    await expect(analyse(id, controller.signal)).rejects.toThrow();
+    expect(engine.searches).toBeLessThan(5);
+    expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeUndefined();
+    await vi.waitFor(async () => expect(await store.getRating(id)).toBeDefined());
+  });
+});

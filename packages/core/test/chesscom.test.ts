@@ -30,6 +30,19 @@ describe('ChessComClient', () => {
     expect(await client.monthGames('someone', '2026/12')).toHaveLength(1);
   });
 
+  it('reads avatar and country, and knows unknown players', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({ avatar: 'https://img/a.png', country: 'https://api.chess.com/pub/country/PT' }),
+      )
+      .mockResolvedValueOnce(json({}, 404));
+    const client = new ChessComClient({ fetch });
+    expect(await client.profile('SomeOne')).toEqual({ avatar: 'https://img/a.png', country: 'PT' });
+    expect(fetch.mock.calls[0]![0]).toBe('https://api.chess.com/pub/player/someone');
+    expect(await client.profile('nobody')).toEqual({ avatar: null, country: null });
+  });
+
   it('never runs two requests at once', async () => {
     let active = 0;
     let peak = 0;

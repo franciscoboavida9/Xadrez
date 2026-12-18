@@ -20,15 +20,16 @@ What changed, and why:
   A king stepping out of check is never Brilliant.
 - **Average centipawn loss** counts only moves that lose something by the labels' own measure. Book
   moves and the engine's own choice count as 0. A book move's loss no longer feeds Miss.
-- New `ENGINE_ID` (`sf19-lite-3`): saved analyses are redone when a game is opened.
+- New `ENGINE_ID` (`sf19-lite-3`, since replaced by `CONFIG.search.version` 4): saved analyses are
+  redone when a game is opened.
 
 All 600 games were analysed again with the new code (Fast, plus 24 games with Deep and the phone
 budget). The 94 games missing before are now included.
 
 |                                           | 13 December | 18 December |
 | ----------------------------------------- | ----------- | ----------- |
-| Same label as the deep search, Fast       | 74.0%       | 74.4%       |
-| Same label as the deep search, Deep       | 76.4%       | 76.7%       |
+| Same label as the deep search, Fast       | 74.0%       | 74.5%       |
+| Same label as the deep search, Deep       | 76.4%       | 77.2%       |
 | Accuracy, average distance from chess.com | 4.7 (+0.5)  | 4.7 (+0.5)  |
 | Elo, Maia-3 (the app)                     | 164         | 164         |
 | Elo, engine's numbers only (the fallback) | 244         | 243         |
@@ -38,6 +39,9 @@ budget). The 94 games missing before are now included.
   smaller search, not that they match chess.com.
 - The label tables come from the searches saved by `search-tests.ts`, which were made without the
   game's moves. Repetitions are rare in these 1,045 positions, so this changes little.
+- Later the same day, 37 of the deep search's 1,059 positions turned out to list a move twice among
+  its best three (a parsing slip, see `refactor/cleanup`). They were searched again; the numbers
+  above and the table below include that.
 - The accuracy constants were fitted again and gave 4.7 too, so they stay as they were.
 - `model.json` was fitted again: only the fallback changed, because Maia-3 does not use the engine.
 
@@ -58,7 +62,7 @@ Compared with a deep search: Stockfish 19 (the full program), 5 million nodes, b
 
 | Same label as the deep search | Before | Now |
 | ----------------------------- | ------ | --- |
-| Fast                          | 59%    | 74% |
+| Fast                          | 59%    | 75% |
 | Deep                          | 61%    | 77% |
 | Fast, first choice only       | 61%    | 73% |
 | Deep, first choice only       | 63%    | 76% |
@@ -94,9 +98,9 @@ Rows are the deep search, columns are the app with Fast (18 December rules):
 | ---------- | ----- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ |
 | Brilliant  | **4** |        |         |        |        |        |        |        |        |
 | Great      |       | **10** | 2       |        |        |        |        |        |        |
-| Best       |       | 1      | **493** | 43     | 28     | 6      |        | 3      |        |
-| Excellent  |       |        | 36      | **46** | 27     | 2      | 1      |        |        |
-| Good       |       |        | 10      | 10     | **51** | 33     | 1      |        |        |
+| Best       |       | 1      | **495** | 43     | 28     | 6      |        | 3      |        |
+| Excellent  |       |        | 35      | **46** | 27     | 2      | 1      |        |        |
+| Good       |       |        | 9       | 10     | **51** | 33     | 1      |        |        |
 | Inaccuracy |       |        | 4       | 2      | 17     | **54** | 7      | 1      | 1      |
 | Mistake    |       |        |         |        |        | 13     | **40** | 2      | 2      |
 | Miss       |       |        |         |        |        | 1      | 1      | **22** | 1      |

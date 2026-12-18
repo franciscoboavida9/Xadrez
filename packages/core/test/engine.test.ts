@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import {
   EnginePool,
+  nodesFor,
+  searchKey,
+  STRENGTHS,
   UciEngine,
   evaluateGame,
   parseInfo,
@@ -122,8 +125,54 @@ describe('UciEngine', () => {
     expect(best.score).toEqual({ kind: 'cp', cp: -30 });
   });
 
+  it('lists each move once when a later depth reorders the lines', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 13 multipv 1 score cp 38 pv f1b5',
+        'info depth 13 multipv 2 score cp 35 pv d2d4',
+        'info depth 13 multipv 3 score cp 30 pv f1c4',
+        'info depth 14 multipv 1 score cp 42 pv f1b5',
+        'info depth 14 multipv 2 score cp 30 pv f1c4',
+        'info depth 14 multipv 3 score cp 19 upperbound pv d2d4',
+        'bestmove f1b5',
+      ]),
+    );
+    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 3 });
+    expect(lines.map((line) => line.pv[0])).toEqual(['f1b5', 'f1c4', 'd2d4']);
+  });
+
+  it('keeps the exact score of a move over a later bound for the same move', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 13 multipv 1 score cp 40 pv e2e4',
+        'info depth 13 multipv 2 score cp 30 pv d2d4',
+        'info depth 14 multipv 1 score cp 42 pv e2e4',
+        'info depth 14 multipv 2 score cp -200 upperbound pv d2d4',
+        'bestmove e2e4',
+      ]),
+    );
+    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 2 });
+    expect(lines.map((line) => line.score)).toEqual([
+      { kind: 'cp', cp: 42 },
+      { kind: 'cp', cp: 30 },
+    ]);
+  });
+
+  it('keeps a line that only ever had a bound, in its place', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 9 multipv 1 score cp 40 pv e2e4',
+        'info depth 9 multipv 2 score cp 25 lowerbound pv d2d4',
+        'info depth 9 multipv 3 score cp 20 pv g1f3',
+        'bestmove e2e4',
+      ]),
+    );
+    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 3 });
+    expect(lines.map((line) => line.pv[0])).toEqual(['e2e4', 'd2d4', 'g1f3']);
+  });
+
   it('gives up on an engine that stops answering', async () => {
-    const engine = new UciEngine(scripted([]), 50);
+    const engine = new UciEngine(scripted([]), { timeoutMs: 50 });
     await expect(engine.search({ fen: START, nodes: 1 })).rejects.toThrow('stopped responding');
     expect(engine.failed).toBe(true);
   });
@@ -201,6 +250,37 @@ describe('EnginePool', () => {
   });
 });
 
+describe('EnginePool when an engine crashes', () => {
+  it('replaces the engine and keeps going with the next task', async () => {
+    const live = new Set<number>();
+    let created = 0;
+    const engines = new EnginePool(() => {
+      const transport = fakeEngine(live);
+      // The first engine dies as soon as it is asked to search.
+      if (++created === 1) {
+        let fail: (error: Error) => void = () => {};
+        return {
+          ...transport,
+          send: (line) =>
+            line.startsWith('go')
+              ? queueMicrotask(() => fail(new Error('crashed')))
+              : transport.send(line),
+          onError: (listener) => void (fail = listener),
+        };
+      }
+      return transport;
+    }, 1);
+    await expect(engines.run((search) => search({ fen: START, nodes: 1 }))).rejects.toThrow(
+      'crashed',
+    );
+    const [line] = await engines.run((search) => search({ fen: START, nodes: 1 }));
+    expect(line.pv[0]).toBe('e7e5');
+    expect(created).toBe(2);
+    expect(live.size).toBe(1);
+    engines.terminate();
+  });
+});
+
 describe('evaluateGame', () => {
   const line = (cp: number, move: string): EngineLine => ({
     score: { kind: 'cp', cp },
@@ -260,5 +340,20 @@ describe('evaluateGame', () => {
     // The engine may pick up the next task before the failure is known; the other four never run.
     expect(tasks).toBeLessThanOrEqual(3);
     engines.terminate();
+  });
+});
+
+describe('search settings', () => {
+  it('give each strength its budget, and less on phones', () => {
+    expect(nodesFor('fast')).toBe(150_000);
+    expect(nodesFor('deep')).toBe(500_000);
+    expect(nodesFor('fast', true)).toBe(75_000);
+    expect(STRENGTHS).toEqual(['fast', 'deep']);
+  });
+
+  it('name everything that changes the result in the key', () => {
+    expect(searchKey('sf', 150_000)).not.toBe(searchKey('sf', 75_000));
+    expect(searchKey('sf', 150_000)).not.toBe(searchKey('other', 150_000));
+    expect(searchKey('sf', 150_000)).toBe(searchKey('sf', 150_000));
   });
 });

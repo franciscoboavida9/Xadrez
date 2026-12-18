@@ -2,16 +2,18 @@ import {
   evaluateGame,
   findOpening,
   parsePgn,
+  searchKey,
   type OpeningBook,
   type PositionEval,
+  type Strength,
 } from '@chess-review/core';
-import { engine, ENGINE_ID, nodesFor } from '../engine/stockfish';
+import { deviceNodes, engine, ENGINE } from '../engine/stockfish';
 import { loadMaia, runMaia } from '../elo/maia';
-import type { Strength } from '../settings';
 import { store } from '../storage';
 
+/** Key of a game's saved engine results, which depend on the search on this device. */
 export const analysisKey = (gameId: string, strength: Strength) =>
-  `${gameId}|${ENGINE_ID}|${strength}`;
+  `${gameId}|${searchKey(ENGINE, deviceNodes(strength))}`;
 
 let book: Promise<OpeningBook> | null = null;
 export const loadBook = (): Promise<OpeningBook> =>
@@ -36,8 +38,10 @@ export interface LiveAnalysis {
 }
 
 /**
- * Runs the engine and the rating model over one saved game and saves the result. If only the rating
- * model is missing, because it could not load last time, only that part is done.
+ * Runs the engine and the rating model over one saved game, as far as their results are not saved
+ * yet, and saves them. The rating model is saved first, so a finished analysis comes with its Elo.
+ * Its result is saved even if the game is left just as it finishes, since it is right either way.
+ * A rating model that fails saves nothing, and is tried again next time.
  */
 export async function analyseGame(
   id: string,
@@ -51,19 +55,21 @@ export async function analyseGame(
   const game = parsePgn(record.pgn);
   const known = new Array<PositionEval | undefined>(game.moves.length + 1);
   const key = analysisKey(id, strength);
-  const saved = await store.getAnalysis(key);
-  const rating = runMaia(game, signal).catch((error: unknown) => {
-    // The review works without it, and the Elo falls back to a simpler formula.
-    if (!signal.aborted) console.warn('Rating model unavailable:', error);
-    return null;
-  });
-  if (saved) {
-    const maia = await rating;
-    if (maia && !signal.aborted) await store.putAnalysis({ ...saved, maia, updatedAt: Date.now() });
-    return;
-  }
+  const [saved, savedRating] = await Promise.all([store.getAnalysis(key), store.getRating(id)]);
+  // Never rejects, so it cannot go unhandled when the engine fails first.
+  const rating = savedRating
+    ? null
+    : runMaia(game, signal)
+        .catch((error: unknown) => {
+          // The review works without it, and the Elo falls back to a simpler formula.
+          if (!signal.aborted) console.warn('Rating model unavailable:', error);
+          return null;
+        })
+        .then((maia) => maia && store.putRating(id, maia))
+        .catch((error: unknown) => console.warn('The rating could not be saved:', error));
+  if (saved) return void (await rating);
   const evals = await evaluateGame(game, (task, s) => engine.run(task, s), {
-    nodes: nodesFor(strength),
+    nodes: deviceNodes(strength),
     bookPlies: findOpening(game, openings).bookPlies,
     signal,
     onEval: (index, evaluation) => {
@@ -72,13 +78,7 @@ export async function analyseGame(
     // The rating model runs alongside and can be the last to finish.
     onProgress: (share) => onProgress({ evals: [...known], percent: Math.min(99, share * 100) }),
   });
-  const maia = await rating;
+  await rating;
   signal.throwIfAborted();
-  await store.putAnalysis({
-    key,
-    gameId: id,
-    evals,
-    maia,
-    updatedAt: Date.now(),
-  });
+  await store.putAnalysis({ key, gameId: id, evals, updatedAt: Date.now() });
 }

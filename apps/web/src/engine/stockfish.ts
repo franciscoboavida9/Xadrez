@@ -1,9 +1,14 @@
-import { EnginePool, type UciTransport } from '@chess-review/core';
-import type { Strength } from '../settings';
+import {
+  EnginePool,
+  nodesFor,
+  STOCKFISH_BUILD,
+  type Strength,
+  type UciTransport,
+} from '@chess-review/core';
 
-const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
-/** Part of every cache key. Change it when a new engine or budget should replace old results. */
-export const ENGINE_ID = 'sf19-lite-3';
+const ENGINE_URL = `/engine/${STOCKFISH_BUILD}.js`;
+/** The engine build, as part of the key of saved analyses. */
+export const ENGINE = STOCKFISH_BUILD;
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);
@@ -31,7 +36,5 @@ export const engine = new EnginePool(
   Math.max(1, Math.min(IS_PHONE ? 3 : 6, cores - 1)),
 );
 
-/** Positions searched for each best move. CALIBRATION.md compares them. */
-const NODES: Record<Strength, number> = { fast: 150_000, deep: 500_000 };
-export const nodesFor = (strength: Strength): number =>
-  IS_PHONE ? NODES[strength] / 2 : NODES[strength];
+/** Positions searched for each move on this device. */
+export const deviceNodes = (strength: Strength): number => nodesFor(strength, IS_PHONE);

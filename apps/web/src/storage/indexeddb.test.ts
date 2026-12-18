@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore } from './indexeddb';
 import type { AnalysisRecord, GameRecord } from './types';
@@ -25,7 +26,6 @@ const analysis = (gameId: string, updatedAt = 1): AnalysisRecord => ({
   key: `${gameId}|sf|fast`,
   gameId,
   evals: [{ fen: 'x', lines: [{ score: { kind: 'cp', cp: 0 }, pv: [], depth: 16 }] }],
-  maia: null,
   updatedAt,
 });
 
@@ -57,5 +57,35 @@ describe('GameStore', () => {
     await store.putAnalysis(analysis('1', 9));
     expect((await store.getAnalysis('1|sf|fast'))!.updatedAt).toBe(9);
     expect(await store.getAnalysis('1|sf|deep')).toBeUndefined();
+  });
+
+  it('keeps rating-model results apart from engine results', async () => {
+    const maia = {
+      curves: { white: [-2, -1.5, -1.8], black: null },
+      moves: { white: 3, black: 0 },
+    };
+    await store.putRating('1', maia);
+    expect((await store.getRating('1'))!.maia).toEqual(maia);
+    expect(await store.getRating('2')).toBeUndefined();
+  });
+
+  it('upgrades the first version: keeps rating results, drops analyses it can no longer find', async () => {
+    const maia = {
+      curves: { white: [-2, -1.5, -1.8], black: null },
+      moves: { white: 3, black: 0 },
+    };
+    const old = new Dexie('test-old');
+    old.version(1).stores({ games: 'id, playedAt', pgns: 'id', analyses: 'key', months: 'id' });
+    await old.table('analyses').bulkPut([
+      { key: '1|sf19-lite-3|fast', gameId: '1', evals: [], maia, updatedAt: 1 },
+      { key: '2|sf19-lite-3|fast', gameId: '2', evals: [], maia: null, updatedAt: 1 },
+    ]);
+    await old.table('months').put({ id: 'me/2026/12', complete: true, games: 1 });
+    old.close();
+    const upgraded = new GameStore('test-old');
+    expect(await upgraded.getAnalysis('1|sf19-lite-3|fast')).toBeUndefined();
+    expect((await upgraded.getRating('1'))!.maia).toEqual(maia);
+    expect(await upgraded.getRating('2')).toBeUndefined();
+    expect(await upgraded.listMonths()).toHaveLength(1);
   });
 });

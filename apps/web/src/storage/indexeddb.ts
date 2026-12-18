@@ -1,10 +1,19 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AnalysisRecord, GameInfo, GameRecord, MonthRecord, ProfileRecord } from './types';
+import { MAIA_KEY, type MaiaResult } from '@chess-review/core';
+import type {
+  AnalysisRecord,
+  GameInfo,
+  GameRecord,
+  MonthRecord,
+  ProfileRecord,
+  RatingRecord,
+} from './types';
 
 class Database extends Dexie {
   games!: EntityTable<GameInfo, 'id'>;
   pgns!: EntityTable<{ id: string; pgn: string }, 'id'>;
   analyses!: EntityTable<AnalysisRecord, 'key'>;
+  ratings!: EntityTable<RatingRecord, 'key'>;
   months!: EntityTable<MonthRecord, 'id'>;
   profiles!: EntityTable<ProfileRecord, 'username'>;
 
@@ -17,8 +26,30 @@ class Database extends Dexie {
       months: 'id',
       profiles: 'username',
     });
+    // Rating-model results moved to a table of their own, and keys now name the whole search.
+    // Saved rating results come along; older analyses can never be found again, so they go.
+    this.version(2)
+      .stores({ ratings: 'key' })
+      .upgrade(async (tx) => {
+        const old = (await tx.table('analyses').toArray()) as {
+          gameId: string;
+          maia?: MaiaResult | null;
+          updatedAt: number;
+        }[];
+        await tx
+          .table('ratings')
+          .bulkPut(
+            old.flatMap(({ gameId, maia, updatedAt }) =>
+              maia ? [{ key: ratingKey(gameId), gameId, maia, updatedAt }] : [],
+            ),
+          );
+        await tx.table('analyses').clear();
+      });
   }
 }
+
+/** Rating-model results depend on the model and its settings, not on the engine. */
+const ratingKey = (gameId: string) => `${gameId}|${MAIA_KEY}`;
 
 const withoutPgn = ({ pgn: _pgn, ...info }: GameRecord): GameInfo => info;
 const onlyPgn = ({ id, pgn }: GameRecord) => ({ id, pgn });
@@ -58,6 +89,13 @@ export class GameStore {
   getAnalysis = (key: string) => this.db.analyses.get(key);
   async putAnalysis(analysis: AnalysisRecord): Promise<void> {
     await this.db.analyses.put(analysis);
+    this.changed();
+  }
+
+  /** The rating model's result for a game, if it ran with the current model. */
+  getRating = (gameId: string) => this.db.ratings.get(ratingKey(gameId));
+  async putRating(gameId: string, maia: MaiaResult): Promise<void> {
+    await this.db.ratings.put({ key: ratingKey(gameId), gameId, maia, updatedAt: Date.now() });
     this.changed();
   }
 

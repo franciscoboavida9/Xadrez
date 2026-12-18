@@ -10,6 +10,10 @@ import type { ByColor, ParsedGame } from '../types';
 export const MAIA_GRID = [600, 1400, 2600] as const;
 /** More moves per player do not make the estimate better; the first ones say the most. */
 export const MAIA_MOVES = 30;
+/** The model file, in apps/web/public/models. */
+export const MAIA_MODEL_FILE = 'maia3-5m.fp16.onnx';
+/** Everything that decides what `maiaCurves` returns: saved results with another key are out of date. */
+export const MAIA_KEY = [MAIA_MODEL_FILE, MAIA_GRID.join('-'), MAIA_MOVES].join('|');
 
 const HISTORY = 8;
 const PLANES = 12;

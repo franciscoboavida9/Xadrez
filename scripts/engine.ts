@@ -4,11 +4,11 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import type { UciTransport } from '../packages/core/src';
+import { STOCKFISH_BUILD, type UciTransport } from '../packages/core/src';
 
 const APP_ENGINE = join(
   dirname(createRequire(import.meta.url).resolve('stockfish/package.json')),
-  'bin/stockfish-19-lite-single.js',
+  `bin/${STOCKFISH_BUILD}.js`,
 );
 /** Official Stockfish 19 build; only scripts/reference.ts needs it. */
 const NATIVE_ENGINE = process.env['STOCKFISH'] ?? 'scripts/.cache/stockfish/stockfish.exe';

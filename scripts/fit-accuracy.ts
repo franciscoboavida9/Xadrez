@@ -10,8 +10,8 @@ import {
   type ByColor,
   type TimeClass,
 } from '../packages/core/src';
-import { EVALS_FILE, type Budget, type SavedEvals } from './analyse';
-import { book, COLORS, mean, oldAnalyses, readLines, sampleGames, samples } from './calibration';
+import { savedEvals, type Budget } from './analyse';
+import { book, COLORS, mean, oldAnalyses, sampleGames, samples } from './calibration';
 import { minimise } from './regression';
 
 export interface Move {
@@ -33,9 +33,7 @@ export interface Player {
 }
 
 export async function players(budget: Budget = 'fast'): Promise<Player[]> {
-  const saved = new Map(
-    readLines<SavedEvals>(EVALS_FILE).flatMap((e) => (e.budget === budget ? [[e.uuid, e]] : [])),
-  );
+  const saved = savedEvals(budget);
   return (await sampleGames()).flatMap(({ uuid, set, game, parsed }, index) => {
     const evals = saved.get(uuid)?.evals;
     if (!evals || !game.accuracies) return [];

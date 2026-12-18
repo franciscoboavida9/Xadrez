@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Strength } from '../settings';
+import type { Strength } from '@chess-review/core';
 import { analyseGame, type LiveAnalysis } from './analyse';
 
 /** The review redraws at most this often while results stream in. */

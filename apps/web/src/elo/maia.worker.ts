@@ -1,7 +1,8 @@
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+import { MAIA_MODEL_FILE } from '@chess-review/core';
 
-const MODEL_URL = '/models/maia3-5m.fp16.onnx';
+const MODEL_URL = `/models/${MAIA_MODEL_FILE}`;
 
 ort.env.wasm.wasmPaths = { wasm: wasmUrl };
 // Threads would need cross-origin isolation, which would block avatars. Several workers do the job.

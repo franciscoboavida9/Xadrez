@@ -1,5 +1,12 @@
 import { Chess } from 'chess.js';
+import build from './engine-build.json';
 import type { Color, EngineLine, Score } from './types';
+
+/**
+ * The Stockfish build the app runs (a file of the `stockfish` package, without extension). The
+ * scripts run it too, and vite.config.ts copies it; all three read it from engine-build.json.
+ */
+export const STOCKFISH_BUILD = build.stockfish;
 
 /** A UCI engine reachable by text lines: a Web Worker in the browser, a child process in Node. */
 export interface UciTransport {
@@ -36,11 +43,11 @@ const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 
 /**
- * Parses a UCI `info` line into a White-POV engine line. Null if it carries no usable score. Lines
- * whose score is only a bound are skipped unless `bounds` is set.
+ * Parses a UCI `info` line into a White-POV engine line, and whether its score is only a bound.
+ * Null if it carries no score.
  */
-export function parseInfo(line: string, turn: Color, bounds = false): EngineLine | null {
-  if (!line.startsWith('info ') || (!bounds && /\b(upper|lower)bound\b/.test(line))) return null;
+function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolean } | null {
+  if (!line.startsWith('info ')) return null;
   const score = /\bscore (cp|mate) (-?\d+)/.exec(line);
   const pv = /\bpv (.+)$/.exec(line);
   const depth = /\bdepth (\d+)/.exec(line);
@@ -50,7 +57,16 @@ export function parseInfo(line: string, turn: Color, bounds = false): EngineLine
     score[1] === 'cp'
       ? { kind: 'cp', cp: turn === 'white' ? value : 0 - value }
       : { kind: 'mate', moves: Math.abs(value), winner: value > 0 ? turn : other(turn) };
-  return { score: parsed, pv: pv[1]!.trim().split(/\s+/), depth: Number(depth[1]) };
+  return {
+    line: { score: parsed, pv: pv[1]!.trim().split(/\s+/), depth: Number(depth[1]) },
+    bound: /\b(upper|lower)bound\b/.test(line),
+  };
+}
+
+/** Parses a UCI `info` line with an exact score into a White-POV engine line; null otherwise. */
+export function parseInfo(line: string, turn: Color): EngineLine | null {
+  const parsed = parseLine(line, turn);
+  return parsed && !parsed.bound ? parsed.line : null;
 }
 
 /**
@@ -69,6 +85,13 @@ export function terminalEval(position: string | Chess): EngineLine | null {
 /** A search that has not finished after this long is taken to have hung. */
 export const SEARCH_TIMEOUT_MS = 120_000;
 
+export interface UciEngineOptions {
+  /** After this long without an answer the engine counts as hung. */
+  timeoutMs?: number;
+  /** Hash table size in MB. */
+  hashMb?: number;
+}
+
 export class UciEngine {
   private listener: ((line: string) => void) | null = null;
   private fail: ((error: Error) => void) | null = null;
@@ -76,10 +99,15 @@ export class UciEngine {
   private ready: Promise<void> | null = null;
   private multiPv = 1;
 
+  private readonly timeoutMs: number;
+  private readonly hashMb: number;
+
   constructor(
     private readonly transport: UciTransport,
-    private readonly timeoutMs = SEARCH_TIMEOUT_MS,
+    { timeoutMs = SEARCH_TIMEOUT_MS, hashMb = 16 }: UciEngineOptions = {},
   ) {
+    this.timeoutMs = timeoutMs;
+    this.hashMb = hashMb;
     transport.onLine((line) => this.listener?.(line));
     transport.onError((error) => {
       this.error = error;
@@ -113,7 +141,10 @@ export class UciEngine {
   private init(): Promise<void> {
     this.ready ??= (async () => {
       await this.waitFor(['uci'], (line) => line === 'uciok');
-      await this.waitFor(['setoption name Hash value 16', 'isready'], (line) => line === 'readyok');
+      await this.waitFor(
+        [`setoption name Hash value ${this.hashMb}`, 'isready'],
+        (line) => line === 'readyok',
+      );
     })();
     return this.ready;
   }
@@ -133,9 +164,9 @@ export class UciEngine {
   async search({ fen, history, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
     await this.init();
     const turn = turnOf(fen);
-    const lines: EngineLine[] = [];
-    /** The latest first line, even if its score is only a bound. */
-    let latest: EngineLine | null = null;
+    /** The latest line with an exact score, and the latest line at all, per MultiPV slot. */
+    const exact: EngineLine[] = [];
+    const latest: EngineLine[] = [];
     let chosen: string | undefined;
     const position =
       history && history.moves.length > 0
@@ -150,17 +181,31 @@ export class UciEngine {
         chosen = raw.split(/\s+/)[1];
         return true;
       }
-      const pv = Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1);
-      const line = parseInfo(raw, turn);
-      if (line) lines[pv - 1] = line;
-      if (pv === 1) latest = parseInfo(raw, turn, true) ?? latest;
+      const slot = Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1) - 1;
+      const parsed = parseLine(raw, turn);
+      if (!parsed) return false;
+      latest[slot] = parsed.line;
+      if (!parsed.bound) exact[slot] = parsed.line;
       return false;
     });
-    // The move the engine plays is the one in `bestmove`. When the last exact score belongs to
-    // another move, the latest line that starts with the chosen move, even with a bound, is closer.
-    const last = latest as EngineLine | null;
-    if (chosen && lines[0] && lines[0].pv[0] !== chosen && last?.pv[0] === chosen) lines[0] = last;
-    const [best, ...rest] = lines;
+    /**
+     * Which move a slot holds: for the first, the one in `bestmove`, which the engine plays; for
+     * the others, the newest line's, since slots are reordered at every depth. Its score is the
+     * last exact one for that move, or else the newest, which may only be a bound.
+     */
+    const pick = (newest: EngineLine, slot: number): EngineLine => {
+      const settled = exact[slot];
+      const move = slot === 0 && chosen ? chosen : newest.pv[0];
+      if (settled && settled.pv[0] === move) return settled;
+      if (newest.pv[0] === move) return newest;
+      return settled ?? newest;
+    };
+    // `filter` skips slots that never had a line; a move is listed once, in its best place.
+    const lines = latest.map(pick).filter(Boolean);
+    const unique = lines.filter(
+      (line, i) => !lines.slice(0, i).some((o) => o.pv[0] === line.pv[0]),
+    );
+    const [best, ...rest] = unique;
     if (!best) throw new Error(`The engine returned no evaluation for ${fen}`);
     return [best, ...rest];
   }

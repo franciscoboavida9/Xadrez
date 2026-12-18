@@ -1,33 +1,19 @@
 import { useEffect, useState } from 'react';
 import { store, type ProfileRecord } from '../storage';
+import { chesscom } from './client';
 
 const running = new Map<string, Promise<ProfileRecord | null>>();
-let queue: Promise<unknown> = Promise.resolve();
 
 async function load(username: string): Promise<ProfileRecord | null> {
   const saved = await store.getProfile(username);
   if (saved) return saved;
-  // One request at a time, as chess.com asks. It also insists on lowercase names.
-  const request = queue.then(async () => {
-    const response = await fetch(
-      `https://api.chess.com/pub/player/${encodeURIComponent(username)}`,
-    );
-    if (response.status !== 404 && !response.ok) throw new Error(String(response.status));
-    const body = (response.ok ? await response.json() : {}) as {
-      avatar?: string;
-      country?: string;
-    };
-    const profile: ProfileRecord = {
-      username,
-      avatar: body.avatar ?? null,
-      country: body.country?.split('/').pop() ?? null,
-      updatedAt: Date.now(),
-    };
-    await store.putProfile(profile);
-    return profile;
-  });
-  queue = request.catch(() => undefined);
-  return request;
+  const profile: ProfileRecord = {
+    username,
+    ...(await chesscom.profile(username)),
+    updatedAt: Date.now(),
+  };
+  await store.putProfile(profile);
+  return profile;
 }
 
 /** Avatar and country of a chess.com player. Each player is fetched once, then kept locally. */

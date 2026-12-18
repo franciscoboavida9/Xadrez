@@ -25,30 +25,31 @@ import { useReview, type ReviewData } from './useReview';
 export function GamePanels({ id }: { id: string }) {
   const { username, strength } = useSettings();
   const loaded = useStored(async () => {
-    const [record, analysis, book] = await Promise.all([
+    const [record, analysis, rating, book] = await Promise.all([
       store.getGame(id),
       store.getAnalysis(analysisKey(id, strength)),
+      store.getRating(id),
       loadBook(),
     ]);
-    return { record, analysis, book };
+    return { record, analysis, rating, book };
   }, [id, strength]);
   const { live, error, retry } = useAnalysis(
     id,
     strength,
-    Boolean(loaded?.record && !loaded.analysis?.maia),
+    Boolean(loaded?.record && !(loaded.analysis && loaded.rating)),
   );
 
   const record = loaded?.record;
   const game = useMemo(() => record && parsePgn(record.pgn), [record]);
   const data = useMemo((): ReviewData | null => {
     if (!loaded?.record || !game) return null;
-    const { record, analysis, book } = loaded;
+    const { record, analysis, rating, book } = loaded;
     const me = colorOf(record, username);
     if (analysis) {
       const review = reviewGame(game, analysis.evals, book);
       const elo = estimateElo({
         stats: review.stats,
-        maia: analysis.maia,
+        maia: rating?.maia ?? null,
         timeClass: record.timeClass,
       });
       return { record, game, review, elo, me, analysis: { done: true, percent: 100 } };

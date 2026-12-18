@@ -3,7 +3,7 @@
  * Native Stockfish, 5M nodes per position, best three moves; the played move gets its own search if
  * it is not one of them. Can be stopped and resumed. Usage: npx tsx scripts/reference.ts [engines]
  */
-import { parseInfo, terminalEval, type EngineLine } from '../packages/core/src';
+import { terminalEval, UciEngine, type EngineLine } from '../packages/core/src';
 import { appendLine, readLines, referenceGames } from './calibration';
 import { nativeTransport } from './engine';
 
@@ -20,28 +20,10 @@ const NODES = 5_000_000;
 /** A search of one move needs less than a search that is shared by three. */
 const PLAYED_NODES = 2_000_000;
 
-class Native {
-  private readonly transport = nativeTransport();
-  private onLine: (line: string) => void = () => {};
-  constructor() {
-    this.transport.onLine((line) => this.onLine(line));
-    this.transport.send('setoption name Hash value 128');
-  }
-  search(fen: string, nodes: number, moves?: string): Promise<EngineLine[]> {
-    const turn = fen.split(' ')[1] === 'b' ? 'black' : 'white';
-    const lines: EngineLine[] = [];
-    return new Promise((resolve) => {
-      this.onLine = (raw) => {
-        const line = parseInfo(raw, turn);
-        if (line) lines[Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1) - 1] = line;
-        if (raw.startsWith('bestmove')) resolve(lines);
-      };
-      this.transport.send('ucinewgame');
-      this.transport.send(`setoption name MultiPV value ${moves ? 1 : 3}`);
-      this.transport.send(`position fen ${fen}`);
-      this.transport.send(`go nodes ${nodes}${moves ? ` searchmoves ${moves}` : ''}`);
-    });
-  }
+/** Each search starts from a cleared engine, as in the app. */
+async function search(engine: UciEngine, fen: string, nodes: number, move?: string) {
+  await engine.forget();
+  return engine.search(move ? { fen, nodes, moves: [move] } : { fen, nodes, multiPv: 3 });
 }
 
 if (process.argv[1]?.endsWith('reference.ts')) {
@@ -61,15 +43,23 @@ if (process.argv[1]?.endsWith('reference.ts')) {
   let next = 0;
   await Promise.all(
     Array.from({ length: Number(process.argv[2] ?? 8) }, async () => {
-      const engine = new Native();
+      // A deep search takes seconds; ten minutes means the engine hangs.
+      const start = () => new UciEngine(nativeTransport(), { hashMb: 128, timeoutMs: 600_000 });
+      let engine = start();
       while (next < jobs.length) {
         const count = ++next;
         const { uuid, index, move } = jobs[count - 1]!;
-        const lines = await engine.search(move.fenBefore, NODES);
-        const played =
-          lines.find((line) => line.pv[0] === move.uci) ??
-          (await engine.search(move.fenBefore, PLAYED_NODES, move.uci))[0]!;
-        appendLine(REFERENCE_FILE, { uuid, index, lines, played } satisfies ReferencePosition);
+        try {
+          const lines = await search(engine, move.fenBefore, NODES);
+          const played =
+            lines.find((line) => line.pv[0] === move.uci) ??
+            (await search(engine, move.fenBefore, PLAYED_NODES, move.uci))[0];
+          appendLine(REFERENCE_FILE, { uuid, index, lines, played } satisfies ReferencePosition);
+        } catch (error) {
+          // The position is left for the next run; a broken engine is replaced.
+          console.warn(`Skipped ${uuid} move ${index}:`, error);
+          if (engine.failed) engine = start();
+        }
         if (count % 50 === 0)
           console.log(
             count,
