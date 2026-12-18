@@ -1,6 +1,15 @@
 /** Every tunable threshold lives here. Losses are expected points (0-1), win chances are 0-100. */
 export const CONFIG = {
   search: {
+    /**
+     * Part of every saved analysis's key. Raise it when a change to the code changes what the engine
+     * returns for a game, so that saved analyses are redone.
+     */
+    version: 4,
+    /** Positions searched for each move, by strength. CALIBRATION.md compares them. */
+    nodes: { fast: 150_000, deep: 500_000 },
+    /** Phones have slower cores, get warm and run on a battery, so they search this share of it. */
+    phoneShare: 0.5,
     /** Enough to draw the graph through opening theory. */
     bookNodes: 5_000,
     /** Share of the budget for a first look at the second-best move... */

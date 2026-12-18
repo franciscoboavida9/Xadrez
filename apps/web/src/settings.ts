@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { STRENGTHS, type Strength } from '@chess-review/core';
 
-/** How much thinking time each position gets. */
-export const STRENGTHS = ['fast', 'deep'] as const;
-export type Strength = (typeof STRENGTHS)[number];
+export { STRENGTHS, type Strength };
 
 export interface Settings {
   username: string;

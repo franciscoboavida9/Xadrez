@@ -11,15 +11,21 @@ import { InferenceSession, Tensor } from 'onnxruntime-node';
 import {
   EnginePool,
   evaluateGame,
+  MAIA_MODEL_FILE,
   maiaCurves,
+  nodesFor,
   type MaiaResult,
   type PositionEval,
 } from '../packages/core/src';
 import { appendLine, oldAnalyses, readLines, sampleGames } from './calibration';
 import { nodeTransport } from './engine';
 
-/** As in apps/web/src/engine/stockfish.ts; phones use half. */
-export const BUDGETS = { fast: 150_000, deep: 500_000, phone: 75_000 } as const;
+/** The app's budgets; "phone" is Fast on a phone. */
+export const BUDGETS = {
+  fast: nodesFor('fast'),
+  deep: nodesFor('deep'),
+  phone: nodesFor('fast', true),
+} as const;
 export type Budget = keyof typeof BUDGETS;
 
 export const EVALS_FILE = 'evals.jsonl';
@@ -43,7 +49,7 @@ const compact = (evals: PositionEval[]): PositionEval[] =>
   }));
 
 export async function loadMaiaModel() {
-  const session = await InferenceSession.create('apps/web/public/models/maia3-5m.fp16.onnx', {
+  const session = await InferenceSession.create(`apps/web/public/models/${MAIA_MODEL_FILE}`, {
     intraOpNumThreads: 4,
   });
   return async (tokens: Float32Array, elos: Float32Array, size: number) => {

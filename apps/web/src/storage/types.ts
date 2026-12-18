@@ -43,14 +43,24 @@ export interface MonthRecord {
   games: number;
 }
 
-/** Engine and rating-model output for one game. Everything else is derived from it, so rules can change freely. */
+/**
+ * Engine output for one game. Labels, accuracy and the rest are derived from it, so their rules can
+ * change freely.
+ */
 export interface AnalysisRecord {
-  /** `${gameId}|${engine}|${strength}` */
+  /** `${gameId}|${searchKey}`, see `searchKey` in core. */
   key: string;
   gameId: string;
   evals: PositionEval[];
-  /** Null when the rating model could not run. */
-  maia: MaiaResult | null;
+  updatedAt: number;
+}
+
+/** Rating-model output for one game. It does not depend on the engine or its budget. */
+export interface RatingRecord {
+  /** `${gameId}|${MAIA_KEY}` */
+  key: string;
+  gameId: string;
+  maia: MaiaResult;
   updatedAt: number;
 }
 

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore } from './indexeddb';
 import type { AnalysisRecord, GameRecord } from './types';
@@ -25,7 +26,6 @@ const analysis = (gameId: string, updatedAt = 1): AnalysisRecord => ({
   key: `${gameId}|sf|fast`,
   gameId,
   evals: [{ fen: 'x', lines: [{ score: { kind: 'cp', cp: 0 }, pv: [], depth: 16 }] }],
-  maia: null,
   updatedAt,
 });
 
@@ -57,5 +57,26 @@ describe('GameStore', () => {
     await store.putAnalysis(analysis('1', 9));
     expect((await store.getAnalysis('1|sf|fast'))!.updatedAt).toBe(9);
     expect(await store.getAnalysis('1|sf|deep')).toBeUndefined();
+  });
+
+  it('keeps rating-model results apart from engine results', async () => {
+    const maia = {
+      curves: { white: [-2, -1.5, -1.8], black: null },
+      moves: { white: 3, black: 0 },
+    };
+    await store.putRating({ key: '1|maia', gameId: '1', maia, updatedAt: 1 });
+    expect((await store.getRating('1|maia'))!.maia).toEqual(maia);
+    expect(await store.getAnalysis('1|maia')).toBeUndefined();
+  });
+
+  it('drops analyses saved by the first version, which can no longer be found', async () => {
+    const old = new Dexie('test-old');
+    old.version(1).stores({ games: 'id, playedAt', pgns: 'id', analyses: 'key', months: 'id' });
+    await old.table('analyses').put({ key: '1|sf19-lite-3|fast', gameId: '1', evals: [] });
+    await old.table('months').put({ id: 'me/2026/12', complete: true, games: 1 });
+    old.close();
+    const upgraded = new GameStore('test-old');
+    expect(await upgraded.getAnalysis('1|sf19-lite-3|fast')).toBeUndefined();
+    expect(await upgraded.listMonths()).toHaveLength(1);
   });
 });

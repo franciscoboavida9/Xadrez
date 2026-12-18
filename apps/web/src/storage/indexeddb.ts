@@ -1,10 +1,18 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AnalysisRecord, GameInfo, GameRecord, MonthRecord, ProfileRecord } from './types';
+import type {
+  AnalysisRecord,
+  GameInfo,
+  GameRecord,
+  MonthRecord,
+  ProfileRecord,
+  RatingRecord,
+} from './types';
 
 class Database extends Dexie {
   games!: EntityTable<GameInfo, 'id'>;
   pgns!: EntityTable<{ id: string; pgn: string }, 'id'>;
   analyses!: EntityTable<AnalysisRecord, 'key'>;
+  ratings!: EntityTable<RatingRecord, 'key'>;
   months!: EntityTable<MonthRecord, 'id'>;
   profiles!: EntityTable<ProfileRecord, 'username'>;
 
@@ -17,6 +25,11 @@ class Database extends Dexie {
       months: 'id',
       profiles: 'username',
     });
+    // Rating-model results moved to a table of their own, and keys now name the whole search.
+    // Older analyses can never be found again, so they go.
+    this.version(2)
+      .stores({ ratings: 'key' })
+      .upgrade((tx) => tx.table('analyses').clear());
   }
 }
 
@@ -58,6 +71,12 @@ export class GameStore {
   getAnalysis = (key: string) => this.db.analyses.get(key);
   async putAnalysis(analysis: AnalysisRecord): Promise<void> {
     await this.db.analyses.put(analysis);
+    this.changed();
+  }
+
+  getRating = (key: string) => this.db.ratings.get(key);
+  async putRating(rating: RatingRecord): Promise<void> {
+    await this.db.ratings.put(rating);
     this.changed();
   }
 

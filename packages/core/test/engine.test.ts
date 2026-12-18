@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import {
   EnginePool,
+  nodesFor,
+  searchKey,
+  STRENGTHS,
   UciEngine,
   evaluateGame,
   parseInfo,
@@ -260,5 +263,20 @@ describe('evaluateGame', () => {
     // The engine may pick up the next task before the failure is known; the other four never run.
     expect(tasks).toBeLessThanOrEqual(3);
     engines.terminate();
+  });
+});
+
+describe('search settings', () => {
+  it('give each strength its budget, and less on phones', () => {
+    expect(nodesFor('fast')).toBe(150_000);
+    expect(nodesFor('deep')).toBe(500_000);
+    expect(nodesFor('fast', true)).toBe(75_000);
+    expect(STRENGTHS).toEqual(['fast', 'deep']);
+  });
+
+  it('name everything that changes the result in the key', () => {
+    expect(searchKey('sf', 150_000)).not.toBe(searchKey('sf', 75_000));
+    expect(searchKey('sf', 150_000)).not.toBe(searchKey('other', 150_000));
+    expect(searchKey('sf', 150_000)).toBe(searchKey('sf', 150_000));
   });
 });

@@ -4,6 +4,7 @@
  * Usage: npx tsx scripts/timing.ts [games]
  */
 import { EnginePool, evaluateGame } from '../packages/core/src';
+import { BUDGETS } from './analyse';
 import { mean, referenceGames } from './calibration';
 import { nodeTransport } from './engine';
 
@@ -23,8 +24,8 @@ const seconds = async (run: () => Promise<unknown>) => {
   return (performance.now() - start) / 1000;
 };
 for (const [name, nodes] of [
-  ['fast', 150_000],
-  ['deep', 500_000],
+  ['fast', BUDGETS.fast],
+  ['deep', BUDGETS.deep],
 ] as const) {
   const times: [number, number][] = [];
   for (const { parsed, bookPlies } of games)

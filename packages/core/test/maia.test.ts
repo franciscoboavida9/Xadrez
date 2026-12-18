@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   MAIA_GRID,
   MAIA_INPUT_SIZE,
+  MAIA_MODEL_FILE,
   MAIA_MOVES,
   MAIA_POLICY_SIZE,
   logProbability,
@@ -14,7 +15,7 @@ import {
 } from '../src';
 import reference from './maia-reference.json';
 
-const MODEL = 'apps/web/public/models/maia3-5m.fp16.onnx';
+const MODEL = `apps/web/public/models/${MAIA_MODEL_FILE}`;
 
 describe('Maia-3', () => {
   let session: InferenceSession;
