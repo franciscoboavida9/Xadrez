@@ -60,11 +60,13 @@ export async function analyseGame(
   const rating = savedRating
     ? null
     : runMaia(game, signal)
-        .then((maia) => store.putRating(id, maia))
         .catch((error: unknown) => {
           // The review works without it, and the Elo falls back to a simpler formula.
           if (!signal.aborted) console.warn('Rating model unavailable:', error);
-        });
+          return null;
+        })
+        .then((maia) => maia && store.putRating(id, maia))
+        .catch((error: unknown) => console.warn('The rating could not be saved:', error));
   if (saved) return void (await rating);
   const evals = await evaluateGame(game, (task, s) => engine.run(task, s), {
     nodes: deviceNodes(strength),

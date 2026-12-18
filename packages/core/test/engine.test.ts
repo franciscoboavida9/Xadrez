@@ -141,6 +141,36 @@ describe('UciEngine', () => {
     expect(lines.map((line) => line.pv[0])).toEqual(['f1b5', 'f1c4', 'd2d4']);
   });
 
+  it('keeps the exact score of a move over a later bound for the same move', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 13 multipv 1 score cp 40 pv e2e4',
+        'info depth 13 multipv 2 score cp 30 pv d2d4',
+        'info depth 14 multipv 1 score cp 42 pv e2e4',
+        'info depth 14 multipv 2 score cp -200 upperbound pv d2d4',
+        'bestmove e2e4',
+      ]),
+    );
+    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 2 });
+    expect(lines.map((line) => line.score)).toEqual([
+      { kind: 'cp', cp: 42 },
+      { kind: 'cp', cp: 30 },
+    ]);
+  });
+
+  it('keeps a line that only ever had a bound, in its place', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 9 multipv 1 score cp 40 pv e2e4',
+        'info depth 9 multipv 2 score cp 25 lowerbound pv d2d4',
+        'info depth 9 multipv 3 score cp 20 pv g1f3',
+        'bestmove e2e4',
+      ]),
+    );
+    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 3 });
+    expect(lines.map((line) => line.pv[0])).toEqual(['e2e4', 'd2d4', 'g1f3']);
+  });
+
   it('gives up on an engine that stops answering', async () => {
     const engine = new UciEngine(scripted([]), { timeoutMs: 50 });
     await expect(engine.search({ fen: START, nodes: 1 })).rejects.toThrow('stopped responding');

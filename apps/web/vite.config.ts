@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,8 +11,11 @@ const require = createRequire(import.meta.url);
 function copyEngine() {
   const from = join(dirname(require.resolve('stockfish/package.json')), 'bin');
   const to = join(import.meta.dirname, 'public/engine');
+  // The same build the app and the scripts name, see STOCKFISH_BUILD in packages/core.
+  const buildFile = join(import.meta.dirname, '../../packages/core/src/engine-build.json');
+  const { stockfish } = JSON.parse(readFileSync(buildFile, 'utf8')) as { stockfish: string };
   mkdirSync(to, { recursive: true });
-  for (const file of ['stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'])
+  for (const file of [`${stockfish}.js`, `${stockfish}.wasm`])
     copyFileSync(join(from, file), join(to, file));
 }
 copyEngine();

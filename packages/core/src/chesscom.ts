@@ -77,7 +77,10 @@ export class ChessComClient {
     return body.games.filter((game) => game.rules === 'chess' && Boolean(game.pgn));
   }
 
-  /** Avatar and country of a player; both null for a player chess.com does not know. */
+  /**
+   * Avatar and country of a player; both null for a player chess.com does not know. It waits in
+   * the same queue as game downloads, as chess.com asks.
+   */
   async profile(username: string): Promise<ChessComProfile> {
     try {
       const body = await this.get<{ avatar?: string; country?: string }>(player(username));

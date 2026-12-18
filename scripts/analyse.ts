@@ -15,11 +15,12 @@ import {
   maiaCurves,
   nodesFor,
   searchKey,
+  STOCKFISH_BUILD,
   type MaiaResult,
   type PositionEval,
 } from '../packages/core/src';
 import { appendLine, oldAnalyses, readLines, sampleGames } from './calibration';
-import { APP_ENGINE_NAME, nodeTransport } from './engine';
+import { nodeTransport } from './engine';
 
 /** The app's budgets; "phone" is Fast on a phone. */
 export const BUDGETS = {
@@ -39,7 +40,7 @@ export interface SavedEvals {
   evals: PositionEval[];
 }
 /** The search a budget stands for, as the app would key its saved analyses. */
-const searchFor = (budget: Budget) => searchKey(APP_ENGINE_NAME, BUDGETS[budget]);
+const searchFor = (budget: Budget) => searchKey(STOCKFISH_BUILD, BUDGETS[budget]);
 
 /**
  * Saved evaluations for one budget, by game; the latest line wins. Says so when some come from
@@ -51,7 +52,7 @@ export function savedEvals(budget: Budget): Map<string, SavedEvals> {
   const stale = [...byGame.values()].filter((e) => e.search !== searchFor(budget)).length;
   if (stale)
     console.warn(
-      `${stale} saved ${budget} analyses come from other search settings: run analyse.ts ${budget}.`,
+      `${stale} saved ${budget} analyses come from other search settings; analyse.ts ${budget} redoes them.`,
     );
   return byGame;
 }

@@ -1,8 +1,14 @@
-import { EnginePool, nodesFor, type Strength, type UciTransport } from '@chess-review/core';
+import {
+  EnginePool,
+  nodesFor,
+  STOCKFISH_BUILD,
+  type Strength,
+  type UciTransport,
+} from '@chess-review/core';
 
-const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
-/** The engine build, e.g. "stockfish-19-lite-single", as part of the key of saved analyses. */
-export const ENGINE = ENGINE_URL.split('/').pop()!.replace(/\.js$/, '');
+const ENGINE_URL = `/engine/${STOCKFISH_BUILD}.js`;
+/** The engine build, as part of the key of saved analyses. */
+export const ENGINE = STOCKFISH_BUILD;
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);

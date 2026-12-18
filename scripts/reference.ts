@@ -44,15 +44,22 @@ if (process.argv[1]?.endsWith('reference.ts')) {
   await Promise.all(
     Array.from({ length: Number(process.argv[2] ?? 8) }, async () => {
       // A deep search takes seconds; ten minutes means the engine hangs.
-      const engine = new UciEngine(nativeTransport(), { hashMb: 128, timeoutMs: 600_000 });
+      const start = () => new UciEngine(nativeTransport(), { hashMb: 128, timeoutMs: 600_000 });
+      let engine = start();
       while (next < jobs.length) {
         const count = ++next;
         const { uuid, index, move } = jobs[count - 1]!;
-        const lines = await search(engine, move.fenBefore, NODES);
-        const played =
-          lines.find((line) => line.pv[0] === move.uci) ??
-          (await search(engine, move.fenBefore, PLAYED_NODES, move.uci))[0];
-        appendLine(REFERENCE_FILE, { uuid, index, lines, played } satisfies ReferencePosition);
+        try {
+          const lines = await search(engine, move.fenBefore, NODES);
+          const played =
+            lines.find((line) => line.pv[0] === move.uci) ??
+            (await search(engine, move.fenBefore, PLAYED_NODES, move.uci))[0];
+          appendLine(REFERENCE_FILE, { uuid, index, lines, played } satisfies ReferencePosition);
+        } catch (error) {
+          // The position is left for the next run; a broken engine is replaced.
+          console.warn(`Skipped ${uuid} move ${index}:`, error);
+          if (engine.failed) engine = start();
+        }
         if (count % 50 === 0)
           console.log(
             count,

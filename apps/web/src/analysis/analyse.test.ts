@@ -5,8 +5,8 @@ import { store, type GameRecord } from '../storage';
 
 // The engine and the rating model run in workers, which tests do not have. These stand-ins count
 // what is asked of them.
-const engine = vi.hoisted(() => ({ searches: 0, fail: false }));
-const maia = vi.hoisted(() => ({ runs: 0, fail: false }));
+const engine = vi.hoisted(() => ({ searches: 0, fail: false, onSearch: () => {} }));
+const maia = vi.hoisted(() => ({ runs: 0, fail: false, before: async () => {} }));
 
 vi.mock('../engine/stockfish', () => ({
   ENGINE: 'test-engine',
@@ -17,6 +17,7 @@ vi.mock('../engine/stockfish', () => ({
       task(async () => {
         signal?.throwIfAborted();
         engine.searches++;
+        engine.onSearch();
         if (engine.fail) throw new Error('engine broke');
         return [{ score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
       }),
@@ -26,6 +27,7 @@ vi.mock('../elo/maia', () => ({
   loadMaia: () => [],
   runMaia: async (): Promise<MaiaResult> => {
     maia.runs++;
+    await maia.before();
     if (maia.fail) throw new Error('model missing');
     return {
       curves: { white: [-2, -1.5, -1.8], black: [-2, -1.6, -1.9] },
@@ -65,8 +67,10 @@ const analyse = (id: string, signal = new AbortController().signal) =>
 beforeEach(() => {
   engine.searches = 0;
   engine.fail = false;
+  engine.onSearch = () => {};
   maia.runs = 0;
   maia.fail = false;
+  maia.before = async () => {};
 });
 
 describe('analyseGame', () => {
@@ -117,11 +121,24 @@ describe('analyseGame', () => {
     await expect(analyse(broken)).rejects.toThrow('engine broke');
     expect(await store.getAnalysis(analysisKey(broken, 'fast'))).toBeUndefined();
     engine.fail = false;
+  });
 
-    const left = await newGame();
+  it('keeps the rating but no engine results when the game is left halfway', async () => {
+    const id = await newGame();
     const controller = new AbortController();
-    controller.abort();
-    await expect(analyse(left, controller.signal)).rejects.toThrow();
-    expect(await store.getAnalysis(analysisKey(left, 'fast'))).toBeUndefined();
+    // The game is left after the second position, while the rating model is still busy; the rating
+    // model then finishes anyway.
+    let release = () => {};
+    maia.before = () => new Promise<void>((resolve) => (release = resolve));
+    engine.onSearch = () => {
+      if (engine.searches === 2) {
+        controller.abort();
+        release();
+      }
+    };
+    await expect(analyse(id, controller.signal)).rejects.toThrow();
+    expect(engine.searches).toBeLessThan(5);
+    expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeUndefined();
+    await vi.waitFor(async () => expect(await store.getRating(id)).toBeDefined());
   });
 });
