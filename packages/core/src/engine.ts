@@ -10,7 +10,13 @@ export interface UciTransport {
 }
 
 export interface SearchRequest {
+  /** The position to search. */
   fen: string;
+  /**
+   * How the game reached `fen`: its first position and the moves since (UCI). The engine needs them
+   * to see repetitions. Without it, `fen` is searched as if the game had started there.
+   */
+  history?: { start: string; moves: string[] };
   /** Search budget. Nodes, not time, so a slow device gives the same quality, only later. */
   nodes: number;
   /** Only consider these moves (UCI). */
@@ -29,9 +35,12 @@ export type RunTask = <T>(task: Task<T>, signal?: AbortSignal) => Promise<T>;
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 
-/** Parses a UCI `info` line into a White-POV engine line. Null if it carries no usable score. */
-export function parseInfo(line: string, turn: Color): EngineLine | null {
-  if (!line.startsWith('info ') || /\b(upper|lower)bound\b/.test(line)) return null;
+/**
+ * Parses a UCI `info` line into a White-POV engine line. Null if it carries no usable score. Lines
+ * whose score is only a bound are skipped unless `bounds` is set.
+ */
+export function parseInfo(line: string, turn: Color, bounds = false): EngineLine | null {
+  if (!line.startsWith('info ') || (!bounds && /\b(upper|lower)bound\b/.test(line))) return null;
   const score = /\bscore (cp|mate) (-?\d+)/.exec(line);
   const pv = /\bpv (.+)$/.exec(line);
   const depth = /\bdepth (\d+)/.exec(line);
@@ -44,15 +53,21 @@ export function parseInfo(line: string, turn: Color): EngineLine | null {
   return { score: parsed, pv: pv[1]!.trim().split(/\s+/), depth: Number(depth[1]) };
 }
 
-/** Result for positions where the game is already over, which engines cannot search. */
-export function terminalEval(fen: string): EngineLine | null {
-  const chess = new Chess(fen);
-  if (chess.moves().length > 0 && !chess.isInsufficientMaterial()) return null;
+/**
+ * Result for positions where the game is already over, which engines cannot search. Pass a game
+ * with its moves played, instead of a FEN, to also find draws by repetition and the 50-move rule.
+ */
+export function terminalEval(position: string | Chess): EngineLine | null {
+  const chess = typeof position === 'string' ? new Chess(position) : position;
+  if (!chess.isGameOver()) return null;
   const score: Score = chess.isCheckmate()
-    ? { kind: 'mate', moves: 0, winner: other(turnOf(fen)) }
+    ? { kind: 'mate', moves: 0, winner: other(turnOf(chess.fen())) }
     : { kind: 'cp', cp: 0 };
   return { score, pv: [], depth: 0 };
 }
+
+/** A search that has not finished after this long is taken to have hung. */
+export const SEARCH_TIMEOUT_MS = 120_000;
 
 export class UciEngine {
   private listener: ((line: string) => void) | null = null;
@@ -61,7 +76,10 @@ export class UciEngine {
   private ready: Promise<void> | null = null;
   private multiPv = 1;
 
-  constructor(private readonly transport: UciTransport) {
+  constructor(
+    private readonly transport: UciTransport,
+    private readonly timeoutMs = SEARCH_TIMEOUT_MS,
+  ) {
     transport.onLine((line) => this.listener?.(line));
     transport.onError((error) => {
       this.error = error;
@@ -72,9 +90,17 @@ export class UciEngine {
   private waitFor(commands: string[], onLine: (line: string) => boolean): Promise<void> {
     return new Promise((resolve, reject) => {
       if (this.error) return reject(this.error);
-      this.fail = reject;
+      const timer = setTimeout(() => {
+        // An engine that stops answering is of no further use.
+        this.terminate(new Error('The chess engine stopped responding.'));
+      }, this.timeoutMs);
+      this.fail = (error) => {
+        clearTimeout(timer);
+        reject(error);
+      };
       this.listener = (line) => {
         if (onLine(line)) {
+          clearTimeout(timer);
           this.listener = null;
           this.fail = null;
           resolve();
@@ -104,19 +130,36 @@ export class UciEngine {
   }
 
   /** One search at a time; the pool takes care of that. */
-  async search({ fen, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
+  async search({ fen, history, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
     await this.init();
     const turn = turnOf(fen);
     const lines: EngineLine[] = [];
-    const commands = [`position fen ${fen}`];
+    /** The latest first line, even if its score is only a bound. */
+    let latest: EngineLine | null = null;
+    let chosen: string | undefined;
+    const position =
+      history && history.moves.length > 0
+        ? `position fen ${history.start} moves ${history.moves.join(' ')}`
+        : `position fen ${fen}`;
+    const commands = [position];
     if (multiPv !== this.multiPv) commands.unshift(`setoption name MultiPV value ${multiPv}`);
     this.multiPv = multiPv;
     commands.push(`go nodes ${nodes}${moves ? ` searchmoves ${moves.join(' ')}` : ''}`);
     await this.waitFor(commands, (raw) => {
+      if (raw.startsWith('bestmove')) {
+        chosen = raw.split(/\s+/)[1];
+        return true;
+      }
+      const pv = Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1);
       const line = parseInfo(raw, turn);
-      if (line) lines[Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1) - 1] = line;
-      return raw.startsWith('bestmove');
+      if (line) lines[pv - 1] = line;
+      if (pv === 1) latest = parseInfo(raw, turn, true) ?? latest;
+      return false;
     });
+    // The move the engine plays is the one in `bestmove`. When the last exact score belongs to
+    // another move, the latest line that starts with the chosen move, even with a bound, is closer.
+    const last = latest as EngineLine | null;
+    if (chosen && lines[0] && lines[0].pv[0] !== chosen && last?.pv[0] === chosen) lines[0] = last;
     const [best, ...rest] = lines;
     if (!best) throw new Error(`The engine returned no evaluation for ${fen}`);
     return [best, ...rest];
@@ -126,9 +169,9 @@ export class UciEngine {
     return this.error !== null;
   }
 
-  terminate(): void {
+  terminate(reason: Error = new DOMException('Engine stopped', 'AbortError')): void {
     this.transport.terminate();
-    this.error = new DOMException('Engine stopped', 'AbortError');
+    this.error = reason;
     this.fail?.(this.error);
   }
 }
@@ -195,8 +238,9 @@ export class EnginePool {
       this.idle.push(engine);
       job.resolve(result);
     } catch (error) {
-      if (job.signal?.aborted && !engine.failed) {
-        // Nothing is wrong with the engine: the task was cancelled between two searches.
+      if (!engine.failed) {
+        // Nothing is wrong with the engine: the task was cancelled between two searches, or it
+        // failed for a reason of its own.
         this.idle.push(engine);
       } else {
         // A crashed engine is replaced on the next search.
