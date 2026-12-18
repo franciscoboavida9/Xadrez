@@ -1,4 +1,4 @@
-# Handoff, 13 December 2026
+# Handoff, 13 December 2026 (updated 18 December)
 
 **Start here in a new session.** Then `DESIGN_BRIEF.md` (how it should look) and `SPEC.md` (the
 original request, with corrections at the top).
@@ -9,6 +9,11 @@ three steps (my games, summary, review). Everything else is on `parked/extra-fea
 
 **Merged on 13 December 2026:** better labels, accuracy close to chess.com's, and an Elo that does not use
 the real ratings (PR #4). `CALIBRATION.md` has every measurement.
+
+**18 December:** an engineering audit, `AUDIT.md`. Its phase 1, the correctness fixes (draws by
+repetition, missed mates, Great on obvious moves, average loss, engine failures), is on
+`fix/correctness`, pushed but not merged. `CALIBRATION.md` has the numbers after it. Next in the
+audit: phase 2 (cleanup) and 3.1 (keep a half-finished analysis), then decide on 4.1 (a better Elo).
 
 **Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
 accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not

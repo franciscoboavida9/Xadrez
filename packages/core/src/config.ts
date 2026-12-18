@@ -41,6 +41,8 @@ export const CONFIG = {
     minWinBefore: 60,
     /** Below this the move is an ordinary mistake or blunder, not a missed chance. */
     minWinAfter: 35,
+    /** Giving up a forced mate in this many moves or fewer is a Miss. Longer mates are often noise. */
+    mateWithin: 3,
   },
   elo: {
     min: 100,

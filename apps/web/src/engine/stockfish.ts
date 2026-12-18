@@ -3,7 +3,7 @@ import type { Strength } from '../settings';
 
 const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
 /** Part of every cache key. Change it when a new engine or budget should replace old results. */
-export const ENGINE_ID = 'sf19-lite-2';
+export const ENGINE_ID = 'sf19-lite-3';
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);

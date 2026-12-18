@@ -1,4 +1,6 @@
+import { Chess } from 'chess.js';
 import { gameAccuracy, moveAccuracy } from './accuracy';
+import { boardFromFen, squareIndex, staticExchange } from './board';
 import { CONFIG } from './config';
 import { findOpening, type OpeningBook } from './openings';
 import { sacrificeOf } from './tactics';
@@ -34,6 +36,34 @@ const zone = (win: number): number =>
 
 const isRecapture = (move: ParsedMove, previous: ParsedMove | null): boolean =>
   Boolean(previous?.captured && move.captured && previous.to === move.to);
+
+/**
+ * Moves that anyone would find, so they are not Great even when everything else loses: taking
+ * material that was left to be won, and answering a check.
+ */
+export function isObvious(move: ParsedMove): boolean {
+  if (move.captured) {
+    const board = boardFromFen(move.fenBefore);
+    if (staticExchange(board, squareIndex(move.from), squareIndex(move.to)) >= 1) return true;
+  }
+  return inCheck(move);
+}
+
+const inCheck = (move: ParsedMove): boolean => new Chess(move.fenBefore).inCheck();
+
+/** The mover had a short forced mate, and the move played gives it up. */
+function missesMate(move: ParsedMove, best: PositionEval['lines'][0], after: PositionEval) {
+  const had = best.score;
+  const now = after.lines[0].score;
+  return (
+    best.pv[0] !== move.uci &&
+    had.kind === 'mate' &&
+    had.winner === move.color &&
+    had.moves > 0 &&
+    had.moves <= CONFIG.miss.mateWithin &&
+    !(now.kind === 'mate' && now.winner === move.color)
+  );
+}
 
 /**
  * Whether a move can only be judged by knowing the second-best one: it was the engine's choice,
@@ -72,6 +102,9 @@ export function classifyMove(input: ClassifyInput): {
   });
 
   if (isBook) return result('book');
+  // Win chances treat a mate like +10, so a move that keeps +12 would lose nothing. A short mate
+  // given up is a missed chance, unless the move is bad enough for a worse label of its own.
+  if (missesMate(move, best, after) && loss <= CONFIG.loss.inaccuracy) return result('miss');
 
   const recapture = isRecapture(move, previous);
   if ((second || !isBest) && !recapture && loss <= CONFIG.brilliant.maxLoss && !move.promotion) {
@@ -79,11 +112,13 @@ export function classifyMove(input: ClassifyInput): {
     if (
       winAfter >= CONFIG.brilliant.minWinAfter &&
       alternative <= CONFIG.brilliant.maxAlternativeWin &&
-      (sacrificeOf(move)?.net ?? 0) >= CONFIG.brilliant.minSacrifice
+      (sacrificeOf(move)?.net ?? 0) >= CONFIG.brilliant.minSacrifice &&
+      // A king that has to step out of check offers nothing of its own free will.
+      !(move.piece === 'k' && inCheck(move))
     )
       return result('brilliant');
   }
-  if (second && !recapture && isBest) {
+  if (second && !recapture && isBest && !isObvious(move)) {
     const secondWin = winPercent(second.score, pov);
     if (
       (winBefore - secondWin) / 100 >= CONFIG.great.minGapToSecond &&
@@ -149,7 +184,8 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
       after,
       isBook: move.ply <= bookPlies,
     });
-    previousLoss = verdict.loss;
+    // Book moves are only glanced at, so their loss is noise; it must not make the next move a Miss.
+    previousLoss = lossForAccuracy(verdict);
     return {
       ply: move.ply,
       ...verdict,
@@ -165,10 +201,13 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     let lost = 0;
     game.moves.forEach((move, i) => {
       if (move.color !== color) return;
-      losses.push(lossForAccuracy(moves[i]!));
+      const loss = lossForAccuracy(moves[i]!);
+      losses.push(loss);
       counts[moves[i]!.classification]++;
+      // Centipawns lost, on the same terms as the label: nothing for book moves and moves that
+      // lose nothing, such as the engine's own choice.
       const sign = color === 'white' ? 1 : -1;
-      lost += Math.max(0, sign * (cps[i]! - cps[i + 1]!));
+      if (loss > 0) lost += Math.max(0, sign * (cps[i]! - cps[i + 1]!));
     });
     return {
       moves: losses.length,

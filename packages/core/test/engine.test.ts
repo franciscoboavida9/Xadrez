@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { Chess } from 'chess.js';
 import {
   EnginePool,
+  UciEngine,
   evaluateGame,
   parseInfo,
   parsePgn,
@@ -66,6 +68,64 @@ describe('UCI parsing', () => {
       cp: 0,
     });
     expect(terminalEval(START)).toBeNull();
+  });
+
+  it('sees draws by repetition only with the moves that led there', () => {
+    const chess = new Chess();
+    for (const move of ['Nf3', 'Nf6', 'Ng1', 'Ng8', 'Nf3', 'Nf6', 'Ng1', 'Ng8']) chess.move(move);
+    expect(terminalEval(chess)!.score).toEqual({ kind: 'cp', cp: 0 });
+    expect(terminalEval(chess.fen())).toBeNull();
+    expect(terminalEval('4k3/8/8/8/8/8/8/R3K3 w - - 100 80')!.score).toEqual({ kind: 'cp', cp: 0 });
+  });
+});
+
+/** An engine that answers with the given lines after `go`, or never if there are none. */
+function scripted(lines: string[], sent: string[] = []): UciTransport {
+  let emit: (line: string) => void = () => {};
+  return {
+    send(line) {
+      sent.push(line);
+      queueMicrotask(() => {
+        if (line === 'uci') emit('uciok');
+        if (line === 'isready') emit('readyok');
+        if (line.startsWith('go')) lines.forEach((reply) => emit(reply));
+      });
+    },
+    onLine: (listener) => void (emit = listener),
+    onError: () => {},
+    terminate: () => {},
+  };
+}
+
+describe('UciEngine', () => {
+  it('sends the moves that led to the position', async () => {
+    const sent: string[] = [];
+    const engine = new UciEngine(
+      scripted(['info depth 1 score cp 5 pv e7e5', 'bestmove e7e5'], sent),
+    );
+    await engine.search({ fen: BLACK, history: { start: START, moves: ['e2e4'] }, nodes: 1 });
+    expect(sent).toContain(`position fen ${START} moves e2e4`);
+    await engine.search({ fen: START, history: { start: START, moves: [] }, nodes: 1 });
+    expect(sent).toContain(`position fen ${START}`);
+  });
+
+  it('takes the move in bestmove as the engine’s choice', async () => {
+    const engine = new UciEngine(
+      scripted([
+        'info depth 9 score cp 10 pv c7c5',
+        'info depth 10 score cp 30 lowerbound pv e7e5 g1f3',
+        'bestmove e7e5',
+      ]),
+    );
+    const [best] = await engine.search({ fen: BLACK, nodes: 1 });
+    expect(best.pv[0]).toBe('e7e5');
+    expect(best.score).toEqual({ kind: 'cp', cp: -30 });
+  });
+
+  it('gives up on an engine that stops answering', async () => {
+    const engine = new UciEngine(scripted([]), 50);
+    await expect(engine.search({ fen: START, nodes: 1 })).rejects.toThrow('stopped responding');
+    expect(engine.failed).toBe(true);
   });
 });
 
@@ -165,5 +225,40 @@ describe('evaluateGame', () => {
     const second = searches.filter((s) => s.moves);
     expect(second.map((s) => s.nodes)).toEqual([15_000, 100_000]);
     expect(second[0]!.moves).not.toContain('g1f3');
+    expect(searches[3]!.history).toEqual({
+      start: game.initialFen,
+      moves: ['e2e4', 'e7e5', 'g1f3'],
+    });
+  });
+
+  it('scores a final repetition as a draw without searching it', async () => {
+    const game = parsePgn('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 1/2-1/2');
+    const searched: string[] = [];
+    const run: RunTask = (task) =>
+      task(async (request) => {
+        searched.push(request.fen);
+        return [line(50, 'e2e4')];
+      });
+    const evals = await evaluateGame(game, run, { nodes: 10, bookPlies: 0 });
+    expect(searched).toHaveLength(8);
+    expect(evals.at(-1)!.lines[0].score).toEqual({ kind: 'cp', cp: 0 });
+    // The same position earlier in the game is searched as usual.
+    expect(evals[4]!.lines[0].score).toEqual({ kind: 'cp', cp: 50 });
+  });
+
+  it('cancels the rest of the game when one position fails', async () => {
+    const game = parsePgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
+    const engines = new EnginePool(() => fakeEngine(new Set()), 1);
+    let tasks = 0;
+    const run: RunTask = (task, signal) =>
+      engines.run(async (search) => {
+        if (++tasks === 2) throw new Error('broken');
+        return task(search);
+      }, signal);
+    await expect(evaluateGame(game, run, { nodes: 10, bookPlies: 0 })).rejects.toThrow('broken');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    // The engine may pick up the next task before the failure is known; the other four never run.
+    expect(tasks).toBeLessThanOrEqual(3);
+    engines.terminate();
   });
 });
