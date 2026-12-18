@@ -1,6 +1,6 @@
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { MAIA_MODEL_FILE, maiaCurves, type MaiaResult, type ParsedGame } from '@chess-review/core';
-import { IS_PHONE } from '../engine/stockfish';
+import { CORES, IS_PHONE } from '../engine/stockfish';
 import type { MaiaFiles, MaiaRequest, MaiaResponse } from './maia.worker';
 
 interface Pending {
@@ -82,7 +82,11 @@ export function loadMaia(): Pool {
   if (pool) return pool;
   const current: Pool = { workers: [], ready: Promise.resolve() };
   const crashed = (failure: Error) => discard(current, failure);
-  const workers = Array.from({ length: IS_PHONE ? 1 : 3 }, () => new MaiaWorker(crashed));
+  // On a 12-core laptop a game took as long with 2 workers as with 3, and 0.6 s longer with 1; the
+  // engine is the slower part. Each worker holds a copy of the model, and small devices need their
+  // cores for the engine.
+  const count = IS_PHONE || CORES < 8 ? 1 : 2;
+  const workers = Array.from({ length: count }, () => new MaiaWorker(crashed));
   current.workers = workers;
   current.ready = Promise.all([download(`/models/${MAIA_MODEL_FILE}`), download(wasmUrl)]).then(
     ([model, wasm]) =>

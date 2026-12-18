@@ -29,11 +29,13 @@ budget). The 94 games missing before are now included.
 |                                           | 13 December | 18 December |
 | ----------------------------------------- | ----------- | ----------- |
 | Same label as the deep search, Fast       | 74.0%       | 74.5%       |
-| Same label as the deep search, Deep       | 76.4%       | 77.2%       |
+| Same label as the deep search, Deep       | 76.4%       | 77.1%       |
 | Accuracy, average distance from chess.com | 4.7 (+0.5)  | 4.7 (+0.5)  |
 | Elo, Maia-3 (the app)                     | 164         | 164         |
 | Elo, engine's numbers only (the fallback) | 244         | 243         |
 
+- The deep reference was searched again after the fix to how the lines beyond the best are read
+  (18 December, all 1,045 positions). Fast is unchanged at 74.5%; Deep moves from 77.2% to 77.1%.
 - The label rules apply to the deep search too, so the reference itself has fewer Great moves (12
   instead of 31) and more Miss (25 instead of 21). The agreement says the labels hold up with a
   smaller search, not that they match chess.com.
