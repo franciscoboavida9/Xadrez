@@ -11,6 +11,7 @@ import {
   parsePgn,
   terminalEval,
   type EngineLine,
+  type PositionEval,
   type RunTask,
   type SearchRequest,
   type UciTransport,
@@ -324,6 +325,33 @@ describe('evaluateGame', () => {
     expect(evals.at(-1)!.lines[0].score).toEqual({ kind: 'cp', cp: 0 });
     // The same position earlier in the game is searched as usual.
     expect(evals[4]!.lines[0].score).toEqual({ kind: 'cp', cp: 50 });
+  });
+
+  it('searches only the positions that are not known yet', async () => {
+    const game = parsePgn('1. e4 e5 2. Nf3 *');
+    const searched: string[] = [];
+    const run: RunTask = (task) =>
+      task(async (request) => {
+        searched.push(request.fen);
+        return [line(0, 'a2a3')];
+      });
+    const known: PositionEval[] = [];
+    known[1] = { fen: 'kept', lines: [line(7, 'e7e5')] };
+    const progress: number[] = [];
+    const reported: number[] = [];
+    const evals = await evaluateGame(game, run, {
+      nodes: 10,
+      bookPlies: 0,
+      known,
+      onEval: (index) => reported.push(index),
+      onProgress: (share) => progress.push(share),
+    });
+    expect(reported.sort()).toEqual([0, 2, 3]);
+    expect(searched).toHaveLength(3);
+    expect(searched).not.toContain(game.moves[0]!.fenAfter);
+    expect(evals[1]!.fen).toBe('kept');
+    expect(progress[0]).toBe(1 / 4);
+    expect(progress.at(-1)).toBe(1);
   });
 
   it('cancels the rest of the game when one position fails', async () => {

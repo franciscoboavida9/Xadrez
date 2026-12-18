@@ -16,7 +16,7 @@ export const nodesFor = (strength: Strength, phone = false): number =>
 /**
  * What decides what `evaluateGame` returns, apart from the game itself: saved results with another
  * key are out of date. The settings are in it; changes to the code or to the opening book need a
- * new `CONFIG.search.version`.
+ * new `CONFIG.search.version`. Saved positions of an unfinished analysis are kept by this key too.
  */
 export function searchKey(engine: string, nodes: number): string {
   const { version, bookNodes, glance, glanceGap } = CONFIG.search;
@@ -31,9 +31,11 @@ export interface EvaluateOptions {
   /** Half-moves that are still opening theory. They only need a glance. */
   bookPlies: number;
   signal?: AbortSignal;
-  /** Called once for every evaluated position, roughly in game order. */
+  /** Positions already evaluated with the same settings, by index; they are not searched again. */
+  known?: readonly (PositionEval | undefined)[];
+  /** Called once for every position that is searched, roughly in game order. */
   onEval?: (index: number, evaluation: PositionEval) => void;
-  /** Share of the work done, 0-1. */
+  /** Share of the work done, 0-1. Called at once too when some positions are known. */
   onProgress?: (share: number) => void;
 }
 
@@ -83,17 +85,19 @@ function finished(game: ParsedGame): (EngineLine | null)[] {
  * depends on it. Every position is a task of its own that starts from a cleared
  * engine, so the same game and budget always give the same result, however many engines there are.
  * The engine also gets the moves that led to each position, so it knows about repetitions. If one
- * position fails, the rest of the game is cancelled.
+ * position fails, the rest of the game is cancelled. Positions in `known` are taken as they are, so
+ * a game that was left halfway carries on where it stopped.
  */
 export async function evaluateGame(
   game: ParsedGame,
   run: RunTask,
-  { nodes, bookPlies, signal, onEval, onProgress }: EvaluateOptions,
+  { nodes, bookPlies, signal, known = [], onEval, onProgress }: EvaluateOptions,
 ): Promise<PositionEval[]> {
   const fens = [game.initialFen, ...game.moves.map((move) => move.fenAfter)];
   const uci = game.moves.map((move) => move.uci);
   const over = finished(game);
-  let done = 0;
+  let done = fens.filter((_, index) => known[index]).length;
+  if (done > 0) onProgress?.(done / fens.length);
   // Cancelled when the caller cancels, or when one position fails: the rest is then of no use.
   const stop = new AbortController();
   const cancel = () => stop.abort(signal?.reason);
@@ -123,6 +127,8 @@ export async function evaluateGame(
   try {
     const evals = await Promise.all(
       fens.map(async (fen, index) => {
+        const saved = known[index];
+        if (saved) return saved;
         try {
           const evaluation = await evaluate(fen, index);
           onEval?.(index, evaluation);

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { MAIA_KEY, type MaiaResult } from '@chess-review/core';
+import { MAIA_KEY, type MaiaResult, type PositionEval } from '@chess-review/core';
 import type {
   AnalysisRecord,
   GameInfo,
@@ -14,6 +14,8 @@ class Database extends Dexie {
   pgns!: EntityTable<{ id: string; pgn: string }, 'id'>;
   analyses!: EntityTable<AnalysisRecord, 'key'>;
   ratings!: EntityTable<RatingRecord, 'key'>;
+  /** Positions of analyses that are not finished yet, one row each. The key is [key, index]. */
+  partials!: Dexie.Table<PartialRecord, [string, number]>;
   months!: EntityTable<MonthRecord, 'id'>;
   profiles!: EntityTable<ProfileRecord, 'username'>;
 
@@ -45,7 +47,17 @@ class Database extends Dexie {
           );
         await tx.table('analyses').clear();
       });
+    // Engine results are also saved one position at a time, so a game that was left carries on.
+    this.version(3).stores({ partials: '[key+index]' });
   }
+}
+
+/** One position of an analysis that is still going on. */
+interface PartialRecord {
+  /** The analysis key, see `AnalysisRecord`. */
+  key: string;
+  index: number;
+  evaluation: PositionEval;
 }
 
 /** Rating-model results depend on the model and its settings, not on the engine. */
@@ -87,10 +99,35 @@ export class GameStore {
   }
 
   getAnalysis = (key: string) => this.db.analyses.get(key);
+  /** Saves a finished analysis, and forgets the positions that were saved on the way. */
   async putAnalysis(analysis: AnalysisRecord): Promise<void> {
-    await this.db.analyses.put(analysis);
+    await this.db.transaction('rw', this.db.analyses, this.db.partials, async () => {
+      await this.db.analyses.put(analysis);
+      await this.partialsOf(analysis.key).delete();
+    });
     this.changed();
   }
+
+  /** Positions saved so far of an analysis that was not finished, by index. */
+  async getPartial(key: string): Promise<(PositionEval | undefined)[]> {
+    const known: (PositionEval | undefined)[] = [];
+    for (const { index, evaluation } of await this.partialsOf(key).toArray())
+      known[index] = evaluation;
+    return known;
+  }
+  /** Saves one position as soon as it is known. Nothing is shown from it, so nobody is told. */
+  putPartial = async (key: string, index: number, evaluation: PositionEval) =>
+    void (await this.db.partials.put({ key, index, evaluation }));
+
+  /** Forgets unfinished analyses made with other settings than `searches` (see `searchKey`). */
+  async dropPartialsExcept(searches: string[]): Promise<void> {
+    await this.db.partials
+      .filter(({ key }) => !searches.includes(key.slice(key.indexOf('|') + 1)))
+      .delete();
+  }
+
+  private partialsOf = (key: string) =>
+    this.db.partials.where('[key+index]').between([key, Dexie.minKey], [key, Dexie.maxKey]);
 
   /** The rating model's result for a game, if it ran with the current model. */
   getRating = (gameId: string) => this.db.ratings.get(ratingKey(gameId));
