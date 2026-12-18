@@ -203,11 +203,7 @@ function Box({
 
 function CountRow({ type, mine, theirs }: { type: Classification; mine: number; theirs: number }) {
   const count = (value: number) => (
-    <span
-      className="cl-count"
-      style={{ color: value ? classColor(type) : undefined }}
-      data-zero={value === 0}
-    >
+    <span className="cl-count" style={{ color: classColor(type) }}>
       {value}
     </span>
   );
