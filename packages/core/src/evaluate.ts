@@ -16,7 +16,7 @@ export const nodesFor = (strength: Strength, phone = false): number =>
 /**
  * What decides what `evaluateGame` returns, apart from the game itself: saved results with another
  * key are out of date. The settings are in it; changes to the code or to the opening book need a
- * new `CONFIG.search.version`.
+ * new `CONFIG.search.version`. Saved positions of an unfinished analysis are kept by this key too.
  */
 export function searchKey(engine: string, nodes: number): string {
   const { version, bookNodes, glance, glanceGap } = CONFIG.search;

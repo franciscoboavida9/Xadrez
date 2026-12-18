@@ -338,12 +338,15 @@ describe('evaluateGame', () => {
     const known: PositionEval[] = [];
     known[1] = { fen: 'kept', lines: [line(7, 'e7e5')] };
     const progress: number[] = [];
+    const reported: number[] = [];
     const evals = await evaluateGame(game, run, {
       nodes: 10,
       bookPlies: 0,
       known,
+      onEval: (index) => reported.push(index),
       onProgress: (share) => progress.push(share),
     });
+    expect(reported.sort()).toEqual([0, 2, 3]);
     expect(searched).toHaveLength(3);
     expect(searched).not.toContain(game.moves[0]!.fenAfter);
     expect(evals[1]!.fen).toBe('kept');

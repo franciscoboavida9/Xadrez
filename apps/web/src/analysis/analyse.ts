@@ -3,6 +3,7 @@ import {
   findOpening,
   parsePgn,
   searchKey,
+  STRENGTHS,
   type OpeningBook,
   type PositionEval,
   type Strength,
@@ -27,6 +28,10 @@ export function warmUp(): void {
   // A failure here shows up again, with a message, when a game is analysed.
   engine.warmUp().catch(() => undefined);
   loadMaia();
+  // Positions of analyses that can never be finished any more: the settings changed since.
+  store
+    .dropPartialsExcept(STRENGTHS.map((strength) => searchKey(ENGINE, deviceNodes(strength))))
+    .catch(() => undefined);
 }
 
 /** What is known so far about a game that is still being analysed. */
@@ -74,6 +79,7 @@ export async function analyseGame(
         .catch((error: unknown) => console.warn('The rating could not be saved:', error));
   if (saved) return void (await rating);
   // Positions searched on an earlier visit are kept, so a game that was left carries on.
+  let warned = false;
   const live = Array.from({ length: game.moves.length + 1 }, (_, i) => partial[i]);
   const evals = await evaluateGame(game, (task, s) => engine.run(task, s), {
     nodes: deviceNodes(strength),
@@ -83,7 +89,10 @@ export async function analyseGame(
     onEval: (index, evaluation) => {
       live[index] = evaluation;
       // A position that is not saved is searched again next time; nothing else goes wrong.
-      store.putPartial(key, index, evaluation).catch(() => undefined);
+      store.putPartial(key, index, evaluation).catch((error: unknown) => {
+        if (!warned) console.warn('Progress could not be saved:', error);
+        warned = true;
+      });
     },
     // The rating model runs alongside and can be the last to finish.
     onProgress: (share) => onProgress({ evals: [...live], percent: Math.min(99, share * 100) }),

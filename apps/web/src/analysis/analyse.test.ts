@@ -18,8 +18,6 @@ vi.mock('../engine/stockfish', () => ({
         signal?.throwIfAborted();
         engine.searches++;
         engine.onSearch();
-        // A search that is stopped while it runs gives no result, as with the real engine.
-        signal?.throwIfAborted();
         if (engine.fail) throw new Error('engine broke');
         return [{ score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
       }),
@@ -128,8 +126,8 @@ describe('analyseGame', () => {
   it('carries on where it stopped when the game is left halfway, and keeps the rating', async () => {
     const id = await newGame();
     const controller = new AbortController();
-    // The game is left during the third search, while the rating model is still busy; the rating
-    // model then finishes anyway.
+    // The game is left during the third search, while the rating model is still busy. That search
+    // finishes and is kept, as in the engine pool; the rating model finishes anyway.
     let release = () => {};
     maia.before = () => new Promise<void>((resolve) => (release = resolve));
     engine.onSearch = () => {
@@ -142,7 +140,7 @@ describe('analyseGame', () => {
     expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeUndefined();
     await vi.waitFor(async () => expect(await store.getRating(id)).toBeDefined());
     const saved = (await store.getPartial(analysisKey(id, 'fast'))).filter(Boolean).length;
-    expect(saved).toBe(2);
+    expect(saved).toBe(3);
 
     // The next visit searches only the rest, and the finished analysis replaces the saved positions.
     engine.searches = 0;

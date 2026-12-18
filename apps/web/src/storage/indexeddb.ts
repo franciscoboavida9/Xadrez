@@ -14,7 +14,7 @@ class Database extends Dexie {
   pgns!: EntityTable<{ id: string; pgn: string }, 'id'>;
   analyses!: EntityTable<AnalysisRecord, 'key'>;
   ratings!: EntityTable<RatingRecord, 'key'>;
-  /** Positions of analyses that are not finished yet, one row each. */
+  /** Positions of analyses that are not finished yet, one row each. The key is [key, index]. */
   partials!: Dexie.Table<PartialRecord, [string, number]>;
   months!: EntityTable<MonthRecord, 'id'>;
   profiles!: EntityTable<ProfileRecord, 'username'>;
@@ -47,6 +47,7 @@ class Database extends Dexie {
           );
         await tx.table('analyses').clear();
       });
+    // Engine results are also saved one position at a time, so a game that was left carries on.
     this.version(3).stores({ partials: '[key+index]' });
   }
 }
@@ -117,6 +118,13 @@ export class GameStore {
   /** Saves one position as soon as it is known. Nothing is shown from it, so nobody is told. */
   putPartial = async (key: string, index: number, evaluation: PositionEval) =>
     void (await this.db.partials.put({ key, index, evaluation }));
+
+  /** Forgets unfinished analyses made with other settings than `searches` (see `searchKey`). */
+  async dropPartialsExcept(searches: string[]): Promise<void> {
+    await this.db.partials
+      .filter(({ key }) => !searches.includes(key.slice(key.indexOf('|') + 1)))
+      .delete();
+  }
 
   private partialsOf = (key: string) =>
     this.db.partials.where('[key+index]').between([key, Dexie.minKey], [key, Dexie.maxKey]);

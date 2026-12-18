@@ -74,6 +74,15 @@ describe('GameStore', () => {
     expect(await store.getPartial('1|sf|deep')).toHaveLength(2);
   });
 
+  it('forgets unfinished analyses made with other settings', async () => {
+    const [position] = analysis('1').evals;
+    await store.putPartial('1|sf|fast', 0, position!);
+    await store.putPartial('2|sf|old', 0, position!);
+    await store.dropPartialsExcept(['sf|fast', 'sf|deep']);
+    expect(await store.getPartial('1|sf|fast')).toHaveLength(1);
+    expect(await store.getPartial('2|sf|old')).toEqual([]);
+  });
+
   it('keeps rating-model results apart from engine results', async () => {
     const maia = {
       curves: { white: [-2, -1.5, -1.8], black: null },
