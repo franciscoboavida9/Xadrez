@@ -71,6 +71,11 @@ export const FINE_GRID = [400, 700, 1000, 1300, 1600, 1900, 2200, 2500, 2800];
 export interface SavedMaia {
   uuid: string;
   maia: MaiaResult;
+  /**
+   * The model file. Older lines have none: they come from the float16 one, whose estimates are as
+   * good as the int8 one's (CALIBRATION.md), so they are not done again.
+   */
+  model?: string;
 }
 
 /** Only the first move of each line matters for the numbers. */
@@ -106,14 +111,14 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
   };
 
   if (what === 'maia') {
-    // The model has not changed, so the old games keep their results.
+    // Old games keep their results, see SavedMaia.
     const done = new Set(readLines<SavedMaia>(MAIA_FILE).map((m) => m.uuid));
     const old = new Map(oldAnalyses().map((g) => [g.uuid, g.maia]));
     const run = await loadMaiaModel();
     const todo = games.filter((g) => !done.has(g.uuid));
     for (const { uuid, parsed } of todo) {
       const maia = old.get(uuid) ?? (await maiaCurves(parsed, run, { grid: OLD_GRID }));
-      appendLine(MAIA_FILE, { uuid, maia } satisfies SavedMaia);
+      appendLine(MAIA_FILE, { uuid, maia, model: MAIA_MODEL_FILE } satisfies SavedMaia);
       log(todo.length);
     }
   } else if (what === 'maia-fine') {
@@ -126,7 +131,7 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
     const todo = games.filter((g, i) => !done.has(g.uuid) && i % shards === shard);
     for (const { uuid, parsed } of todo) {
       const maia = await maiaCurves(parsed, run, { grid: FINE_GRID });
-      appendLine(MAIA_FINE_FILE, { uuid, maia } satisfies SavedMaia);
+      appendLine(MAIA_FINE_FILE, { uuid, maia, model: MAIA_MODEL_FILE } satisfies SavedMaia);
       log(todo.length);
     }
   } else {

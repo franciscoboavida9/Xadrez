@@ -133,6 +133,7 @@ def main():
         board.push(move)
         history.append(tokenize_board(board))
     print("largest probability difference vs PyTorch:", worst)
+    # packages/core/test/maia.test.ts is stricter, about the moves that were played.
     assert worst < 0.1
     FIXTURE.write_text(json.dumps({"elos": [800, 1500, 2200], "moves": cases}) + "\n")
     print(OUT.stat().st_size / 1e6, "MB")

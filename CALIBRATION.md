@@ -395,9 +395,8 @@ turns on a 12-thread laptop on mains power, from the click to the result:
 - Computers that report 8 GB of memory or more run up to 11 engines, always leaving one core free.
   Five more engines take about 690 MB. Other computers keep 6, phones 3. Results are the same with any
   number. Weaker computers were not tested.
-- The second-best move is searched only when Great or Brilliant is still possible: 29% fewer of those
-  searches, and no label changes in 919 games (`scripts/second-lines.ts`, on results saved before
-  this change).
+- The second-best move is searched only when Great or Brilliant is still possible: 27% fewer of those
+  searches, and no label changes in 1,291 games (`scripts/second-lines.ts`).
 
 ### A smaller rating model (19 December 2026, `perf/small-maia`)
 
