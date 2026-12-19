@@ -111,18 +111,27 @@ function measure(
 export const moveLoss = (move: ParsedMove, before: PositionEval, after: PositionEval, slope = 1) =>
   measure(move, before, after, slope, allowsMate(move, before, after)).loss;
 
+/** The move offers material, and not only because the king had to step out of check. */
+const offersMaterial = (move: ParsedMove): boolean =>
+  !move.promotion &&
+  (sacrificeOf(move)?.net ?? 0) >= CONFIG.brilliant.minSacrifice &&
+  !(move.piece === 'k' && inCheck(move));
+
 /**
  * Whether a move can only be judged by knowing the second-best one: it was the engine's choice,
- * and the position was good enough for it to be Great or Brilliant.
+ * and nothing known so far rules out Great or Brilliant. Those rules are the only ones that read
+ * the second line of such a move, so leaving it out elsewhere changes no label.
  */
-export const needsSecondLine = (
+export function needsSecondLine(
   move: ParsedMove,
   previous: ParsedMove | null,
   { lines: [best] }: PositionEval,
-): boolean =>
-  best.pv[0] === move.uci &&
-  !isRecapture(move, previous) &&
-  winPercent(best.score, move.color) >= CONFIG.great.losingBelow;
+): boolean {
+  const win = winPercent(best.score, move.color);
+  if (best.pv[0] !== move.uci || isRecapture(move, previous) || win < CONFIG.great.losingBelow)
+    return false;
+  return !isObvious(move) || (win >= CONFIG.brilliant.minWinAfter && offersMaterial(move));
+}
 
 export function classifyMove(input: ClassifyInput): {
   classification: Classification;
@@ -161,14 +170,12 @@ export function classifyMove(input: ClassifyInput): {
   if (missesMate(move, before, after) && loss <= limits.inaccuracy) return result('miss');
 
   const recapture = isRecapture(move, previous);
-  if ((second || !isBest) && !recapture && loss <= CONFIG.brilliant.maxLoss && !move.promotion) {
+  if ((second || !isBest) && !recapture && loss <= CONFIG.brilliant.maxLoss) {
     const alternative = second && isBest ? winPercent(second.score, pov) : winBefore;
     if (
       winAfter >= CONFIG.brilliant.minWinAfter &&
       alternative <= CONFIG.brilliant.maxAlternativeWin &&
-      (sacrificeOf(move)?.net ?? 0) >= CONFIG.brilliant.minSacrifice &&
-      // A king that has to step out of check offers nothing of its own free will.
-      !(move.piece === 'k' && inCheck(move))
+      offersMaterial(move)
     )
       return result('brilliant');
   }

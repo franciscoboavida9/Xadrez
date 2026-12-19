@@ -7,6 +7,7 @@ import {
   gameAccuracy,
   moveAccuracy,
   moveLoss,
+  needsSecondLine,
   parsePgn,
   positionKey,
   reviewGame,
@@ -195,6 +196,27 @@ describe('obvious moves and missed mates', () => {
     expect(at('Rd7', mate(5), cp(1200))).toBe('best');
     // Bad enough for a label of its own.
     expect(at('Rd7', mate(1), cp(0))).toBe('blunder');
+  });
+});
+
+describe('needsSecondLine', () => {
+  const needs = (fen: string, san: string, best: string, score: Score) => {
+    const { move, previous, before } = play(fen, san, [[score, best]], [score, 'a7a6']);
+    return needsSecondLine(move, previous, before);
+  };
+
+  it('is only for the engine’s choice, in a position that is not lost', () => {
+    expect(needs(QUIET, 'Bb5', 'f1b5', cp(30))).toBe(true);
+    expect(needs(QUIET, 'Bb5', 'd2d4', cp(30))).toBe(false);
+    expect(needs(QUIET, 'Bb5', 'f1b5', cp(-400))).toBe(false);
+  });
+
+  it('is not for obvious moves, which are never Great, unless they offer material', () => {
+    // Taking a free knight.
+    expect(needs('4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1', 'Rxd5', 'd1d5', cp(500))).toBe(false);
+    // Out of check by leaving the queen to a pawn.
+    const check = '6k1/8/8/8/1b6/5p2/4Q1P1/4K3 w - - 0 1';
+    expect(needs(check, 'Kd1', 'e1d1', cp(100))).toBe(false);
   });
 });
 
