@@ -3,6 +3,8 @@
 A personal game review for chess.com games, in the style of chess.com's own: accuracy, move labels
 (Brilliant to Blunder), an eval graph, short explanations and an estimated Elo per player.
 
+**Live:** https://chess-review-two-blue.vercel.app/
+
 One page: the board on the left, and a panel on the right with your recent games. Click one to have it
 analysed, then step through it.
 
