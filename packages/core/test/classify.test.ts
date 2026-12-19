@@ -246,8 +246,15 @@ describe('walking into mate', () => {
     expect(at(cp(-900), blackMates(1), { best: 'd1d7' }).classification).toBe('best');
   });
 
-  it('keeps opening theory as Book', () => {
-    expect(at(cp(-900), blackMates(1), { isBook: true }).classification).toBe('book');
+  it('keeps opening theory as Book, losing nothing', () => {
+    const r = at(cp(-900), blackMates(1), { isBook: true });
+    expect(r.classification).toBe('book');
+    expect(r.loss).toBe(0);
+    expect(r.accuracyLoss).toBe(0);
+  });
+
+  it('costs the accuracy as much as the label says', () => {
+    expect(at(cp(-900), blackMates(1)).accuracyLoss).toBeGreaterThanOrEqual(0.2);
   });
 
   it('counts as a large loss for the opponent’s next move', () => {
@@ -433,6 +440,7 @@ describe('reviewGame', () => {
     const flatter = (i: number) =>
       moveLoss(game.moves[i]!, worse[i]!, worse[i + 1]!, CONFIG.accuracy.slope);
     expect(flatter(3)).toBeGreaterThan(0);
+    expect(flatter(3)).not.toBeCloseTo(blunder.loss, 2);
     expect(blunder.accuracy).toBe(moveAccuracy(flatter(3)));
     const losses = moves.flatMap((_, i) => (i % 2 ? [flatter(i)] : []));
     expect(stats.black.accuracy).toBe(gameAccuracy(losses));

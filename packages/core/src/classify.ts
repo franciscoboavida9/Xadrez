@@ -85,23 +85,31 @@ function allowsMate(move: ParsedMove, before: PositionEval, after: PositionEval)
 }
 
 /**
- * Share of winning chances (0-1) the move gives up, on a win-chance curve `slope` times as steep as
- * Lichess's. The engine's own choice loses nothing: any difference is search noise. Walking into a
- * short mate costs at least the most a Mistake can, so the accuracy agrees with the label.
+ * The mover's win chances before and after the move, on a curve `slope` times as steep as
+ * Lichess's, and the share of them (0-1) the move gives up. The engine's own choice loses nothing:
+ * any difference is search noise. Walking into a short mate (`intoMate`) costs at least the most a
+ * Mistake can, so the accuracy agrees with the label.
  */
-export function moveLoss(
+function measure(
   move: ParsedMove,
   before: PositionEval,
   after: PositionEval,
-  slope = 1,
-): number {
+  slope: number,
+  intoMate: boolean,
+) {
   const best = before.lines[0];
-  if (best.pv[0] === move.uci) return 0;
   const winBefore = winPercent(best.score, move.color, slope);
-  const winAfter = Math.min(winBefore, winPercent(after.lines[0].score, move.color, slope));
-  const floor = allowsMate(move, before, after) ? CONFIG.loss.mistake : 0;
-  return Math.max((winBefore - winAfter) / 100, floor);
+  const winAfter =
+    best.pv[0] === move.uci
+      ? winBefore
+      : Math.min(winBefore, winPercent(after.lines[0].score, move.color, slope));
+  const loss = Math.max((winBefore - winAfter) / 100, intoMate ? CONFIG.loss.mistake : 0);
+  return { winBefore, winAfter, loss };
 }
+
+/** Share of winning chances (0-1) the move gives up, on a curve `slope` times as steep as Lichess's. */
+export const moveLoss = (move: ParsedMove, before: PositionEval, after: PositionEval, slope = 1) =>
+  measure(move, before, after, slope, allowsMate(move, before, after)).loss;
 
 /**
  * Whether a move can only be judged by knowing the second-best one: it was the engine's choice,
@@ -130,13 +138,14 @@ export function classifyMove(input: ClassifyInput): {
   const [best, second] = before.lines;
   /** The engine's own choice, as opposed to a move that is just as good. */
   const isBest = best.pv[0] === move.uci;
-  const winBefore = winPercent(best.score, pov);
-  // The best move loses nothing by definition; the difference is only search noise.
-  const winAfter = isBest ? winBefore : Math.min(winBefore, winPercent(after.lines[0].score, pov));
+  const intoMate = allowsMate(move, before, after);
+  const { winBefore, winAfter, loss: drop } = measure(move, before, after, 1, intoMate);
   const limits = CONFIG.loss;
-  const loss = moveLoss(move, before, after);
   // Opening theory is perfect play. Its positions only get a glance, so their loss is mostly noise.
-  const accuracyLoss = isBook ? 0 : moveLoss(move, before, after, CONFIG.accuracy.slope);
+  const loss = isBook ? 0 : drop;
+  const accuracyLoss = isBook
+    ? 0
+    : measure(move, before, after, CONFIG.accuracy.slope, intoMate).loss;
   const result = (classification: Classification) => ({
     classification,
     loss,
@@ -146,7 +155,7 @@ export function classifyMove(input: ClassifyInput): {
   });
 
   if (isBook) return result('book');
-  if (allowsMate(move, before, after)) return result('blunder');
+  if (intoMate) return result('blunder');
   // Win chances treat a mate like +10, so a move that keeps +12 would lose nothing. A short mate
   // given up is a missed chance, unless the move is bad enough for a worse label of its own.
   if (missesMate(move, before, after) && loss <= limits.inaccuracy) return result('miss');
@@ -205,10 +214,6 @@ export const reviewStart = (
   return { moves: [], evals: [], stats: { white: none(), black: none() }, opening: null };
 };
 
-/** Book moves are only glanced at, so their loss is noise. */
-const ownLoss = ({ classification, loss }: Pick<MoveReview, 'classification' | 'loss'>) =>
-  classification === 'book' ? 0 : loss;
-
 /** Turns engine output for every position (moves + 1 entries) into a full game review. */
 export function reviewGame(game: ParsedGame, evals: PositionEval[], book: OpeningBook): GameReview {
   if (evals.length !== game.moves.length + 1)
@@ -229,8 +234,8 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
       after,
       isBook: move.ply <= bookPlies,
     });
-    // A book move's loss must not make the next move a Miss.
-    previousLoss = ownLoss(verdict);
+    // A book move loses nothing, so it cannot make the next move a Miss.
+    previousLoss = verdict.loss;
     const { accuracyLoss, ...shown } = verdict;
     accuracyLosses.push(accuracyLoss);
     return {
@@ -248,7 +253,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     let lost = 0;
     game.moves.forEach((move, i) => {
       if (move.color !== color) return;
-      const loss = ownLoss(moves[i]!);
+      const loss = moves[i]!.loss;
       losses.push(accuracyLosses[i]!);
       counts[moves[i]!.classification]++;
       // Centipawns lost, on the same terms as the label: nothing for book moves and moves that

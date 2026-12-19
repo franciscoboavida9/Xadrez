@@ -152,8 +152,8 @@ By the share of the player's moves made with the game already decided (win chanc
 |         | Under 20%  | Over 60%   |
 | ------- | ---------- | ---------- |
 | Players | 100        | 16         |
-| 18 Dec  | 4.4 (−2.9) | 5.4 (+5.4) |
-| Now     | 3.2 (−0.7) | 4.1 (+3.7) |
+| 18 Dec  | 4.4 (-2.9) | 5.4 (+5.4) |
+| Now     | 3.2 (-0.7) | 4.1 (+3.7) |
 
 Players 10 or more off: 15 of 250 before (with the mate rule), 7 now. The middle player is 2.9 off
 instead of 3.8.
