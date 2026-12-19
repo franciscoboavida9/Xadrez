@@ -12,7 +12,9 @@ export function Review({ ctl }: { ctl: ReviewController }) {
     <section className="cl-panel" aria-label="Move by move review">
       <PanelHead
         // Labels can still change until the analysis is done, so this says that it is not.
-        title={done ? 'Game Review' : `${whole ? 'Refining' : 'Analysing'} · ${percent}%`}
+        title={
+          done ? 'Game Review' : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`
+        }
         left={
           <button
             type="button"
