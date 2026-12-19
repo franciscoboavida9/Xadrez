@@ -357,6 +357,28 @@ games have an opponent who is also in a fit game.
 
 ## Timings
 
+### A first look at the whole game (19 December 2026, `perf/quick-pass`)
+
+Every position is first searched with 20,000 nodes, ahead of the real searches, so a whole review is
+on screen while it is refined. Same benchmark as below, 11 engines:
+
+|                    | Whole review on screen | Final review | Elo    |
+| ------------------ | ---------------------- | ------------ | ------ |
+| Before this day    | 6.05 s                 | 6.05 s       | 6.97 s |
+| Without first look | 4.63 s                 | 4.63 s       | 7.16 s |
+| With first look    | **1.76 s**             | 5.17 s       | 7.79 s |
+
+What changes after the first look (`scripts/quick-pass.ts`, 24 games, 1,589 moves):
+
+| Nodes | Labels that change | Between good and bad | Accuracy, points |
+| ----- | ------------------ | -------------------- | ---------------- |
+| 10k   | 30.5%              | 8.7%                 | 2.6              |
+| 20k   | 27.5%              | 7.0%                 | 2.7              |
+| 30k   | 25.3%              | 6.5%                 | 2.4              |
+
+The final results are the same as without it (7 games, 472 positions), and it is never saved. The
+table was measured with the accuracy formula of before 19 December.
+
 ### More engines, fewer searches (19 December 2026, `perf/engines`)
 
 `scripts/compare-builds.ts`, an 80-ply blitz game in a real browser with Maia-3 running, 5 rounds by

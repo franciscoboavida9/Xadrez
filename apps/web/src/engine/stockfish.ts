@@ -1,6 +1,7 @@
 import {
   EnginePool,
   nodesFor,
+  quickNodesFor,
   STOCKFISH_BUILD,
   type Strength,
   type UciTransport,
@@ -58,3 +59,4 @@ export const engine = new EnginePool(
 
 /** Positions searched for each move on this device. */
 export const deviceNodes = (strength: Strength): number => nodesFor(strength, IS_PHONE);
+export const QUICK_NODES = quickNodesFor(IS_PHONE);

@@ -60,7 +60,7 @@ export function GamePanels({ id }: { id: string }) {
             // Rated chess.com games pair players of about the same rating.
             paired: record.rated && record.source === 'chesscom',
           });
-      return { record, game, review, elo, me, analysis: { done: true, percent: 100 } };
+      return { record, game, review, elo, me, analysis: { done: true, whole: true, percent: 100 } };
     }
     // Show the part that is known without gaps, so every number is based on real results.
     const evals = live?.evals ?? [];
@@ -72,7 +72,11 @@ export function GamePanels({ id }: { id: string }) {
       review: reviewStart(game, known, book),
       elo: null,
       me,
-      analysis: { done: false, percent: live?.percent ?? 0 },
+      analysis: {
+        done: false,
+        whole: known.length > game.moves.length,
+        percent: live?.percent ?? 0,
+      },
     };
   }, [loaded, game, live, username, finished, error]);
 

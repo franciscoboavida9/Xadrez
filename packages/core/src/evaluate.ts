@@ -12,6 +12,9 @@ export const STRENGTHS = Object.keys(CONFIG.search.nodes) as Strength[];
 /** Positions searched for each move. */
 export const nodesFor = (strength: Strength, phone = false): number =>
   Math.round(CONFIG.search.nodes[strength] * (phone ? CONFIG.search.phoneShare : 1));
+/** Positions searched for each move in the first look. */
+export const quickNodesFor = (phone = false): number =>
+  Math.round(CONFIG.search.quickNodes * (phone ? CONFIG.search.phoneShare : 1));
 
 /**
  * What decides what `evaluateGame` returns, apart from the game itself: saved results with another

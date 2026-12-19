@@ -6,9 +6,10 @@ import {
   STRENGTHS,
   type OpeningBook,
   type PositionEval,
+  type RunTask,
   type Strength,
 } from '@chess-review/core';
-import { deviceNodes, engine, ENGINE } from '../engine/stockfish';
+import { deviceNodes, engine, ENGINE, QUICK_NODES } from '../engine/stockfish';
 import { loadMaia, runMaia } from '../elo/maia';
 import { store } from '../storage';
 
@@ -36,9 +37,9 @@ export function warmUp(): void {
 
 /** What is known so far about a game that is still being analysed. */
 export interface LiveAnalysis {
-  /** One per position; holes are still to come. */
+  /** One per position: the final result, or the first look until it is there, or a hole. */
   evals: readonly (PositionEval | undefined)[];
-  /** Share of the work done, 0-100. */
+  /** Share of the final results that are there, 0-100. */
   percent: number;
 }
 
@@ -49,6 +50,9 @@ export interface LiveAnalysis {
  * just as it finishes, since it is right either way. A rating model that fails saves nothing, and is
  * tried again next time. Engine results are saved one position at a time, so leaving a game, or an
  * engine failure, loses only the positions that were being searched. Resolves when both are done.
+ *
+ * A first look at every position runs ahead of the real searches, so there is a whole review to show
+ * after a moment. It is only shown, never saved, and does not touch the final results.
  */
 export async function analyseGame(
   id: string,
@@ -81,11 +85,23 @@ export async function analyseGame(
   // Positions searched on an earlier visit are kept, so a game that was left carries on.
   let warned = false;
   const live = Array.from({ length: game.moves.length + 1 }, (_, i) => partial[i]);
-  const evals = await evaluateGame(game, (task, s) => engine.run(task, s), {
+  let share = 0;
+  // 100 only once the results are saved and the review can show them.
+  const report = () => onProgress({ evals: [...live], percent: Math.min(99, share * 100) });
+  const run: RunTask = (task, s) => engine.run(task, s);
+  const shared = { bookPlies: findOpening(game, openings).bookPlies, signal, known: partial };
+  // Its searches are queued first. If one fails the real ones go on, or fail too and report it.
+  evaluateGame(game, run, {
+    ...shared,
+    nodes: QUICK_NODES,
+    onEval: (index, evaluation) => {
+      live[index] ??= evaluation;
+      report();
+    },
+  }).catch(() => undefined);
+  const evals = await evaluateGame(game, run, {
+    ...shared,
     nodes: deviceNodes(strength),
-    bookPlies: findOpening(game, openings).bookPlies,
-    signal,
-    known: partial,
     onEval: (index, evaluation) => {
       live[index] = evaluation;
       // A position that is not saved is searched again next time; nothing else goes wrong.
@@ -94,8 +110,10 @@ export async function analyseGame(
         warned = true;
       });
     },
-    // 100 only once the results are saved and the review can show them.
-    onProgress: (share) => onProgress({ evals: [...live], percent: Math.min(99, share * 100) }),
+    onProgress: (done) => {
+      share = done;
+      report();
+    },
   });
   signal.throwIfAborted();
   await store.putAnalysis({ key, gameId: id, evals, updatedAt: Date.now() });

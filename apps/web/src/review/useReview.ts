@@ -25,6 +25,8 @@ export interface ReviewData {
   me: Color | null;
   analysis: {
     done: boolean;
+    /** Every move has a label, though a closer look may still change it. */
+    whole: boolean;
     /** 0-100 */
     percent: number;
   };
