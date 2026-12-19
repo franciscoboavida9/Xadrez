@@ -43,10 +43,17 @@ export const IS_PHONE = (() => {
   return phone;
 })();
 
+/**
+ * Each engine takes about 140 MB, so more than six run only where the browser reports 8 GB or more.
+ * Only Chromium browsers do (`deviceMemory`, in GB).
+ */
+const ROOMY = ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8;
+const MOST_ENGINES = IS_PHONE ? 3 : ROOMY ? 11 : 6;
+
 /** Shared by everything that needs the engine, and kept loaded. One core stays free for the page. */
 export const engine = new EnginePool(
   createTransport,
-  Math.max(1, Math.min(IS_PHONE ? 3 : 6, CORES - 1)),
+  Math.max(1, Math.min(MOST_ENGINES, CORES - 1)),
 );
 
 /** Positions searched for each move on this device. */

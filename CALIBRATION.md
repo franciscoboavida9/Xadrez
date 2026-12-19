@@ -315,6 +315,26 @@ games have an opponent who is also in a fit game.
 
 ## Timings
 
+### More engines, fewer searches (19 December 2026, `perf/engines`)
+
+`scripts/compare-builds.ts`, an 80-ply blitz game in a real browser with Maia-3 running, 5 rounds by
+turns on a 12-thread laptop on mains power, from the click to the result:
+
+|                                   | Review                 | Elo    |
+| --------------------------------- | ---------------------- | ------ |
+| Before, 6 engines                 | 6.05 s (6.03-6.11)     | 6.97 s |
+| 8 engines, fewer second searches  | 5.03 s (5.00-5.06)     | 6.96 s |
+| 11 engines, fewer second searches | **4.63 s** (4.61-4.68) | 7.16 s |
+
+- Computers that report 8 GB of memory or more run up to 11 engines, always leaving one core free.
+  Five more engines take about 690 MB. Other computers keep 6, phones 3. Results are the same with any
+  number. Weaker computers were not tested.
+- The second-best move is searched only when Great or Brilliant is still possible: 29% fewer of those
+  searches, and no label changes in 919 games (`scripts/second-lines.ts`, on results saved before
+  this change).
+
+### Before
+
 Average per game, the same 4 games by turns on an otherwise idle laptop, six engines:
 
 | Budget | Before | Now    |
