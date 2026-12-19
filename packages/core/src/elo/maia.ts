@@ -7,7 +7,7 @@ import type { ByColor, ParsedGame } from '../types';
  * game at many ratings shows which rating explains the moves best. The players' real ratings are
  * never used as input.
  */
-export const MAIA_GRID = [600, 1400, 2600] as const;
+export const MAIA_GRID = [400, 700, 1000, 1600, 2200, 2800] as const;
 /** More moves per player do not make the estimate better; the first ones say the most. */
 export const MAIA_MOVES = 30;
 /** The model file, in apps/web/public/models. */
@@ -100,7 +100,7 @@ export type MaiaRunner = (
   size: number,
 ) => Promise<ArrayLike<number>>;
 
-/** Average log-probability per move, for every rating in MAIA_GRID. */
+/** Average log-probability per move, for every rating in MAIA_GRID (or the grid asked for). */
 export type MaiaCurve = number[];
 export interface MaiaResult {
   curves: ByColor<MaiaCurve | null>;
@@ -108,6 +108,8 @@ export interface MaiaResult {
 }
 
 export interface MaiaOptions {
+  /** Ratings to ask the model at; MAIA_GRID unless an experiment needs others. */
+  grid?: readonly number[];
   batchSize?: number;
   /** How many batches may run at the same time. */
   parallel?: number;
@@ -117,11 +119,11 @@ export interface MaiaOptions {
 export async function maiaCurves(
   game: ParsedGame,
   run: MaiaRunner,
-  { batchSize = 12, parallel = 1, onProgress }: MaiaOptions = {},
+  { grid = MAIA_GRID, batchSize = 12, parallel = 1, onProgress }: MaiaOptions = {},
 ): Promise<MaiaResult> {
   const positions = maiaPositions(game);
-  const jobs = positions.flatMap((position) => MAIA_GRID.map((elo, g) => ({ position, elo, g })));
-  const sums = { white: MAIA_GRID.map(() => 0), black: MAIA_GRID.map(() => 0) };
+  const jobs = positions.flatMap((position) => grid.map((elo, g) => ({ position, elo, g })));
+  const sums = { white: grid.map(() => 0), black: grid.map(() => 0) };
   let next = 0;
   let done = 0;
   const work = async () => {
@@ -153,33 +155,4 @@ export async function maiaCurves(
       black: moves.black ? sums.black.map((s) => s / moves.black) : null,
     },
   };
-}
-
-/** Highest and lowest answer, and the step between candidate ratings. */
-const [LOWEST, MIDDLE, HIGHEST] = MAIA_GRID;
-const STEP = 25;
-
-/**
- * Rating that explains the moves best. The curve is close to a parabola, so three ratings are
- * enough to fill in the rest; the answer is the likelihood-weighted average.
- */
-export function ratingFromCurve(curve: MaiaCurve, moves: number): number {
-  const [low = 0, middle = 0, high = 0] = curve;
-  const slope = (middle - low) / (MIDDLE - LOWEST);
-  const bend = ((high - middle) / (HIGHEST - MIDDLE) - slope) / (HIGHEST - LOWEST);
-  const at = (elo: number) => low + slope * (elo - LOWEST) + bend * (elo - LOWEST) * (elo - MIDDLE);
-  const ratings = Array.from(
-    { length: (HIGHEST - LOWEST) / STEP + 1 },
-    (_, i) => LOWEST + i * STEP,
-  );
-  const max = Math.max(...ratings.map(at));
-  let total = 0;
-  let sum = 0;
-  for (const rating of ratings) {
-    // Moves of one game depend on each other, so each counts as half a piece of evidence.
-    const weight = Math.exp(((at(rating) - max) * moves) / 2);
-    total += weight;
-    sum += weight * rating;
-  }
-  return sum / total;
 }

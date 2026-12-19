@@ -1,4 +1,4 @@
-# Calibration, 13 December 2026, updated 18 December
+# Calibration, 13 December 2026, updated 18 and 19 December
 
 How well the three numbers hold up on real games, before and after the changes on
 `fix/analysis-numbers`. The update of 18 December is the next section; the rest is the measurement
@@ -140,32 +140,81 @@ test games, was 9.5 off.
   all 170 players of 85 public Lichess games.
 - Fast, Deep and phones differ by about 1 point (24 players).
 
-## Estimated Elo
+## Estimated Elo (19 December 2026, `elo/opponent`)
 
-Average distance from the real chess.com rating, in points. The real rating is not used as input.
+Average distance from the real chess.com rating, in points, on **test games only**. The real ratings
+are never an input. Numbers come from `npx tsx scripts/fit-elo.ts`.
 
-| Method                           | All     | Bullet | Blitz | Rapid | Rounded up to 50 |
-| -------------------------------- | ------- | ------ | ----- | ----- | ---------------- |
-| Average rating of the time class | 255     | 247    | 252   | 262   | 254              |
-| Formula on the engine's numbers  | 243     | 228    | 236   | 258   | 244              |
-| Maia-3 plus formula (the app)    | **164** | 172    | 145   | 182   | **168**          |
-| Maia-3 and the engine's numbers  | 163     | 180    | 138   | 185   | 165              |
+### Three test sets
 
-On 354 players. By rating:
+- **First set:** the 600 games above (one account and its opponents), 177 test games.
+- **Broad set:** 3,900 rated games collected by `scripts/collect.ts`: 100 per time class and band of
+  200 points, from under 200 to 2400 and up, every player in one game only. 1,148 test games
+  (30%, by a fixed hash).
+- **Own set:** 300 more games of the account, used by neither of the others. The account's rating is
+  known from the fit games, so this set is a little easier than a stranger's games.
 
-| Method                           | Under 700 | 700-999 | 1000-1299 | 1300 and up |
-| -------------------------------- | --------- | ------- | --------- | ----------- |
-| Average rating of the time class | 273       | 193     | 282       | 360         |
-| Formula on the engine's numbers  | 259       | 184     | 270       | 349         |
-| Maia-3 plus formula (the app)    | 176       | 138     | 158       | 234         |
+### Results
 
-- The app uses **Maia-3 plus a small formula**. The engine's numbers alone are the fallback for when the
-  model cannot load. Adding them to Maia-3 does not help.
-- After rounding up, the number is 38 points too high on average.
-- The error is largest from 1300 up, where there are few games.
-- Before, the app started from the player's real rating, so its error cannot be compared.
-- Maia-3 only looks at the moves, so Fast, Deep and phones give exactly the same Elo. The fallback changes
-  by about 10 points (48 players).
+|                                      | First set      | Broad set         | Own set      |
+| ------------------------------------ | -------------- | ----------------- | ------------ |
+| The app before (rounded up)          | 168            | 532               | 128          |
+| **The app now**                      | **132**        | **224**           | **123**      |
+| Difference, 95% range                | −36 [−53, −19] | −308 [−329, −287] | −4 [−17, +9] |
+| Bias now (before)                    | +15 (+38)      | −60 (−359)        | −10 (−31)    |
+| Own moves only (pasted PGN, unrated) | 176            | 299               | 153          |
+| Engine's numbers only (fallback)     | 243            | -                 | -            |
+
+By rating, broad set, the app now (before): under 700: 151 (263), 700-999: 185 (171), 1000-1299:
+148 (202), 1300-1699: 237 (457), 1700-2099: 341 (780), 2100 and up: 281 (1203). By time class, broad
+set: bullet 269, blitz 213, rapid 191.
+
+- **The app before was fitted only on the first set**, where nearly everyone is under 1300. For a
+  2100+ player it was about 1,200 points too low. Now it is about 200-300 too low.
+- **On the account's own games it is about as good as before** (123 against 128, within noise). Only
+  a formula that pulls everyone towards 1000 does clearly better there (about 109), and it is about
+  400 too low for strong players. One game does not say enough to place a rating precisely, so the
+  formula leans towards the ratings it was fitted on; how far is the weight of the first set below.
+- Still: under 700 comes out about 110 too high, and 1300 and up about 150-220 too low.
+
+### What the formula uses
+
+Maia-3 is asked how likely each move is at 6 ratings (400, 700, 1000, 1600, 2200, 2800), as before
+at 3. From that, per player (`packages/core/src/elo/features.ts`):
+
+- **The opponent's moves too, in rated chess.com games.** chess.com pairs players within about 100
+  points, so both players' moves say something about each one's rating. This is the largest gain.
+  Pasted PGNs and unrated games use the player's own moves only.
+- The most likely rating and how sure that is, with bends every 200 points from 600 to 2200, so the
+  formula is not a single straight line.
+- How the clock was used (time per move against the time control, the typical move, instant moves,
+  time trouble) and the time control. A game without clock times gets a typical player's values;
+  that costs about 0-20 points.
+- Rounded to the nearest 50 instead of up, which removed most of the bias.
+
+Fitted to the median, not the mean (`scripts/regression.ts`), on the fit games of the first and broad
+sets, with a first-set game counting 15 times. The settings were chosen by 5-fold cross-validation on
+fit games only, grouped by player:
+
+| First-set weight | First set | Broad set | Broad blitz 700-1299 |
+| ---------------- | --------- | --------- | -------------------- |
+| 2                | 156       | 195       | 190                  |
+| 15               | 135       | 216       | 164                  |
+| 40               | 126       | 257       | 151                  |
+| 120              | 122       | 299       | 143                  |
+
+The extra bends move this trade-off: at weight 15 they give 127 / 221 / 158.
+
+### Tried and not kept
+
+- 9 ratings instead of 6: within about 4 points on every set, and 2 s slower per game in the
+  browser (10.1 s against 8.0 s; 3 ratings 8.6-8.9 s).
+- Making the broad set look like the app's players by weighting: worse.
+- The engine's numbers next to Maia-3: no gain, as before.
+
+An independent check found no overlap between the sets: no game is in two sets, broad players
+appear once, and the features read nothing derived from the real ratings. 4 of 177 first-set test
+games have an opponent who is also in a fit game.
 
 ## Timings
 
@@ -196,7 +245,9 @@ npx tsx scripts/search-tests.ts    # the ways of searching
 npx tsx scripts/before.ts          # the old code (needs the worktree named in the file)
 npx tsx scripts/labels.ts          # label tables
 npx tsx scripts/timing.ts 4        # old against new
-npx tsx scripts/analyse.ts maia    # Maia-3 on all games
+npx tsx scripts/analyse.ts maia    # Maia-3 at the 3 old ratings (add --broad or --own for those sets)
+npx tsx scripts/analyse.ts maia-fine --broad  # Maia-3 every 300 points (--shard=0/2 to split)
+npx tsx scripts/collect.ts 100     # the broad set, 100 games per band (hours; resumes)
 npx tsx scripts/analyse.ts fast    # the engine on all games
 npx tsx scripts/analyse.ts deep 24 # other budgets (also: phone 24)
 npx tsx scripts/lichess.ts         # our Lichess formula against Lichess

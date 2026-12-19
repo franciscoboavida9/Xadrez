@@ -1,13 +1,21 @@
 import { Chess } from 'chess.js';
 import type { Color, GameResult, ParsedGame, ParsedMove, PlayerInfo, TimeClass } from './types';
 
+/** Starting time and increment in seconds, from a time control such as "180+2". */
+export function parseTimeControl(
+  timeControl: string | null,
+): { base: number; increment: number } | null {
+  const match = timeControl && /^(\d+)(?:\+(\d+(?:\.\d+)?))?$/.exec(timeControl);
+  return match ? { base: Number(match[1]), increment: Number(match[2] ?? 0) } : null;
+}
+
 /** Estimated duration (base + 40 increments) decides the class, as on chess.com. */
 export function timeClassOf(timeControl: string | null): TimeClass {
   if (!timeControl) return 'unknown';
   if (timeControl.includes('/')) return 'daily';
-  const match = /^(\d+)(?:\+(\d+(?:\.\d+)?))?$/.exec(timeControl);
-  if (!match) return 'unknown';
-  const seconds = Number(match[1]) + 40 * Number(match[2] ?? 0);
+  const parsed = parseTimeControl(timeControl);
+  if (!parsed) return 'unknown';
+  const seconds = parsed.base + 40 * parsed.increment;
   if (seconds < 180) return 'bullet';
   if (seconds < 600) return 'blitz';
   return 'rapid';
@@ -50,9 +58,9 @@ export function parsePgn(pgn: string): ParsedGame {
   const comments = new Map(chess.getComments().map((c) => [c.fen, c.comment]));
   const timeControl =
     headers['TimeControl'] && headers['TimeControl'] !== '-' ? headers['TimeControl'] : null;
-  const tc = /^(\d+)(?:\+(\d+(?:\.\d+)?))?$/.exec(timeControl ?? '');
-  const base = tc ? Number(tc[1]) : null;
-  const increment = Number(tc?.[2] ?? 0);
+  const tc = parseTimeControl(timeControl);
+  const base = tc?.base ?? null;
+  const increment = tc?.increment ?? 0;
   const lastClock: { w: number | null; b: number | null } = { w: base, b: base };
 
   const moves = history.map((move, index): ParsedMove => {
@@ -102,6 +110,5 @@ export function clockAt(game: ParsedGame, ply: number, color: Color): number | n
     const move = game.moves[i]!;
     if (move.color === color && move.clock !== null) return move.clock;
   }
-  const base = /^(\d+)(?:\+[\d.]+)?$/.exec(game.timeControl ?? '');
-  return base ? Number(base[1]) : null;
+  return parseTimeControl(game.timeControl)?.base ?? null;
 }

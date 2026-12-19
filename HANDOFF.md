@@ -15,6 +15,10 @@ repetition, missed mates, Great on obvious moves, average loss, engine failures)
 `fix/correctness`, pushed but not merged. `CALIBRATION.md` has the numbers after it. Next in the
 audit: phase 2 (cleanup) and 3.1 (keep a half-finished analysis), then decide on 4.1 (a better Elo).
 
+**19 December:** a better Elo on `elo/opponent` (pushed, not merged): about 36 points closer on the
+first set's test games and far better above 1300; see `CALIBRATION.md`. Merge after
+`perf/maia-workers` (the rating model's worker count) and the rest of `ui/icon`.
+
 **Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
 accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not
 been tested together with the new numbers.
@@ -59,8 +63,11 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 ## Good to know
 
-- **Elo:** from Maia-3, without the real ratings (`packages/core/src/elo/`). If the model cannot load, the
-  fallback uses the engine's numbers, and the next visit to that game tries Maia again.
+- **Elo:** from Maia-3 at 6 ratings, without the real ratings (`packages/core/src/elo/`). In rated
+  chess.com games the opponent's moves count too (`features.ts`); pasted PGNs use the player's own
+  moves. If the model cannot load, the fallback uses the engine's numbers, and the next visit to that
+  game tries Maia again. The formula is fitted by `fit-elo.ts` on the first set and the broad set
+  (`collect.ts`); see "Estimated Elo" in `CALIBRATION.md` for the trade-off behind `FIRST_WEIGHT`.
 - **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Changing the labels'
   search means fitting the accuracy and the Elo fallback again: `fit-accuracy.ts` prints the constants
   for `config.ts`, then `fit-elo.ts` writes `model.json`.

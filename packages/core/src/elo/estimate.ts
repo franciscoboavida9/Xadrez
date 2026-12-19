@@ -1,6 +1,15 @@
 import { CONFIG } from '../config';
-import type { ByColor, Color, Confidence, EloEstimate, PlayerStats, TimeClass } from '../types';
-import { ratingFromCurve, type MaiaResult } from './maia';
+import {
+  type ByColor,
+  type Color,
+  type Confidence,
+  type EloEstimate,
+  type ParsedGame,
+  type PlayerStats,
+  type TimeClass,
+} from '../types';
+import { eloFeatures } from './features';
+import type { MaiaResult } from './maia';
 import model from './model.json';
 
 export interface EloInput {
@@ -8,6 +17,13 @@ export interface EloInput {
   /** Null when the rating model could not run. */
   maia: MaiaResult | null;
   timeClass: TimeClass;
+  /** The game, for its time control and clock readings. */
+  game: ParsedGame;
+  /**
+   * A rated game from chess.com's pool, where players meet others of about their own rating. Each
+   * player's moves then also say something about the other's rating.
+   */
+  paired: boolean;
 }
 
 /** Ratings differ per time control, so each has its own starting point. */
@@ -15,14 +31,6 @@ export const TIME_CLASSES = ['bullet', 'blitz', 'rapid'] as const;
 export interface LinearModel {
   base: Record<(typeof TIME_CLASSES)[number], number>;
   weights: number[];
-}
-
-/** What Maia says about one player's moves, as input for the fitted model. */
-export function maiaFeatures(maia: MaiaResult, color: Color): number[] | null {
-  const curve = maia.curves[color];
-  if (!curve) return null;
-  const [low = 0, middle = 0, high = 0] = curve;
-  return [ratingFromCurve(curve, maia.moves[color]) / 100, middle - low, high - middle, middle];
 }
 
 /**
@@ -36,12 +44,10 @@ export function predict({ base, weights }: LinearModel, features: number[], time
   return features.reduce((sum, value, i) => sum + value * weights[i]!, start);
 }
 
-/** Up to the next multiple of 50: 1101 and 1124 become 1150, 1100 stays 1100. */
+/** To the nearest multiple of 50: 1124 becomes 1100, 1125 becomes 1150. */
 export function roundElo(rating: number): number {
   const { min, max, step } = CONFIG.elo;
-  // The tiny margin keeps a computed 1100.0000001 at 1100.
-  const rounded = Math.ceil(rating / step - 1e-6) * step;
-  return Math.max(min, Math.min(max, rounded));
+  return Math.max(min, Math.min(max, Math.round(rating / step) * step));
 }
 
 function confidenceFor(stats: ByColor<PlayerStats>): Confidence {
@@ -51,17 +57,15 @@ function confidenceFor(stats: ByColor<PlayerStats>): Confidence {
 
 /**
  * The chess.com rating at which players typically make moves like these. The players' real ratings
- * are not used. The coefficients come from scripts/fit-elo.ts, see CALIBRATION.md.
+ * are not used. In a paired game the opponent's moves count too. The coefficients come from
+ * scripts/fit-elo.ts, see CALIBRATION.md.
  */
-export function estimateElo({ stats, maia, timeClass }: EloInput): EloEstimate {
+export function estimateElo({ stats, maia, timeClass, game, paired }: EloInput): EloEstimate {
   const rating = (color: Color) => {
     if (stats[color].moves === 0) return null;
-    const features = maia && maiaFeatures(maia, color);
-    return roundElo(
-      features
-        ? predict(model.maia, features, timeClass)
-        : predict(model.stats, statsFeatures(stats[color]), timeClass),
-    );
+    const features = maia && eloFeatures(maia, game, color, paired);
+    if (!features) return roundElo(predict(model.stats, statsFeatures(stats[color]), timeClass));
+    return roundElo(predict(model[features.kind], features.values, timeClass));
   };
   return { white: rating('white'), black: rating('black'), confidence: confidenceFor(stats) };
 }

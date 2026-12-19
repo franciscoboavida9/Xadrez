@@ -11,7 +11,6 @@ import {
   maiaMoveIndex,
   maiaPositions,
   parsePgn,
-  ratingFromCurve,
 } from '../src';
 import reference from './maia-reference.json';
 
@@ -75,9 +74,10 @@ describe('Maia-3', () => {
     const result = await maiaCurves(game, run);
     expect(result.moves).toEqual({ white: 5, black: 4 });
     expect(result.curves.white).toHaveLength(MAIA_GRID.length);
-    const rating = ratingFromCurve(result.curves.white!, result.moves.white);
-    expect(rating).toBeGreaterThan(600);
-    expect(rating).toBeLessThan(1700);
+    for (const value of result.curves.white!) {
+      expect(value).toBeLessThan(0);
+      expect(Number.isFinite(value)).toBe(true);
+    }
   });
 
   it('looks at a limited number of moves per player', () => {
@@ -87,12 +87,6 @@ describe('Maia-3', () => {
     const positions = maiaPositions(parsePgn(`${shuffle.join(' ')} *`));
     expect(positions.filter((p) => p.white)).toHaveLength(MAIA_MOVES);
     expect(positions).toHaveLength(2 * MAIA_MOVES);
-  });
-
-  it('puts the rating at the top of the curve', () => {
-    const peak = (top: number) => MAIA_GRID.map((elo) => -(((elo - top) / 1000) ** 2));
-    expect(ratingFromCurve(peak(1500), 200)).toBeCloseTo(1500, -1);
-    expect(ratingFromCurve(peak(900), 200)).toBeCloseTo(900, -1);
   });
 
   it('indexes promotions and mirrors Black', () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   describeMove,
+  otherColor,
   type Color,
   type EloEstimate,
   type GameReview,
@@ -29,7 +30,6 @@ export interface ReviewData {
   };
 }
 
-const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 const AUTOPLAY_MS = 1100;
 
 /**
@@ -124,7 +124,7 @@ export function useReview(data: ReviewData) {
     ...data,
     /** My colour, or White when I did not play: the side shown on the left of the summary. */
     left: base,
-    right: other(base),
+    right: otherColor(base),
     screen,
     startReview,
     showSummary,
@@ -137,7 +137,7 @@ export function useReview(data: ReviewData) {
     end: () => jump(last),
     playing: isPlaying,
     togglePlay,
-    orientation: flipped ? other(base) : base,
+    orientation: flipped ? otherColor(base) : base,
     flip,
     current,
     score,
