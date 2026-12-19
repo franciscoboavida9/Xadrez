@@ -272,11 +272,10 @@ describe('walking into mate', () => {
     const r = at(cp(-900), blackMates(1), { isBook: true });
     expect(r.classification).toBe('book');
     expect(r.loss).toBe(0);
-    expect(r.accuracyLoss).toBe(0);
   });
 
   it('costs the accuracy as much as the label says', () => {
-    expect(at(cp(-900), blackMates(1)).accuracyLoss).toBeGreaterThanOrEqual(0.1);
+    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.1);
   });
 
   it('counts as a large loss for the opponent’s next move', () => {
@@ -458,15 +457,27 @@ describe('reviewGame', () => {
     const { moves, stats } = reviewGame(game, worse, {});
     const blunder = moves[3]!;
     expect(blunder.classification).toBe('blunder');
-    // The accuracy measures the same moves on a flatter win-chance curve.
-    const flatter = (i: number) =>
-      moveLoss(game.moves[i]!, worse[i]!, worse[i + 1]!, CONFIG.accuracy.slope);
-    expect(flatter(3)).toBeGreaterThan(0);
-    expect(flatter(3)).not.toBeCloseTo(blunder.loss, 2);
-    expect(blunder.accuracy).toBe(moveAccuracy(flatter(3)));
-    const losses = moves.flatMap((_, i) => (i % 2 ? [flatter(i)] : []));
+    expect(blunder.loss).toBe(moveLoss(game.moves[3]!, worse[3]!, worse[4]!));
+    expect(blunder.accuracy).toBe(moveAccuracy(blunder.loss));
+    const losses = moves.flatMap((m, i) => (i % 2 ? [m.loss] : []));
     expect(stats.black.accuracy).toBe(gameAccuracy(losses));
     expect(stats.white.accuracy).toBeCloseTo(100);
+  });
+  it('leaves moves without a choice out of the accuracy and the totals', () => {
+    // Black has only Kxg2, then White has many moves.
+    const forced = parsePgn(
+      '[SetUp "1"]\n[FEN "8/8/8/8/8/8/K5Q1/7k b - - 0 1"]\n\n1... Kxg2 2. Ka3 *',
+    );
+    const scores = [
+      evaluation(forced.initialFen, [cp(0), 'h1g2']),
+      evaluation(forced.moves[0]!.fenAfter, [cp(0), 'a2a3']),
+      evaluation(forced.moves[1]!.fenAfter, [cp(0), 'g2g3']),
+    ];
+    const { stats, moves } = reviewGame(forced, scores, {});
+    expect(moves[0]!.classification).toBe('best');
+    expect(stats.black.moves).toBe(1);
+    expect(stats.black.counts.best).toBe(0);
+    expect(stats.white.counts.best).toBe(1);
   });
   it('rejects a mismatched number of evaluations', () => {
     expect(() => reviewGame(game, evals.slice(1), {})).toThrow(/evaluations/);

@@ -1,33 +1,60 @@
 /**
  * Looks for a formula that gives accuracies like chess.com's. Formulas are chosen by
- * cross-validation on the fit games; the test games are only used for the final numbers.
- * Usage: npx tsx scripts/fit-accuracy.ts [formula to show on the test games]
+ * cross-validation on recent fit games: chess.com's accuracies from before 2026 follow another
+ * formula. The test games are only used for the final numbers.
+ *
+ * Games: the first set's with chess.com accuracies, the broad set's (analyse.ts --accuracies), and
+ * the fit games of the 63 whose Game Review was read from screenshots.
+ *
+ * Usage: npx tsx scripts/fit-accuracy.ts            cross-validation, the test games stay unseen
+ *        npx tsx scripts/fit-accuracy.ts --test "<formula>"   that formula on the test games
  */
 import {
+  isForced,
   lichessAccuracy,
   moveLoss,
   reviewGame,
   toCappedCp,
+  winPercentFromCp,
   type ByColor,
+  type Color,
   type TimeClass,
 } from '../packages/core/src';
 import { savedEvals, type Budget } from './analyse';
-import { book, COLORS, mean, oldAnalyses, sampleGames, samples } from './calibration';
+import {
+  ARGS,
+  book,
+  broadWithAccuracies,
+  COLORS,
+  hash,
+  mean,
+  reviewGames,
+  sampleGames,
+  type LoadedGame,
+} from './calibration';
+import { chessComReviews } from './chesscom-labels';
 import { minimise } from './regression';
 
-export interface Move {
-  /** Win chance lost, 0-100. */
-  loss: number;
-  /** Win chance before the move, 0-100. */
-  win: number;
-  book: boolean;
-  /** Win chance lost (0-100) on a curve `slope` times as steep. */
-  lossAt: (slope: number) => number;
+/** What the loss of a move depends on, so that it can be measured on any win-chance curve fast. */
+interface Move {
+  /** Pawns/100 for the mover, capped, before and after the move. */
+  before: number;
+  after: number;
+  /** The engine's own choice, or opening theory: loses nothing. */
+  free: boolean;
+  /** Walking into mate loses at least this. */
+  floor: number;
+  /** The only legal move. */
+  forced: boolean;
 }
 export interface Player {
-  game: number;
+  uuid: string;
+  set: 'first' | 'broad';
   test: boolean;
+  /** Played in 2026. */
+  recent: boolean;
   timeClass: TimeClass;
+  rating: number;
   target: number;
   lichess: number;
   /** What the app shows, with the constants in config.ts. */
@@ -35,215 +62,190 @@ export interface Player {
   moves: Move[];
 }
 
-export async function players(budget: Budget = 'fast'): Promise<Player[]> {
+const lossOf = ({ before, after, free, floor }: Move, slope: number): number =>
+  free
+    ? 0
+    : Math.max(floor, (winPercentFromCp(before, slope) - winPercentFromCp(after, slope)) / 100);
+
+function playersOf(
+  games: LoadedGame[],
+  set: Player['set'],
+  targets: (game: LoadedGame) => Record<Color, number> | undefined,
+  budget: Budget,
+): Player[] {
   const saved = savedEvals(budget);
-  return (await sampleGames()).flatMap(({ uuid, set, game, parsed }, index) => {
+  return games.flatMap((loaded) => {
+    const { uuid, set: side, game, parsed } = loaded;
     const evals = saved.get(uuid)?.evals;
-    if (!evals || !game.accuracies) return [];
+    const target = targets(loaded);
+    if (!evals || !target) return [];
     const { moves, stats } = reviewGame(parsed, evals, book);
     const lichess = lichessAccuracy(evals.map((e) => toCappedCp(e.lines[0].score)));
-    return COLORS.map((color): Player => ({
-      game: index,
-      test: set === 'test',
-      timeClass: game.time_class as TimeClass,
-      target: (game.accuracies as ByColor<number>)[color],
-      lichess: lichess[color]!,
-      app: stats[color].accuracy,
-      moves: moves.flatMap((m, i) => {
-        const move = parsed.moves[i]!;
+    return COLORS.map((color): Player => {
+      const sign = color === 'white' ? 1 : -1;
+      const own = parsed.moves.flatMap((move, i): Move[] => {
         if (move.color !== color) return [];
-        const lossAt = (slope: number) => moveLoss(move, evals[i]!, evals[i + 1]!, slope) * 100;
-        return [
-          { loss: m.loss * 100, win: m.winBefore, book: m.classification === 'book', lossAt },
-        ];
-      }),
-    }));
+        const best = evals[i]!.lines[0];
+        const before = sign * toCappedCp(best.score);
+        const after = sign * toCappedCp(evals[i + 1]!.lines[0].score);
+        const free = best.pv[0] === move.uci || moves[i]!.classification === 'book';
+        const plain = { before, after, free, floor: 0, forced: false };
+        const real = free ? 0 : moveLoss(move, evals[i]!, evals[i + 1]!);
+        const floor = real > lossOf(plain, 1) + 1e-9 ? real : 0;
+        return [{ ...plain, floor, forced: isForced(move, evals[i]!) }];
+      });
+      return {
+        uuid,
+        set,
+        test: side === 'test',
+        recent: new Date(game.end_time * 1000).getUTCFullYear() === 2026,
+        timeClass: game.time_class as TimeClass,
+        rating: game[color].rating,
+        target: target[color],
+        lichess: lichess[color]!,
+        app: stats[color].accuracy,
+        moves: own,
+      };
+    });
   });
 }
 
-/** The accuracies of the first 260 games, computed before any of the changes. */
-const testGames = new Set((await samples()).filter((s) => s.set === 'test').map((s) => s.uuid));
-const oldAccuracies = () =>
-  oldAnalyses().flatMap((g) =>
-    g.chesscom && testGames.has(g.uuid)
-      ? COLORS.map((c) => ({ lichess: g.stats[c].accuracy, target: g.chesscom![c] }))
-      : [],
-  );
+export async function players(budget: Budget = 'fast'): Promise<Player[]> {
+  const stored = ({ game }: LoadedGame) => game.accuracies as ByColor<number> | undefined;
+  // For the games in both lists, the accuracy that chess.com shows counts, not the one it stored.
+  const shown = new Map(chessComReviews().map((r) => [r.uuid, r.accuracy]));
+  const withStored = broadWithAccuracies();
+  const known = new Set(withStored.map((g) => g.uuid));
+  const extra = reviewGames().filter((g) => g.set === 'fit' && !known.has(g.uuid));
+  return [
+    ...playersOf(await sampleGames(), 'first', stored, budget),
+    ...playersOf([...withStored, ...extra], 'broad', (g) => shown.get(g.uuid) ?? stored(g), budget),
+  ];
+}
 
-const clamp = (x: number) => Math.max(0, Math.min(100, x));
-/** Power mean: 1 is the ordinary average, lower values punish bad moves more. */
-const powerMean = (values: number[], p: number) =>
-  Math.abs(p) < 0.01
-    ? Math.exp(mean(values.map((v) => Math.log(Math.max(1, v)))))
-    : mean(values.map((v) => Math.max(1, v) ** p)) ** (1 / p);
-const decay = (loss: number, k: number, shape = 1) => 100 * Math.exp(-Math.abs(k) * loss ** shape);
-
+/** Settings of one formula: decay, power, shape, slope, and how the slope grows with the rating. */
 interface Formula {
   start: number[];
-  of: (player: Player, values: number[]) => number;
+  /** Moves with only one legal reply are left out. */
+  skipForced: boolean;
 }
 const FORMULAS: Record<string, Formula> = {
-  'Lichess, as it is': { start: [], of: (p) => p.lichess },
-  'the app, as it is': { start: [], of: (p) => p.app },
-  'Lichess, stretched': { start: [0, 1], of: (p, [a, b]) => a! + b! * p.lichess },
-  'curve, average': {
-    start: [0.04],
-    of: ({ moves }, [k]) => mean(moves.map((m) => decay(m.loss, k!))),
-  },
-  'curve, power mean': {
-    start: [0.04, 0.5],
-    of: ({ moves }, [k, p]) =>
-      powerMean(
-        moves.map((m) => decay(m.loss, k!)),
-        p!,
-      ),
-  },
-  'curve with shape, average': {
-    start: [0.04, 1],
-    of: ({ moves }, [k, s]) => mean(moves.map((m) => decay(m.loss, k!, s))),
-  },
-  'curve with shape, power mean': {
-    start: [0.04, 1, 0.5],
-    of: ({ moves }, [k, s, p]) =>
-      powerMean(
-        moves.map((m) => decay(m.loss, k!, s)),
-        p!,
-      ),
-  },
-  'power mean, theory perfect': {
-    start: [0.04, 0.5],
-    of: ({ moves }, [k, p]) =>
-      powerMean(
-        moves.map((m) => (m.book ? 100 : decay(m.loss, k!))),
-        p!,
-      ),
-  },
-  'flatter curve, power mean': {
-    start: [0.04, 0.3, 0.5],
-    of: ({ moves }, [k, p, slope]) =>
-      powerMean(
-        moves.map((m) => (m.book ? 100 : decay(m.lossAt(Math.abs(slope!)), k!))),
-        p!,
-      ),
-  },
-  'power mean, stretched': {
-    start: [0.1, 0.3, 1],
-    of: ({ moves }, [k, p, b]) =>
-      100 -
-      b! *
-        (100 -
-          powerMean(
-            moves.map((m) => decay(m.loss, k!)),
-            p!,
-          )),
-  },
-  'average loss, curve': {
-    start: [0.04, 1],
-    of: ({ moves }, [k, s]) => decay(mean(moves.map((m) => m.loss)), k!, s),
-  },
-  'with shape, theory left out': {
-    start: [0.04, 1, 0.5],
-    of: ({ moves }, [k, s, p]) => {
-      const own = moves.filter((m) => !m.book);
-      return own.length
-        ? powerMean(
-            own.map((m) => decay(m.loss, k!, s)),
-            p!,
-          )
-        : 100;
-    },
-  },
-  'with shape, less when decided': {
-    start: [0.04, 1, 0.5],
-    of: ({ moves }, [k, s, w]) => {
-      const weights = moves.map((m) => Math.abs(w!) + (m.win * (100 - m.win)) / 2500);
-      const total = weights.reduce((a, b) => a + b, 0);
-      return moves.reduce((sum, m, i) => sum + decay(m.loss, k!, s) * weights[i]!, 0) / total;
-    },
-  },
+  'with shape': { start: [25, 0.4, 1.3, 0.8], skipForced: false },
+  'with shape, forced left out': { start: [25, 0.4, 1.3, 0.8], skipForced: true },
+  'the same on the labels’ curve': { start: [25, 0.4, 1.3], skipForced: true },
+  'with shape and rating': { start: [25, 0.4, 1.3, 0.8, 0.1], skipForced: true },
 };
-
-const errorOf = (list: Player[], { of }: Formula, values: number[]) =>
-  mean(list.map((p) => Math.abs(clamp(of(p, values)) - p.target)));
+function accuracyOf(player: Player, values: number[], skipForced: boolean): number {
+  const [decay = 0, power = 1, shape = 1, slope = 1, byRating = 0] = values;
+  const steep = Math.abs(slope) * Math.exp((byRating * (player.rating - 1200)) / 1000);
+  let sum = 0;
+  let count = 0;
+  for (const move of player.moves) {
+    if (skipForced && move.forced) continue;
+    const loss = lossOf(move, steep);
+    const score = loss > 0 ? 100 * Math.exp(-Math.abs(decay) * loss ** shape) : 100;
+    sum += Math.max(1, score) ** power;
+    count++;
+  }
+  return count ? Math.min(100, (sum / count) ** (1 / power)) : 100;
+}
+const errorsOf = (list: Player[], { skipForced }: Formula, values: number[]) =>
+  list.map((p) => accuracyOf(p, values, skipForced) - p.target);
+const off = (errors: number[]) => mean(errors.map(Math.abs));
 const fit = (list: Player[], formula: Formula) =>
-  formula.start.length ? minimise((v) => errorOf(list, formula, v), formula.start) : [];
+  minimise((v) => off(errorsOf(list, formula, v)), formula.start, 150);
+
+/** Average of the paired differences, with a 95% range from resampling whole games. */
+function difference(list: Player[], now: number[], before: number[]): string {
+  const games = [
+    ...Map.groupBy(
+      list.map((p, i) => ({ uuid: p.uuid, d: Math.abs(now[i]!) - Math.abs(before[i]!) })),
+      (x) => x.uuid,
+    ).values(),
+  ].map((two) => two.map((x) => x.d));
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const draws = Array.from({ length: 2000 }, () =>
+    mean(games.flatMap(() => games[Math.floor(random() * games.length)]!)),
+  ).sort((a, b) => a - b);
+  const sign = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(2)}`;
+  return `${sign(mean(games.flat()))} [${sign(draws[50]!)}, ${sign(draws[1949]!)}]`;
+}
 
 if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
   const all = await players();
-  const [train, test] = [all.filter((p) => !p.test), all.filter((p) => p.test)];
-  console.log(`${train.length} players to fit on, ${test.length} to test on`);
-
-  const FOLDS = 10;
-  console.log('\nAverage difference from chess.com (cross-validated on the fit games):');
-  let chosen = { name: '', error: Infinity };
-  for (const [name, formula] of Object.entries(FORMULAS)) {
-    const errors: number[] = [];
-    for (let fold = 0; fold < FOLDS; fold++) {
-      const values = fit(
-        train.filter((p) => p.game % FOLDS !== fold),
-        formula,
-      );
-      const unseen = train.filter((p) => p.game % FOLDS === fold);
-      if (unseen.length)
-        errors.push(...unseen.map((p) => Math.abs(clamp(formula.of(p, values)) - p.target)));
-    }
-    if (formula.start.length && mean(errors) < chosen.error) chosen = { name, error: mean(errors) };
-    const values = fit(train, formula);
+  const train = all.filter((p) => !p.test && p.recent);
+  const chosen = process.argv.includes('--test') ? ARGS[2] : undefined;
+  console.log(
+    `Fitted on ${train.length} players of recent games (${train.filter((p) => p.set === 'broad').length} broad)`,
+  );
+  if (!chosen) {
+    const FOLDS = 5;
+    const foldOf = (p: Player) => hash(`accuracy${p.uuid}`) % FOLDS;
+    console.log('Average difference from chess.com, cross-validated on them:');
     console.log(
-      `  ${name.padEnd(32)}${mean(errors).toFixed(2)}   ${values.map((v) => v.toFixed(4)).join(' ')}`,
+      `  ${'the app, as it is'.padEnd(34)}${off(train.map((p) => p.app - p.target)).toFixed(3)}`,
     );
-  }
-  const before = oldAccuracies();
-  console.log(
-    `\nBefore, on the ${before.length} players of the old test games: ` +
-      `${mean(before.map((p) => Math.abs(p.lichess - p.target))).toFixed(1)} off, ` +
-      `bias ${mean(before.map((p) => p.lichess - p.target)).toFixed(1)}`,
-  );
-  console.log('\nAverage difference from chess.com on the test games, and bias:');
-  /** Share of the player's moves made with the game already decided (win chance over 90 or under 10). */
-  const decided = (p: Player) => mean(p.moves.map((m) => (m.win > 90 || m.win < 10 ? 1 : 0)));
-  const groups: [string, (p: Player) => boolean][] = [
-    ['all', () => true],
-    ...(['bullet', 'blitz', 'rapid'] as const).map((t): [string, (p: Player) => boolean] => [
-      t,
-      (p) => p.timeClass === t,
-    ]),
-    ['decided<20%', (p) => decided(p) < 0.2],
-    ['decided>60%', (p) => decided(p) > 0.6],
-    ['under 60', (p) => p.target < 60],
-    ['60-70', (p) => p.target >= 60 && p.target < 70],
-    ['70-80', (p) => p.target >= 70 && p.target < 80],
-    ['80-90', (p) => p.target >= 80 && p.target < 90],
-    ['90 and up', (p) => p.target >= 90],
-  ];
-  const names = ['Lichess, as it is', 'the app, as it is', process.argv[2] ?? chosen.name];
-  console.log(`${''.padEnd(32)}${groups.map(([g]) => g.padStart(13)).join('')}`);
-  console.log(
-    `${'players'.padEnd(32)}${groups.map(([, has]) => String(test.filter(has).length).padStart(13)).join('')}`,
-  );
-  for (const name of names) {
-    const formula = FORMULAS[name]!;
-    const values = fit(train, formula);
-    const cells = groups.map(([, has]) => {
-      const list = test.filter(has);
-      if (list.length === 0) return '-';
-      const bias = mean(list.map((p) => clamp(formula.of(p, values)) - p.target));
-      return `${errorOf(list, formula, values).toFixed(1)} (${bias > 0 ? '+' : ''}${bias.toFixed(1)})`;
-    });
-    console.log(`${name.padEnd(32)}${cells.map((c) => c.padStart(13)).join('')}`);
-  }
-
-  console.log('\nThe accuracy shown for the same games with other search budgets:');
-  for (const budget of ['phone', 'deep'] as const) {
-    const changes = (await players(budget)).flatMap((p, i) => {
-      // Two players per game, White first, in both lists.
-      const other = all.filter((q) => q.game === p.game)[i % 2];
-      return other ? [p.app - other.app] : [];
-    });
-    if (changes.length)
+    let simplest: number[] | null = null;
+    for (const [name, formula] of Object.entries(FORMULAS)) {
+      const errors: number[] = Array(train.length).fill(0);
+      for (let fold = 0; fold < FOLDS; fold++) {
+        const values = fit(
+          train.filter((p) => foldOf(p) !== fold),
+          formula,
+        );
+        train.forEach((p, i) => {
+          if (foldOf(p) === fold) errors[i] = errorsOf([p], formula, values)[0]!;
+        });
+      }
+      const values = fit(train, formula);
+      const versus = simplest ? difference(train, errors, simplest) : '';
+      simplest ??= errors;
       console.log(
-        `  ${budget} against fast, ${changes.length} players: ` +
-          `${mean(changes.map(Math.abs)).toFixed(1)} apart, bias ${mean(changes).toFixed(1)}`,
+        `  ${name.padEnd(34)}${off(errors).toFixed(3)}  ${versus.padEnd(24)}${values.map((v) => v.toFixed(4)).join(' ')}`,
       );
+    }
+  } else {
+    const formula = FORMULAS[chosen];
+    if (!formula) throw new Error(`Say one of: ${Object.keys(FORMULAS).join(' | ')}`);
+    const values = fit(train, formula);
+    console.log(`${chosen}: ${values.map((v) => v.toFixed(4)).join(' ')}`);
+    const groups: [string, (p: Player) => boolean][] = [
+      ['broad', (p) => p.set === 'broad'],
+      ...(['bullet', 'blitz', 'rapid'] as const).map((t): [string, (p: Player) => boolean] => [
+        `broad ${t}`,
+        (p) => p.set === 'broad' && p.timeClass === t,
+      ]),
+      ...(
+        [
+          [0, 700],
+          [700, 1300],
+          [1300, 2100],
+          [2100, 4000],
+        ] as const
+      ).map(([low, high]): [string, (p: Player) => boolean] => [
+        `broad rated ${low}-${high}`,
+        (p) => p.set === 'broad' && p.rating >= low && p.rating < high,
+      ]),
+      ['broad, accuracy under 60', (p) => p.set === 'broad' && p.target < 60],
+      ['broad, accuracy 90 and up', (p) => p.set === 'broad' && p.target >= 90],
+      ['first set, 2026', (p) => p.set === 'first' && p.recent],
+      ['first set, before 2026', (p) => p.set === 'first' && !p.recent],
+    ];
+    console.log(`\nTest games: average difference from chess.com (bias)`);
+    console.log(`${''.padEnd(28)}players  the app       ${'fitted'.padEnd(14)}change [95%]`);
+    const test = all.filter((p) => p.test);
+    for (const [name, has] of groups) {
+      const list = test.filter(has);
+      if (!list.length) continue;
+      const before = list.map((p) => p.app - p.target);
+      const now = errorsOf(list, formula, values);
+      const show = (e: number[]) =>
+        `${off(e).toFixed(2)} (${mean(e) > 0 ? '+' : ''}${mean(e).toFixed(1)})`.padEnd(14);
+      console.log(
+        `${name.padEnd(28)}${String(list.length).padStart(7)}  ${show(before)}${show(now)}${difference(list, now, before)}`,
+      );
+    }
   }
+  process.exit(0);
 }
