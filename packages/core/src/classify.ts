@@ -66,6 +66,23 @@ function missesMate(move: ParsedMove, best: PositionEval['lines'][0], after: Pos
 }
 
 /**
+ * The move lets the opponent force a short mate, and the mover's best move would not have been
+ * mated too.
+ */
+function allowsMate(move: ParsedMove, best: PositionEval['lines'][0], after: PositionEval) {
+  const had = best.score;
+  const now = after.lines[0].score;
+  return (
+    best.pv[0] !== move.uci &&
+    now.kind === 'mate' &&
+    now.winner !== move.color &&
+    now.moves > 0 &&
+    now.moves <= CONFIG.allowsMate.within &&
+    !(had.kind === 'mate' && had.winner !== move.color)
+  );
+}
+
+/**
  * Whether a move can only be judged by knowing the second-best one: it was the engine's choice,
  * and the position was good enough for it to be Great or Brilliant.
  */
@@ -93,7 +110,10 @@ export function classifyMove(input: ClassifyInput): {
   const winBefore = winPercent(best.score, pov);
   // The best move loses nothing by definition; the difference is only search noise.
   const winAfter = isBest ? winBefore : Math.min(winBefore, winPercent(after.lines[0].score, pov));
-  const loss = (winBefore - winAfter) / 100;
+  const limits = CONFIG.loss;
+  const intoMate = !isBook && allowsMate(move, best, after);
+  // Walking into mate costs at least as much as any Blunder, so the accuracy agrees with the label.
+  const loss = Math.max((winBefore - winAfter) / 100, intoMate ? limits.mistake : 0);
   const result = (classification: Classification) => ({
     classification,
     loss,
@@ -102,6 +122,7 @@ export function classifyMove(input: ClassifyInput): {
   });
 
   if (isBook) return result('book');
+  if (intoMate) return result('blunder');
   // Win chances treat a mate like +10, so a move that keeps +12 would lose nothing. A short mate
   // given up is a missed chance, unless the move is bad enough for a worse label of its own.
   if (missesMate(move, best, after) && loss <= CONFIG.loss.inaccuracy) return result('miss');
@@ -138,7 +159,6 @@ export function classifyMove(input: ClassifyInput): {
   )
     return result('miss');
 
-  const limits = CONFIG.loss;
   if (loss <= limits.excellent) return result('excellent');
   if (loss <= limits.good) return result('good');
   if (loss <= limits.inaccuracy) return result('inaccuracy');

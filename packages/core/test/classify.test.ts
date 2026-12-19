@@ -196,6 +196,34 @@ describe('obvious moves and missed mates', () => {
   });
 });
 
+describe('walking into mate', () => {
+  const fen = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+  const blackMates = (moves: number): Score => ({ kind: 'mate', moves, winner: 'black' });
+  const at = (before: Score, after: Score, best = 'd1d8') =>
+    play(fen, 'Rd7', [[before, best]], [after, 'g8f8']);
+
+  it('is a Blunder for a short mate, even from a lost position', () => {
+    // From -9 a mate costs almost nothing in win chances, yet anyone would call it a blunder.
+    expect(at(cp(-900), blackMates(1)).classification).toBe('blunder');
+    expect(at(cp(-900), blackMates(3)).classification).toBe('blunder');
+    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.2);
+  });
+
+  it('leaves longer mates to the usual labels', () => {
+    // From a lost position a long mate is often search noise: every move may be mated.
+    expect(at(cp(-900), blackMates(6)).classification).toBe('excellent');
+    // From a good position the loss alone makes it a Blunder.
+    expect(at(cp(300), blackMates(6)).classification).toBe('blunder');
+  });
+
+  it('does not blame a move when the mate was coming anyway', () => {
+    // The best move was mated too.
+    expect(at(blackMates(4), blackMates(2)).classification).not.toBe('blunder');
+    // The engine's own choice.
+    expect(at(cp(-900), blackMates(1), 'd1d7').classification).toBe('best');
+  });
+});
+
 describe('average centipawn loss', () => {
   it('comes from the same losses as the labels', () => {
     const game = parsePgn(`[SetUp "1"]\n[FEN "${QUIET}"]\n\n3. Bb5 a6 4. Ba4 *`);
