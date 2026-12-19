@@ -62,7 +62,7 @@ export function GamePanels({ id }: { id: string }) {
           });
       return { record, game, review, elo, me, analysis: { done: true, whole: true, percent: 100 } };
     }
-    // Show the part that is known without gaps, so every number is based on real results.
+    // Show the part that is known without gaps: first looks, replaced by real results as they come.
     const evals = live?.evals ?? [];
     const gap = evals.findIndex((evaluation) => !evaluation);
     const known = (gap < 0 ? evals : evals.slice(0, gap)) as PositionEval[];

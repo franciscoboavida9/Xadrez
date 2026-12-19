@@ -30,7 +30,7 @@ with `DESIGN_BRIEF.md`, those two are right.
 
 **Engine (3.2)**
 
-- One engine needs about two minutes per game at depth 16, so up to six run side by side.
+- One engine needs about two minutes per game at depth 16, so several run side by side (up to 11).
 - Each position gets a fixed number of nodes instead of a depth: 150,000 for "Fast", 500,000 for
   "Deep", and half of that on phones.
 - There is no MultiPV 2: it costs more and did not make the labels better (`CALIBRATION.md`). The

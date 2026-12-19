@@ -38,6 +38,7 @@ export const CONFIG = {
   },
   brilliant: {
     maxLoss: 0.02,
+    /** Changing this or `minSacrifice` needs a higher `search.version`, see `searchKey`. */
     minWinAfter: 50,
     /** Not brilliant if the next-best alternative was already this good. */
     maxAlternativeWin: 90,

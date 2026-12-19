@@ -23,7 +23,8 @@ export const quickNodesFor = (phone = false): number =>
  */
 export function searchKey(engine: string, nodes: number): string {
   const { version, bookNodes, glance, glanceGap } = CONFIG.search;
-  // Which positions get a second-best search depends on this border too.
+  // Which positions get a second-best search depends on this border too, and on
+  // `brilliant.minWinAfter` and `minSacrifice`: changing those needs a new version.
   const secondLineFrom = CONFIG.great.losingBelow;
   return [engine, `v${version}`, nodes, bookNodes, glance, glanceGap, secondLineFrom].join('|');
 }

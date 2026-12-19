@@ -47,7 +47,7 @@ interface Move {
   /** The only legal move. */
   forced: boolean;
 }
-export interface Player {
+interface Player {
   uuid: string;
   set: 'first' | 'broad';
   test: boolean;
@@ -110,7 +110,7 @@ function playersOf(
   });
 }
 
-export async function players(budget: Budget = 'fast'): Promise<Player[]> {
+async function players(budget: Budget = 'fast'): Promise<Player[]> {
   const stored = ({ game }: LoadedGame) => game.accuracies as ByColor<number> | undefined;
   // For the games in both lists, the accuracy that chess.com shows counts, not the one it stored.
   const shown = new Map(chessComReviews().map((r) => [r.uuid, r.accuracy]));
