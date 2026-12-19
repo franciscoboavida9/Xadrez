@@ -8,7 +8,8 @@ export interface Settings {
 
 const KEY = 'chess-review-settings';
 const DEFAULTS: Settings = {
-  username: 'franciscoboavida',
+  /** Empty until the player gives theirs: the app asks first. */
+  username: '',
   strength: 'fast',
 };
 const listeners = new Set<() => void>();

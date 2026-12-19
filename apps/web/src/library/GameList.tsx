@@ -219,12 +219,15 @@ function GameRow({ game, username }: { game: GameInfo; username: string }) {
   );
 }
 
+/** The licence (AGPL-3.0) asks that everyone using the app can get its code. */
+const SOURCE = 'https://github.com/franciscoboavida9/chess-review';
+
 const STRENGTH_LABEL: Record<Strength, string> = {
   fast: 'Fast',
   deep: 'Deep (about 5 times slower)',
 };
 
-function SettingsForm() {
+export function SettingsForm() {
   const settings = useSettings();
   const [username, setUsername] = useState(settings.username);
   const submit = (event: FormEvent) => {
@@ -238,6 +241,7 @@ function SettingsForm() {
         <span className="cl-form-row">
           <input
             className="cl-field"
+            autoFocus={!settings.username}
             value={username}
             autoComplete="off"
             spellCheck={false}
@@ -268,6 +272,9 @@ function SettingsForm() {
           ))}
         </span>
       </fieldset>
+      <a className="cl-link cl-source" href={SOURCE} target="_blank" rel="noreferrer">
+        Source code (AGPL-3.0)
+      </a>
     </form>
   );
 }

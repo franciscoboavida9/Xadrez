@@ -83,6 +83,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   browser; test live sync in a visible window.
 - `scripts/.cache/` (downloaded games, calibration data) is not in git and exists only on this laptop.
   The scripts download the games again when needed.
-- **Before going public:** Stockfish and Merida are GPL and the board is AGPL-3.0+, so revisit the MIT
-  `LICENSE` (see the credits in `README.md`). The look also imitates chess.com.
+- **Licence:** AGPL-3.0-or-later, because of Stockfish, Merida, the board and Maia (credits in
+  `README.md`). The settings link to the GitHub repo, so it must be readable by whoever uses the
+  app. The look imitates chess.com; Francisco plans his own style before going public.
 - Not tested on a real phone.

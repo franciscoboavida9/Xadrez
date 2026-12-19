@@ -96,6 +96,6 @@ Both Lichess assets are unmodified copies. Their authors and licences are as lis
 | Board component                      | Ryan Gregory                                                           | MIT          | `react-chessboard` on npm                                                   |
 | chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |
 
-The GPL and AGPL parts are stricter than the MIT `LICENSE` in this repo. That is fine while the repo and
-the app are private; sort it out before sharing either of them. The colours and move signs imitate
+Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`), and
+the settings link to its source: anyone using the app must be able to get the code. The colours and move signs imitate
 chess.com's, but no chess.com files are used.

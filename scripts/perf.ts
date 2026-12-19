@@ -5,7 +5,7 @@
  */
 import { parsePgn } from '../packages/core/src';
 import { openApp } from './browser';
-import { allGames } from './games';
+import { allGames, PLAYER } from './games';
 
 const url = process.argv[2] ?? 'http://localhost:4173';
 const runs = Number(process.argv[3] ?? 3);
@@ -36,7 +36,7 @@ for (let run = 0; run < runs; run++) {
   };
   await page.addInitScript(
     (value) => localStorage.setItem('chess-review-settings', value),
-    JSON.stringify({ strength }),
+    JSON.stringify({ username: PLAYER, strength }),
   );
   const link = `a[href="/game/${sample.uuid}"]`;
   await page.goto(url);

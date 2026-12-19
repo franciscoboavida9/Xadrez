@@ -15,6 +15,11 @@ export async function openApp(
   const games = await allGames();
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  // The app asks for a username first; the saved games are this player's.
+  await context.addInitScript((username) => {
+    if (!localStorage.getItem('chess-review-settings'))
+      localStorage.setItem('chess-review-settings', JSON.stringify({ username }));
+  }, PLAYER);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

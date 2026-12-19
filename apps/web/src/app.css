@@ -185,6 +185,11 @@
 .cl-link:hover {
   color: var(--text);
 }
+.cl-source {
+  justify-self: start;
+  padding: 0;
+  font-weight: 400;
+}
 .cl-form {
   display: grid;
   gap: 14px;
