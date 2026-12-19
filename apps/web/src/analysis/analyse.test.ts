@@ -89,6 +89,24 @@ describe('analyseGame', () => {
     expect(maia.runs).toBe(1);
   });
 
+  it('saves the review without waiting for the rating model', async () => {
+    const id = await newGame();
+    let release = () => {};
+    maia.before = () => new Promise<void>((resolve) => (release = resolve));
+    let done = false;
+    const running = analyse(id).then(() => (done = true));
+    // The engine's results are saved while the rating model is still busy.
+    await vi.waitFor(async () =>
+      expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined(),
+    );
+    expect(await store.getRating(id)).toBeUndefined();
+    expect(done).toBe(false);
+    // The analysis resolves only once the rating is saved too.
+    release();
+    await running;
+    expect(await store.getRating(id)).toBeDefined();
+  });
+
   it('runs only the rating model when the engine’s results are saved', async () => {
     const id = await newGame();
     maia.fail = true;

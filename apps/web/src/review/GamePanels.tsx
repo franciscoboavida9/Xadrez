@@ -33,7 +33,7 @@ export function GamePanels({ id }: { id: string }) {
     ]);
     return { record, analysis, rating, book };
   }, [id, strength]);
-  const { live, error, retry } = useAnalysis(
+  const { live, error, retry, finished } = useAnalysis(
     id,
     strength,
     Boolean(loaded?.record && !(loaded.analysis && loaded.rating)),
@@ -47,14 +47,19 @@ export function GamePanels({ id }: { id: string }) {
     const me = colorOf(record, username);
     if (analysis) {
       const review = reviewGame(game, analysis.evals, book);
-      const elo = estimateElo({
-        stats: review.stats,
-        maia: rating?.maia ?? null,
-        timeClass: record.timeClass,
-        game,
-        // Rated chess.com games pair players of about the same rating.
-        paired: record.rated && record.source === 'chesscom',
-      });
+      // The rating model can still be busy after the engine; until it is done or has failed, the
+      // Elo waits rather than showing the rougher fallback for a moment.
+      const ratingPending = !rating && !finished && !error;
+      const elo = ratingPending
+        ? null
+        : estimateElo({
+            stats: review.stats,
+            maia: rating?.maia ?? null,
+            timeClass: record.timeClass,
+            game,
+            // Rated chess.com games pair players of about the same rating.
+            paired: record.rated && record.source === 'chesscom',
+          });
       return { record, game, review, elo, me, analysis: { done: true, percent: 100 } };
     }
     // Show the part that is known without gaps, so every number is based on real results.
@@ -69,7 +74,7 @@ export function GamePanels({ id }: { id: string }) {
       me,
       analysis: { done: false, percent: live?.percent ?? 0 },
     };
-  }, [loaded, game, live, username]);
+  }, [loaded, game, live, username, finished, error]);
 
   if (!loaded) return null;
   if (!data)

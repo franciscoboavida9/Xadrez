@@ -44,11 +44,11 @@ export interface LiveAnalysis {
 
 /**
  * Runs the engine and the rating model over one saved game, as far as their results are not saved
- * yet, and saves them. The rating model is saved first, so a finished analysis comes with its Elo.
- * Its result is saved even if the game is left just as it finishes, since it is right either way.
- * A rating model that fails saves nothing, and is tried again next time. Engine results are saved
- * one position at a time, so leaving a game, or an engine failure, loses only the positions that
- * were being searched.
+ * yet, and saves them. Each is saved as soon as it is done, so the review shows without waiting for
+ * the rating model, which can take long to download. The rating is saved even if the game is left
+ * just as it finishes, since it is right either way. A rating model that fails saves nothing, and is
+ * tried again next time. Engine results are saved one position at a time, so leaving a game, or an
+ * engine failure, loses only the positions that were being searched. Resolves when both are done.
  */
 export async function analyseGame(
   id: string,
@@ -94,10 +94,10 @@ export async function analyseGame(
         warned = true;
       });
     },
-    // The rating model runs alongside and can be the last to finish.
+    // 100 only once the results are saved and the review can show them.
     onProgress: (share) => onProgress({ evals: [...live], percent: Math.min(99, share * 100) }),
   });
-  await rating;
   signal.throwIfAborted();
   await store.putAnalysis({ key, gameId: id, evals, updatedAt: Date.now() });
+  await rating;
 }
