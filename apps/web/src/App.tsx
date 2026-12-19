@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { ErrorBoundary } from './ErrorBoundary';
-import { GameList, SettingsForm } from './library/GameList';
+import { GameList, PgnForm, SettingsForm } from './library/GameList';
 import { BoardPanel } from './review/Board';
 import { GamePanels } from './review/GamePanels';
 import { PanelHead } from './review/PanelHead';
@@ -47,16 +48,27 @@ function Home() {
         />
       </div>
       <div className="cl-side">
-        {username ? (
-          <GameList key={username} username={username} />
-        ) : (
-          <section className="cl-panel" aria-label="My games">
-            <PanelHead title="My Games" />
-            <p className="cl-status cl-sync">Enter your chess.com username to see your games.</p>
-            <SettingsForm />
-          </section>
-        )}
+        {username ? <GameList key={username} username={username} /> : <FirstVisit />}
       </div>
     </>
+  );
+}
+
+/** Until a username is saved: ask for it, or for a game to paste. */
+function FirstVisit() {
+  const [pasting, setPasting] = useState(false);
+  return (
+    <section className="cl-panel" aria-label="My games">
+      <PanelHead title="My Games" />
+      <p className="cl-status cl-sync">Enter your chess.com username to see your games.</p>
+      <SettingsForm />
+      {pasting ? (
+        <PgnForm />
+      ) : (
+        <button type="button" className="cl-link cl-source" onClick={() => setPasting(true)}>
+          Or paste a PGN
+        </button>
+      )}
+    </section>
   );
 }

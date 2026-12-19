@@ -279,7 +279,7 @@ export function SettingsForm() {
   );
 }
 
-function PgnForm() {
+export function PgnForm() {
   const navigate = useNavigate();
   const [pgn, setPgn] = useState('');
   const [error, setError] = useState<string | null>(null);
