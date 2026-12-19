@@ -66,7 +66,7 @@ export class ChessComClient {
     this.fetchFn = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.maxRetries = options.maxRetries ?? 4;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
-    this.timeoutMs = options.timeoutMs ?? 30_000;
+    this.timeoutMs = options.timeoutMs ?? 120_000;
   }
 
   /** Months that contain games, oldest first, as "yyyy/mm". */
@@ -105,7 +105,8 @@ export class ChessComClient {
   private async request<T>(url: string): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       // Always ask chess.com, but let the browser send its ETag so unchanged months cost nothing.
-      // A request that never ends would hold up the whole queue.
+      // A request that never ends would hold up the whole queue. The limit is generous because a
+      // busy player's month is several MB on a slow phone, and a timeout is not retried.
       const signal = AbortSignal.timeout(this.timeoutMs);
       const response = await this.fetchFn(url, { cache: 'no-cache', signal }).catch(timedOut);
       if (response.ok) return (await response.json().catch(timedOut)) as T;
