@@ -6,6 +6,7 @@ import { findOpening, type OpeningBook } from './openings';
 import { sacrificeOf } from './tactics';
 import {
   CLASSIFICATIONS,
+  otherColor,
   type ByColor,
   type Classification,
   type Color,
@@ -15,6 +16,7 @@ import {
   type ParsedMove,
   type PlayerStats,
   type PositionEval,
+  type Score,
 } from './types';
 import { toCappedCp, winPercent } from './winprob';
 
@@ -51,17 +53,34 @@ export function isObvious(move: ParsedMove): boolean {
 
 const inCheck = (move: ParsedMove): boolean => new Chess(move.fenBefore).inCheck();
 
+const isMate = (score: Score, winner: Color): boolean =>
+  score.kind === 'mate' && score.winner === winner;
+/** A forced mate for `winner` in 1 to `within` moves. */
+const shortMate = (score: Score, winner: Color, within: number): boolean =>
+  score.kind === 'mate' && score.winner === winner && score.moves > 0 && score.moves <= within;
+
 /** The mover had a short forced mate, and the move played gives it up. */
-function missesMate(move: ParsedMove, best: PositionEval['lines'][0], after: PositionEval) {
-  const had = best.score;
-  const now = after.lines[0].score;
+function missesMate(move: ParsedMove, before: PositionEval, after: PositionEval) {
+  const [best] = before.lines;
   return (
     best.pv[0] !== move.uci &&
-    had.kind === 'mate' &&
-    had.winner === move.color &&
-    had.moves > 0 &&
-    had.moves <= CONFIG.miss.mateWithin &&
-    !(now.kind === 'mate' && now.winner === move.color)
+    shortMate(best.score, move.color, CONFIG.miss.mateWithin) &&
+    !isMate(after.lines[0].score, move.color)
+  );
+}
+
+/**
+ * The move lets the opponent force a short mate, and the mover's best moves would not have been
+ * mated too. The second line guards against a search that missed a mate coming anyway.
+ */
+function allowsMate(move: ParsedMove, before: PositionEval, after: PositionEval) {
+  const [best, second] = before.lines;
+  const opponent = otherColor(move.color);
+  return (
+    best.pv[0] !== move.uci &&
+    shortMate(after.lines[0].score, opponent, CONFIG.allowsMate.within) &&
+    !isMate(best.score, opponent) &&
+    !(second && isMate(second.score, opponent))
   );
 }
 
@@ -93,7 +112,10 @@ export function classifyMove(input: ClassifyInput): {
   const winBefore = winPercent(best.score, pov);
   // The best move loses nothing by definition; the difference is only search noise.
   const winAfter = isBest ? winBefore : Math.min(winBefore, winPercent(after.lines[0].score, pov));
-  const loss = (winBefore - winAfter) / 100;
+  const limits = CONFIG.loss;
+  const intoMate = !isBook && allowsMate(move, before, after);
+  // Walking into mate costs at least the most a Mistake can, so the accuracy agrees with the label.
+  const loss = Math.max((winBefore - winAfter) / 100, intoMate ? limits.mistake : 0);
   const result = (classification: Classification) => ({
     classification,
     loss,
@@ -102,9 +124,10 @@ export function classifyMove(input: ClassifyInput): {
   });
 
   if (isBook) return result('book');
+  if (intoMate) return result('blunder');
   // Win chances treat a mate like +10, so a move that keeps +12 would lose nothing. A short mate
   // given up is a missed chance, unless the move is bad enough for a worse label of its own.
-  if (missesMate(move, best, after) && loss <= CONFIG.loss.inaccuracy) return result('miss');
+  if (missesMate(move, before, after) && loss <= limits.inaccuracy) return result('miss');
 
   const recapture = isRecapture(move, previous);
   if ((second || !isBest) && !recapture && loss <= CONFIG.brilliant.maxLoss && !move.promotion) {
@@ -138,7 +161,6 @@ export function classifyMove(input: ClassifyInput): {
   )
     return result('miss');
 
-  const limits = CONFIG.loss;
   if (loss <= limits.excellent) return result('excellent');
   if (loss <= limits.good) return result('good');
   if (loss <= limits.inaccuracy) return result('inaccuracy');

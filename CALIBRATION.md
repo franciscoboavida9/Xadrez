@@ -47,6 +47,21 @@ budget). The 94 games missing before are now included.
 - The accuracy constants were fitted again and gave 4.7 too, so they stay as they were.
 - `model.json` was fitted again: only the fallback changed, because Maia-3 does not use the engine.
 
+## Update, 19 December 2026: walking into mate (`fix/allows-mate`)
+
+A move that lets the opponent force mate in 3 or fewer is now a Blunder, unless the best or
+second-best move would have been mated too. Win chances treat a mate like −10, so from an already
+lost position such a move lost almost nothing and could be called Best. Its loss for the accuracy is
+raised to at least 0.2, the most a Mistake can lose.
+
+On the 600 games, 280 moves allow mate in 3 or fewer. Before, they were labelled Best (101),
+Excellent (24), Good (35), Inaccuracy (33), Mistake (21) or Blunder (66); now all are Blunders.
+Longer mates keep their usual labels: from a lost position they are often search noise.
+
+- Label agreement with the deep search does not change: none of its 1,045 positions has such a move.
+- Accuracy, average distance from chess.com on the 250 test players: 4.7 → 4.5. Under 60 (by
+  chess.com): 7.1 → 5.6, still +2.8 too high.
+
 ## Data
 
 - 600 rated games from chess.com's public API: rapid, blitz and bullet, at least ten moves each. 420 of

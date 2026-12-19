@@ -54,6 +54,13 @@ export const CONFIG = {
     /** Giving up a forced mate in this many moves or fewer is a Miss. Longer mates are often noise. */
     mateWithin: 3,
   },
+  /**
+   * A move that lets the opponent force mate in this many moves or fewer is a Blunder. Win chances
+   * treat a mate like -10, so from an already lost position walking into mate would otherwise lose
+   * almost nothing. Longer mates are left to the usual labels: from a lost position they are often
+   * search noise, as every move may be mated.
+   */
+  allowsMate: { within: 3 },
   elo: {
     min: 100,
     max: 2800,

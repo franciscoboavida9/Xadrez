@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boardFromFen,
   classifyMove,
+  CONFIG,
   explain,
   gameAccuracy,
   moveAccuracy,
@@ -193,6 +194,65 @@ describe('obvious moves and missed mates', () => {
     expect(at('Rd7', mate(5), cp(1200))).toBe('best');
     // Bad enough for a label of its own.
     expect(at('Rd7', mate(1), cp(0))).toBe('blunder');
+  });
+});
+
+describe('walking into mate', () => {
+  const fen = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+  const blackMates = (moves: number): Score => ({ kind: 'mate', moves, winner: 'black' });
+  const at = (
+    before: Score,
+    after: Score,
+    {
+      best = 'g1f1',
+      second,
+      isBook = false,
+    }: { best?: string; second?: Score; isBook?: boolean } = {},
+  ) => {
+    const lines: [Score, string][] = [[before, best]];
+    if (second) lines.push([second, 'h2h3']);
+    const r = play(fen, 'Rd7', lines, [after, 'g8f8']);
+    return isBook ? { ...r, ...classifyMove({ ...r, isBook: true }) } : r;
+  };
+
+  it('is a Blunder for a short mate, even from a lost position', () => {
+    // From -9 a mate costs almost nothing in win chances, yet anyone would call it a blunder.
+    for (const moves of [1, 2, 3])
+      expect(at(cp(-900), blackMates(moves)).classification).toBe('blunder');
+    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.2);
+  });
+
+  it('is a Blunder rather than a Miss when the mover had a mate of their own', () => {
+    const r = at({ kind: 'mate', moves: 2, winner: 'white' }, blackMates(1));
+    expect(r.classification).toBe('blunder');
+    expect(explain({ ...r, bestMove: null })).toBe('Blunder: this allows mate in 1.');
+  });
+
+  it('leaves longer mates to the usual labels', () => {
+    // From a lost position a long mate is often search noise: every move may be mated.
+    expect(at(cp(-900), blackMates(4)).classification).toBe('excellent');
+    // From a good position the loss alone makes it a Blunder.
+    expect(at(cp(300), blackMates(6)).classification).toBe('blunder');
+  });
+
+  it('does not blame a move when the mate was coming anyway', () => {
+    // The best move was mated too, or the second best was, which a short search can miss first.
+    expect(at(blackMates(4), blackMates(2)).classification).not.toBe('blunder');
+    expect(at(cp(-900), blackMates(2), { second: blackMates(3) }).classification).not.toBe(
+      'blunder',
+    );
+    // The engine's own choice.
+    expect(at(cp(-900), blackMates(1), { best: 'd1d7' }).classification).toBe('best');
+  });
+
+  it('keeps opening theory as Book', () => {
+    expect(at(cp(-900), blackMates(1), { isBook: true }).classification).toBe('book');
+  });
+
+  it('counts as a large loss for the opponent’s next move', () => {
+    // The opponent who then fails to punish it can be a Miss.
+    const r = at(cp(-900), blackMates(1));
+    expect(r.loss).toBeGreaterThanOrEqual(CONFIG.miss.minOpponentLoss);
   });
 });
 
