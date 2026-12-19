@@ -71,5 +71,7 @@ export const CONFIG = {
     /** Estimates are rounded to the nearest multiple of this. `min` and `max` are multiples too. */
     step: 50,
     shortGameMoves: 15,
+    /** Ratings between which the formula for strong players takes over (elo/estimate.ts). */
+    blend: { from: 1600, to: 2000 },
   },
 } as const;

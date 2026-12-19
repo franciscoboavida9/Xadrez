@@ -7,9 +7,10 @@
  * A wrong Mistake costs as much as a missed one. Misses are only partly shown and the other labels
  * hardly at all; for those there are the totals per player.
  *
- * Usage: npx tsx scripts/chesscom-labels.ts
+ * Usage: npx tsx scripts/chesscom-labels.ts [--save=<name>] [--against=<name>]
+ * `--save` keeps today's labels in the cache; `--against` gives the gain since then, with its range.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { reviewGame, type Classification, type Color } from '../packages/core/src';
 import { savedEvals } from './analyse';
 import { book, CACHE, COLORS, mean, reviewGames, type LoadedGame } from './calibration';
@@ -23,9 +24,8 @@ export interface ChessComReview {
   counts: Record<Color, Record<Classification, number>>;
   icons: Record<number, Classification>;
 }
-export const LABELS_FILE = 'chesscom-labels.json';
 export const chessComReviews = (): ChessComReview[] =>
-  JSON.parse(readFileSync(`${CACHE}/${LABELS_FILE}`, 'utf8')) as ChessComReview[];
+  JSON.parse(readFileSync(`${CACHE}/chesscom-labels.json`, 'utf8')) as ChessComReview[];
 
 export interface Compared {
   game: LoadedGame;
@@ -108,6 +108,21 @@ if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
       console.log(
         `  ${label.padEnd(10)} ours ${String(ours).padStart(3)}, chess.com ${String(theirs).padStart(3)}, same ${String(right).padStart(3)}, F1 ${f1.toFixed(2)}`,
       );
+    }
+  }
+  const option = (name: string) =>
+    process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1];
+  const file = (name: string) => `${CACHE}/labels-${name}.json`;
+  const [save, against] = [option('save'), option('against')];
+  if (save) writeFileSync(file(save), JSON.stringify(all.map((c) => c.ours)));
+  if (against) {
+    const saved = JSON.parse(readFileSync(file(against), 'utf8')) as Classification[][];
+    const before = all.map((c, i): Compared => ({ ...c, ours: saved[i]! }));
+    for (const set of ['fit', 'test', 'all'] as const) {
+      const of = (list: Compared[]) => list.filter((c) => set === 'all' || c.game.set === set);
+      const { gain, low, high } = strictGain(of(before), of(all));
+      const [g, l, h] = [gain, low, high].map((x) => x.toFixed(2));
+      console.log(`Gain against ${against}, ${set}: ${g} points [${l}, ${h}]`);
     }
   }
   console.log('\nTotals per player: ours against chess.com (average difference)');

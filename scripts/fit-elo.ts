@@ -14,10 +14,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   eloFeatures,
   MAIA_GRID,
-  predict,
+  predictBlended,
   reviewGame,
   statsFeatures,
   TIME_CLASSES,
+  type BlendedModel,
   type ByColor,
   type EloFeatures,
   type Color,
@@ -55,6 +56,9 @@ import { fitLinear, type Sample } from './regression';
  * another.
  */
 const FIRST_WEIGHT = Number(process.env['FIRST_WEIGHT'] ?? 15);
+
+/** The same for the formula that takes over for strong players (CONFIG.elo.blend). */
+const STRONG_FIRST_WEIGHT = 2;
 
 interface Game {
   uuid: string;
@@ -133,6 +137,8 @@ interface Candidate {
   features: Features;
   /** How much a fit game counts. */
   weight?: (game: Game) => number;
+  /** Fitted a second time with STRONG_FIRST_WEIGHT, and blended as the app does. */
+  blended?: boolean;
   /** The formula is fitted to the median, not the mean. */
   absolute?: boolean;
   /** Fixed instead of fitted, and rounded up as the app did. */
@@ -158,6 +164,7 @@ const withoutClocks = (g: Game): Game => ({
   },
 });
 const firstMore = (g: Game) => (g.set === 'first' ? FIRST_WEIGHT : 1);
+const firstLess = (g: Game) => (g.set === 'first' ? STRONG_FIRST_WEIGHT : 1);
 
 function candidates(): Record<string, Candidate> {
   const file = 'scripts/.cache/model-main.json';
@@ -178,8 +185,15 @@ function candidates(): Record<string, Candidate> {
       weight: firstMore,
     },
     'own moves only': { features: alone, weight: firstMore, absolute: true },
+    'own moves only, blended': {
+      features: alone,
+      weight: firstMore,
+      absolute: true,
+      blended: true,
+    },
     'both players, unweighted': { features: paired, absolute: true },
-    'both players': { features: paired, weight: firstMore, absolute: true },
+    'both players, not blended': { features: paired, weight: firstMore, absolute: true },
+    'both players': { features: paired, weight: firstMore, absolute: true, blended: true },
     'both players, clocks unknown': {
       features: (g, c) => paired(withoutClocks(g), c),
       formulaOf: 'both players',
@@ -251,14 +265,24 @@ function against(errors: Map<string, number>, baseline: Map<string, number>): st
   return `${sign(mean(games.flat()))} [${sign(draws[50]!)}, ${sign(draws[1949]!)}]`;
 }
 
-function report(games: Game[]): Record<string, LinearModel> {
+function report(games: Game[]): Record<string, BlendedModel> {
   const fit = games.filter((g) => !g.test);
   const all = candidates();
-  const models: Record<string, LinearModel> = {};
+  const models: Record<string, BlendedModel> = {};
+  // Candidates share fits: a fit is slow, and the same inputs and weights give the same formula.
+  const fits: [Features, Candidate['weight'], Candidate['absolute'], LinearModel][] = [];
+  const fitOnce = ({ features, absolute }: Candidate, weight: Candidate['weight']) => {
+    const known = fits.find(([f, w, a]) => f === features && w === weight && a === absolute);
+    if (known) return known[3];
+    const model = fitLinear(toRows(fit, { features, weight }), { absolute });
+    fits.push([features, weight, absolute, model]);
+    return model;
+  };
   for (const [name, candidate] of Object.entries(all))
-    if (!candidate.formulaOf)
-      models[name] =
-        candidate.fixed ?? fitLinear(toRows(fit, candidate), { absolute: candidate.absolute });
+    if (!candidate.formulaOf) {
+      const main = candidate.fixed ?? fitOnce(candidate, candidate.weight);
+      models[name] = { main, strong: candidate.blended ? fitOnce(candidate, firstLess) : main };
+    }
   for (const [name, { formulaOf }] of Object.entries(all))
     if (formulaOf) models[name] = models[formulaOf]!;
   const first = fit.filter((g) => g.set === 'first').length;
@@ -297,7 +321,7 @@ function report(games: Game[]): Record<string, LinearModel> {
       return new Map(
         toRows(test, candidate).map((r) => [
           r.key,
-          { r, error: round(predict(models[name]!, r.features, r.timeClass)) - r.target },
+          { r, error: round(predictBlended(models[name]!, r.features, r.timeClass)) - r.target },
         ]),
       );
     };
@@ -357,9 +381,10 @@ const typical = [0, 1, 2, 3].map((i) =>
   median(clocks.flatMap((v) => (v ? [v[v.length - 6 + i]!] : []))),
 );
 console.log(`\nTypical clock values: [${typical.map((v) => v.toFixed(3)).join(', ')}]`);
+const both = ({ main, strong }: BlendedModel) => ({ main: tidy(main), strong: tidy(strong) });
 const shipped = {
-  paired: tidy(models['both players']!),
-  alone: tidy(models['own moves only']!),
-  stats: tidy(models['engine numbers (fallback)']!),
+  paired: both(models['both players']!),
+  alone: tidy(models['own moves only']!.main),
+  stats: tidy(models['engine numbers (fallback)']!.main),
 };
 writeFileSync('packages/core/src/elo/model.json', `${JSON.stringify(shipped, null, 2)}\n`);

@@ -96,17 +96,16 @@ for (const g of games) {
     if (['excellent', 'good', 'inaccuracy', 'mistake', 'blunder'].includes(flat)) {
       const loss = moveLoss(move, before, after, CONFIG.accuracy.slope);
       const l = CONFIG.loss;
-      flat = allowsMate(move, before, after)
-        ? 'blunder'
-        : loss <= l.excellent
-          ? 'excellent'
-          : loss <= l.good
-            ? 'good'
-            : loss <= l.inaccuracy
+      flat =
+        loss > l.mistake
+          ? 'blunder'
+          : loss > l.inaccuracy || allowsMate(move, before, after)
+            ? 'mistake'
+            : loss > l.good
               ? 'inaccuracy'
-              : loss <= l.mistake
-                ? 'mistake'
-                : 'blunder';
+              : loss > l.excellent
+                ? 'good'
+                : 'excellent';
     }
     return {
       g,
@@ -144,7 +143,7 @@ const isBlunder = (r: Row) => r.now.classification === 'blunder';
 const mateRows = rows.filter((r) => r.intoMate);
 console.log(
   `Check: moves that allow mate in <= ${CONFIG.allowsMate.within}: ${mateRows.length} (CALIBRATION.md: 280), ` +
-    `all Blunders: ${mateRows.every(isBlunder)}`,
+    `${count(mateRows, isBlunder)} of them Blunders, the others at least a Mistake`,
 );
 
 // 1. Labels per player-game.
@@ -182,13 +181,13 @@ for (const [name, ps] of groups) {
   );
 }
 
-// 2. Causes.
+// 2. Causes. Every Blunder loses more than the limit; some of them by allowing mate.
 const blunders = rows.filter(isBlunder);
 const byLoss = blunders.filter((r) => !r.intoMate);
+const byMate = blunders.length - byLoss.length;
 console.log(
-  `\n2. Blunders: ${blunders.length}. (a) allowsMate rule: ${mateRows.length} (${pct(mateRows.length, blunders.length)}); ` +
-    `(b) loss > ${CONFIG.loss.mistake}: ${byLoss.length} (${pct(byLoss.length, blunders.length)}); ` +
-    `other: ${blunders.length - mateRows.length - count(byLoss, (r) => r.now.loss > CONFIG.loss.mistake)}`,
+  `\n2. Blunders: ${blunders.length}. (a) allow mate: ${byMate} (${pct(byMate, blunders.length)}); ` +
+    `(b) others: ${byLoss.length} (${pct(byLoss.length, blunders.length)})`,
 );
 type Bucket = [string, (r: Row) => boolean];
 const winBuckets: Bucket[] = [
@@ -217,8 +216,8 @@ for (const [name, f] of winBuckets.slice(0, 3)) {
   line([name.slice(0, 26), ...lossBuckets.map(([, b]) => count(of, b))], [28, 11, 11, 11, 11]);
 }
 
-// 3. allowsMate Blunders.
-console.log(`\n3. allowsMate Blunders (${mateRows.length})`);
+// 3. Moves that allow mate.
+console.log(`\n3. Moves that allow mate (${mateRows.length})`);
 for (const [name, f] of [
   ['win chance before < 10', (r: Row) => r.now.winBefore < 10],
   ['win chance before < 35', (r: Row) => r.now.winBefore < 35],

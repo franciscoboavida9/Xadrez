@@ -241,17 +241,8 @@ const describe = (r: Row) =>
   `win ${r.winBefore.toFixed(1)} -> ${r.winAfter.toFixed(1)}, our loss ${r.loss.toFixed(3)}, ` +
   `Lichess ${r.stored}${r.inferredBest ? ' (best move, gated)' : ''}`;
 const ourOnly = rows.filter((r) => r.ours === 'blunder' && r.stored !== 'Blunder');
-const reason = (r: Row) => {
-  const n = r.next;
-  const intoMate =
-    'mate' in n &&
-    n.mate !== 0 &&
-    n.mate > 0 === (r.move.color === 'black') &&
-    Math.abs(n.mate) <= 3;
-  return intoMate ? 'allowsMate rule (opponent mates in <=3)' : `loss ${r.loss.toFixed(3)} > 0.20`;
-};
 console.log(`\nOur Blunder, Lichess not Blunder: ${ourOnly.length}`);
-for (const r of ourOnly.slice(0, 10)) console.log(`  ${describe(r)} | ${reason(r)}`);
+for (const r of ourOnly.slice(0, 10)) console.log(`  ${describe(r)}`);
 const theirOnly = rows.filter((r) => r.stored === 'Blunder' && r.ours !== 'blunder');
 console.log(`\nLichess Blunder, ours not Blunder: ${theirOnly.length} (first 10)`);
 for (const r of theirOnly.slice(0, 10)) console.log(`  ${describe(r)} -> ours ${r.ours}`);

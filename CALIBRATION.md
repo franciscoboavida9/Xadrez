@@ -73,14 +73,16 @@ choosing, 26 for testing.
 
 **Allowing mate in 3 or fewer is now at least a Mistake**, not always a Blunder. It is a Blunder only
 if the win chance lost makes it one. 23 of the 4,167 moves change: 22 now have chess.com's label, none
-lost it. The floor of its loss goes from 0.2 to 0.1.
+lost it. The floor of its loss goes from 0.2 to 0.1, also for the accuracy: on the 250 test players
+below that is 3.68 from chess.com instead of 3.65 with the same constants.
 
 | Strict agreement | Before | Now   |
 | ---------------- | ------ | ----- |
 | Fit, 37 games    | 88.3%  | 88.8% |
 | Test, 26 games   | 87.9%  | 88.5% |
 
-Agreement with the deep search does not change (74.3%).
+The gain on the test games is 0.59 points, 95% range [0.29, 0.93]. Agreement with the deep search does
+not change (74.3%).
 
 Tried and not kept:
 
@@ -225,23 +227,23 @@ are never an input. Numbers come from `npx tsx scripts/fit-elo.ts`.
 |                                      | First set      | Broad set         | Own set      |
 | ------------------------------------ | -------------- | ----------------- | ------------ |
 | The app before (rounded up)          | 168            | 532               | 128          |
-| **The app now**                      | **132**        | **224**           | **123**      |
+| **The app before the blend below**   | **132**        | **224**           | **123**      |
 | Difference, 95% range                | −36 [−53, −19] | −308 [−329, −287] | −4 [−17, +9] |
 | Bias now (before)                    | +15 (+38)      | −60 (−359)        | −10 (−31)    |
 | Own moves only (pasted PGN, unrated) | 176            | 299               | 153          |
-| Engine's numbers only (fallback)     | 243            | -                 | -            |
+| Engine's numbers only (fallback)     | 243            | 845               | -            |
 
-By rating, broad set, the app now (before): under 700: 151 (263), 700-999: 185 (171), 1000-1299:
+By rating, broad set, before the blend (before 19 December): under 700: 151 (263), 700-999: 185 (171), 1000-1299:
 148 (202), 1300-1699: 237 (457), 1700-2099: 341 (780), 2100 and up: 281 (1203). By time class, broad
 set: bullet 269, blitz 213, rapid 191.
 
 - **The app before was fitted only on the first set**, where nearly everyone is under 1300. For a
-  2100+ player it was about 1,200 points too low. Now it is about 200-300 too low.
+  2100+ player it was about 1,200 points too low. Before the blend it was still about 200-300 too low.
 - **On the account's own games it is about as good as before** (123 against 128, within noise). Only
   a formula that pulls everyone towards 1000 does clearly better there (about 109), and it is about
   400 too low for strong players. One game does not say enough to place a rating precisely, so the
   formula leans towards the ratings it was fitted on; how far is the weight of the first set below.
-- Still: under 700 comes out about 110 too high, and 1300 and up about 150-220 too low.
+- Still: under 700 comes out about 110 too high, and strong players too low; see the blend below.
 
 ### What the formula uses
 
@@ -271,8 +273,37 @@ fit games only, grouped by player:
 
 The extra bends move this trade-off: at weight 15 they give 127 / 221 / 158.
 
+### Strong players (`elo/blend`)
+
+The formula leans on the first set, where nearly everyone is under 1300, and comes out too low for
+strong players. A second formula, with a first-set game counting 2 times instead of 15, now takes
+over between 1600 and 2000 by its own estimate. It needs no extra work from Maia-3. Test games:
+
+|                         | Before | Now |
+| ----------------------- | ------ | --- |
+| Broad set               | 224    | 211 |
+| Broad set, 1300-1699    | 237    | 241 |
+| Broad set, 1700-2099    | 341    | 309 |
+| Broad set, 2100 and up  | 281    | 239 |
+| First set               | 132    | 132 |
+| Own set                 | 123    | 124 |
+| Own set, 1300-1699 (16) | 87     | 93  |
+
+The fallback for when Maia-3 cannot run was fitted again, now that 691 broad games have engine
+results: 845 to 766 on the broad set, 243 to 246 on the first.
+
+For comparison, chess.com's own Game Rating is 321 points from the real rating on the 26 test games of
+`chesscom-labels.json`, where the app before this change was 171.
+
 ### Tried and not kept
 
+- Taking over between 1400 and 1800. In cross-validation on the fit games it gains 17.1 points on the
+  broad set and costs 3.3 on the first; 1600-2000 gains 11.0 and costs 0.8. The app's users look like
+  the first set. (Test games: 204, 135 and 126 on the own set.)
+- The same for pasted PGNs (own moves only): 299 to 282 on the broad set, but 176 to 179 and 153 to
+  156 on the other two.
+- Terms for rating by time class, all 9 ratings as inputs, the game's result, chess.com's accuracy: no
+  clear gain in cross-validation.
 - 9 ratings instead of 6: within about 4 points on every set, and 2 s slower per game in the
   browser (10.1 s against 8.0 s; 3 ratings 8.6-8.9 s).
 - Making the broad set look like the app's players by weighting: worse.
@@ -298,7 +329,7 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 
 - The deep reference has 1,045 positions instead of about 2,000. To add the rest, set `REFERENCE_GAMES` in
   `calibration.ts` to 38 and run `reference.ts` again; it resumes.
-- Labels were compared with Stockfish, not with chess.com's own, which its API does not give.
+- chess.com's own labels are known for 63 games only.
 - Accuracy under 60 still comes out about 4 points too high.
 - The deep reference and `search-tests.ts` still search positions without the game's moves.
 - Phones were simulated with their search budget, not tested on a real one.
@@ -317,6 +348,9 @@ npx tsx scripts/collect.ts 100     # the broad set, 100 games per band (hours; r
 npx tsx scripts/analyse.ts fast    # the engine on all games
 npx tsx scripts/analyse.ts deep 24 # other budgets (also: phone 24)
 npx tsx scripts/lichess.ts         # our Lichess formula against Lichess
+npx tsx scripts/analyse.ts fast --review      # the engine on the 63 Game Review games
+npx tsx scripts/analyse.ts fast --accuracies  # and on broad games with chess.com accuracies
+npx tsx scripts/chesscom-labels.ts # our labels against chess.com's own
 npx tsx scripts/fit-accuracy.ts    # accuracy against chess.com
 npx tsx scripts/fit-elo.ts         # fits and writes model.json
 ```

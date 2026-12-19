@@ -9,7 +9,7 @@ three steps (my games, summary, review). Everything else is on `parked/extra-fea
 
 **Merged by 19 December:** better labels, accuracy close to chess.com's (average gap 3.6), an Elo from
 Maia-3 that does not use the real ratings, and the whole engineering audit in `AUDIT.md` (phases 1-3,
-and 4.1 done differently). Allowing mate in 3 or fewer is a Blunder, and the review shows as soon as
+and 4.1 done differently). Allowing mate in 3 or fewer is at least a Mistake, and the review shows as soon as
 the engine is done, with the Elo following. `CALIBRATION.md` has every measurement.
 `.claude/agents/reviewer.md` reviews a branch before it is pushed.
 
