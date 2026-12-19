@@ -9,6 +9,7 @@ import {
   parsePgn,
   parseTimeControl,
   predict,
+  predictBlended,
   roundElo,
   statsFeatures,
   type Classification,
@@ -134,7 +135,7 @@ describe('Elo estimate', () => {
       const own = features(rating, color, false)!.values;
       const both = features(rating, color, true)!.values;
       expect(alone[color]).toBe(roundElo(predict(model.alone, own, 'blitz')));
-      expect(paired[color]).toBe(roundElo(predict(model.paired, both, 'blitz')));
+      expect(paired[color]).toBe(roundElo(predictBlended(model.paired, both, 'blitz')));
     }
     // A stronger opponent lifts the estimate.
     const stronger = estimate({ stats, maia: maia(1300, 1700), timeClass: 'blitz', paired: true });
@@ -200,6 +201,22 @@ describe('Elo estimate', () => {
   });
 });
 
+describe('the two formulas', () => {
+  const flat = (base: number) => ({
+    base: { bullet: base, blitz: base, rapid: base },
+    weights: [],
+  });
+  const { from, to } = CONFIG.elo.blend;
+  const blended = (main: number, strong: number) =>
+    predictBlended({ main: flat(main), strong: flat(strong) }, [], 'blitz');
+
+  it('change over between the limits, by the estimate of the one for strong players', () => {
+    expect(blended(1200, from - 1)).toBe(1200);
+    expect(blended(1500, (from + to) / 2)).toBe((1500 + (from + to) / 2) / 2);
+    expect(blended(1800, to + 100)).toBe(to + 100);
+  });
+});
+
 describe('features', () => {
   it('read time controls', () => {
     expect(parseTimeControl('180+2')).toEqual({ base: 180, increment: 2 });
@@ -243,7 +260,9 @@ describe('fitted constants', () => {
   it('have one weight per feature', () => {
     const rating = maia(1000, 1000);
     expect(model.alone.weights).toHaveLength(features(rating, 'white', false)!.values.length);
-    expect(model.paired.weights).toHaveLength(features(rating, 'white', true)!.values.length);
+    const paired = features(rating, 'white', true)!.values.length;
+    expect(model.paired.main.weights).toHaveLength(paired);
+    expect(model.paired.strong.weights).toHaveLength(paired);
     expect(model.stats.weights).toHaveLength(statsFeatures(clean).length);
     // Losing more per move lowers the estimate.
     expect(model.stats.weights[0]).toBeLessThan(0);

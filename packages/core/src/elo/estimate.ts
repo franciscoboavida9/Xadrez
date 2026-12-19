@@ -34,6 +34,16 @@ export interface LinearModel {
 }
 
 /**
+ * Two formulas with the same inputs, for paired games. `main` was fitted mostly on players under 1300, as the app's
+ * users are, and is too low for strong ones; `strong` leans on them less. CONFIG.elo.blend says
+ * where one takes over from the other.
+ */
+export interface BlendedModel {
+  main: LinearModel;
+  strong: LinearModel;
+}
+
+/**
  * What the engine says about one player's moves; used when Maia is not available. Only the average
  * loss in pawns: accuracy and the counts of mistakes say the same and made the estimate no better.
  */
@@ -42,6 +52,15 @@ export const statsFeatures = ({ acpl }: PlayerStats): number[] => [acpl / 100];
 export function predict({ base, weights }: LinearModel, features: number[], time: TimeClass) {
   const start = base[time === 'bullet' || time === 'blitz' ? time : 'rapid'];
   return features.reduce((sum, value, i) => sum + value * weights[i]!, start);
+}
+
+/** `main` for weaker players, `strong` for stronger ones by its own estimate, a mix in between. */
+export function predictBlended(model: BlendedModel, features: number[], time: TimeClass) {
+  const main = predict(model.main, features, time);
+  const strong = predict(model.strong, features, time);
+  const { from, to } = CONFIG.elo.blend;
+  const share = Math.max(0, Math.min(1, (strong - from) / (to - from)));
+  return main + share * (strong - main);
 }
 
 /** To the nearest multiple of 50: 1124 becomes 1100, 1125 becomes 1150. */
@@ -65,7 +84,11 @@ export function estimateElo({ stats, maia, timeClass, game, paired }: EloInput):
     if (stats[color].moves === 0) return null;
     const features = maia && eloFeatures(maia, game, color, paired);
     if (!features) return roundElo(predict(model.stats, statsFeatures(stats[color]), timeClass));
-    return roundElo(predict(model[features.kind], features.values, timeClass));
+    return roundElo(
+      features.kind === 'paired'
+        ? predictBlended(model.paired, features.values, timeClass)
+        : predict(model.alone, features.values, timeClass),
+    );
   };
   return { white: rating('white'), black: rating('black'), confidence: confidenceFor(stats) };
 }

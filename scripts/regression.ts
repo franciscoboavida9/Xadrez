@@ -61,12 +61,18 @@ export function fitLinear(
   for (let round = 0; round < (absolute ? 30 : 1); round++) {
     // The penalty scales with the weights, so that reweighting does not change its strength.
     const scale = mean(weights);
-    const a = Array.from({ length: width }, (_, i) =>
-      Array.from({ length: width }, (_, j) => {
-        const sum = rows.reduce((total, row, r) => total + weights[r]! * row[i]! * row[j]!, 0);
-        return i === j ? sum + (i < TIME_CLASSES.length ? 1e-6 : penalty * scale) : sum;
-      }),
-    );
+    // Symmetric, so only one half is added up.
+    const a = Array.from({ length: width }, () => new Array<number>(width).fill(0));
+    rows.forEach((row, r) => {
+      for (let i = 0; i < width; i++) {
+        const weighted = weights[r]! * row[i]!;
+        for (let j = i; j < width; j++) a[i]![j]! += weighted * row[j]!;
+      }
+    });
+    for (let i = 0; i < width; i++) {
+      a[i]![i]! += i < TIME_CLASSES.length ? 1e-6 : penalty * scale;
+      for (let j = 0; j < i; j++) a[i]![j] = a[j]![i]!;
+    }
     const b = Array.from({ length: width }, (_, i) =>
       rows.reduce((total, row, r) => total + weights[r]! * row[i]! * samples[r]!.target, 0),
     );

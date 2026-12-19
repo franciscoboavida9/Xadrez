@@ -225,7 +225,7 @@ are never an input. Numbers come from `npx tsx scripts/fit-elo.ts`.
 |                                      | First set      | Broad set         | Own set      |
 | ------------------------------------ | -------------- | ----------------- | ------------ |
 | The app before (rounded up)          | 168            | 532               | 128          |
-| **The app now**                      | **132**        | **224**           | **123**      |
+| **The app on 19 December**           | **132**        | **224**           | **123**      |
 | Difference, 95% range                | −36 [−53, −19] | −308 [−329, −287] | −4 [−17, +9] |
 | Bias now (before)                    | +15 (+38)      | −60 (−359)        | −10 (−31)    |
 | Own moves only (pasted PGN, unrated) | 176            | 299               | 153          |
@@ -271,8 +271,33 @@ fit games only, grouped by player:
 
 The extra bends move this trade-off: at weight 15 they give 127 / 221 / 158.
 
+### Strong players (`elo/blend`)
+
+The formula leans on the first set, where nearly everyone is under 1300, and comes out too low for
+strong players. A second formula, with a first-set game counting 2 times instead of 15, now takes
+over between 1600 and 2000 by its own estimate. It needs no extra work from Maia-3. Test games:
+
+|                         | Before | Now |
+| ----------------------- | ------ | --- |
+| Broad set               | 224    | 211 |
+| Broad set, 1300-1699    | 237    | 241 |
+| Broad set, 1700-2099    | 341    | 309 |
+| Broad set, 2100 and up  | 281    | 239 |
+| First set               | 132    | 132 |
+| Own set                 | 123    | 124 |
+| Own set, 1300-1699 (16) | 87     | 93  |
+
+For comparison, chess.com's own Game Rating is 321 points from the real rating on the 26 test games of
+`chesscom-labels.json`, where the app before this change was 171.
+
 ### Tried and not kept
 
+- Taking over between 1400 and 1800: better on the broad set (204), worse on the first (135) and own
+  (126) sets.
+- The same for pasted PGNs (own moves only): 299 to 282 on the broad set, but 176 to 179 and 153 to
+  156 on the other two.
+- Terms for rating by time class, all 9 ratings as inputs, the game's result, chess.com's accuracy: no
+  clear gain in cross-validation.
 - 9 ratings instead of 6: within about 4 points on every set, and 2 s slower per game in the
   browser (10.1 s against 8.0 s; 3 ratings 8.6-8.9 s).
 - Making the broad set look like the app's players by weighting: worse.

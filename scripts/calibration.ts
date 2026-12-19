@@ -1,5 +1,5 @@
 /** What the calibration scripts share: which games, the fixed split, and the files in the cache. */
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import {
   findOpening,
   parsePgn,
@@ -127,6 +127,28 @@ export async function samples(): Promise<Sample[]> {
   return result;
 }
 
+/**
+ * The games parsed. Parsing thousands of PGNs takes a minute, so the result is kept in the cache,
+ * and made again when the games or the parser change.
+ */
+function parseAll(name: string, games: ChessComGame[]): ParsedGame[] {
+  const file = `${CACHE}/parsed-${name}.json`;
+  const parser = ['packages/core/src/pgn.ts', 'node_modules/chess.js/package.json'];
+  const key = hash(
+    [...parser.map((path) => readFileSync(path, 'utf8')), ...games.map((g) => g.pgn)].join('\n'),
+  );
+  if (existsSync(file)) {
+    const saved = JSON.parse(readFileSync(file, 'utf8')) as { key: number; parsed: ParsedGame[] };
+    if (saved.key === key) return saved.parsed;
+  }
+  const parsed = games.map((g) => parsePgn(g.pgn!));
+  // Renamed into place, so that scripts running side by side never read half a file.
+  const draft = `${file}.${process.pid}`;
+  writeFileSync(draft, JSON.stringify({ key, parsed }));
+  renameSync(draft, file);
+  return parsed;
+}
+
 export interface LoadedGame extends Sample {
   game: ChessComGame;
   parsed: ParsedGame;
@@ -134,9 +156,14 @@ export interface LoadedGame extends Sample {
 }
 export async function sampleGames(): Promise<LoadedGame[]> {
   const byId = new Map((await allGames()).map((g) => [g.uuid, g]));
-  return (await samples()).map((sample) => {
+  const all = await samples();
+  const parsedGames = parseAll(
+    'first',
+    all.map(({ uuid }) => byId.get(uuid)!),
+  );
+  return all.map((sample, i) => {
     const game = byId.get(sample.uuid)!;
-    const parsed = parsePgn(game.pgn!);
+    const parsed = parsedGames[i]!;
     return { ...sample, game, parsed, bookPlies: findOpening(parsed, book).bookPlies };
   });
 }
@@ -146,8 +173,10 @@ export async function sampleGames(): Promise<LoadedGame[]> {
  * splitting by player. 30% are test games, picked by a fixed hash of the game.
  */
 export function broadGames(): LoadedGame[] {
-  return readLines<ChessComGame>(BROAD_FILE).map((game) => {
-    const parsed = parsePgn(game.pgn!);
+  const games = readLines<ChessComGame>(BROAD_FILE);
+  const parsedGames = parseAll('broad', games);
+  return games.map((game, i) => {
+    const parsed = parsedGames[i]!;
     const set = hash(`${SEED}broad${game.uuid}`) % 10 < 3 ? 'test' : 'fit';
     return { uuid: game.uuid, set, game, parsed, bookPlies: findOpening(parsed, book).bookPlies };
   });
@@ -160,13 +189,13 @@ export function broadGames(): LoadedGame[] {
 export async function ownGames(): Promise<LoadedGame[]> {
   const used = new Set((await samples()).map((sample) => sample.uuid));
   const games = (await allGames()).filter((g) => !used.has(g.uuid) && usable(g));
-  return shuffled(games, (g) => g.uuid, 'own')
-    .slice(0, 300)
-    .map((game) => {
-      const parsed = parsePgn(game.pgn!);
-      const bookPlies = findOpening(parsed, book).bookPlies;
-      return { uuid: game.uuid, set: 'test' as const, game, parsed, bookPlies };
-    });
+  const chosen = shuffled(games, (g) => g.uuid, 'own').slice(0, 300);
+  const parsedGames = parseAll('own', chosen);
+  return chosen.map((game, i) => {
+    const parsed = parsedGames[i]!;
+    const bookPlies = findOpening(parsed, book).bookPlies;
+    return { uuid: game.uuid, set: 'test' as const, game, parsed, bookPlies };
+  });
 }
 
 /** `--broad` on the command line picks the broad set instead of the first 600 games, `--own` the 300 more. */
