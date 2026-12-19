@@ -17,7 +17,7 @@ import { CLASS_LABEL } from './classes';
 export interface ReviewData {
   record: GameRecord;
   game: ParsedGame;
-  /** While the analysis runs this covers the first part of the game only, and can still change. */
+  /** While the analysis runs this can still change, and at first covers only a part of the game. */
   review: GameReview;
   /** Null until the analysis is done, and while the rating model is still busy after it. */
   elo: EloEstimate | null;
@@ -25,6 +25,8 @@ export interface ReviewData {
   me: Color | null;
   analysis: {
     done: boolean;
+    /** Every move has a label, though a closer look may still change it. */
+    whole: boolean;
     /** 0-100 */
     percent: number;
   };

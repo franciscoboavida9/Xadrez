@@ -9,6 +9,8 @@ export const CONFIG = {
     version: 4,
     /** Positions searched for each move, by strength. CALIBRATION.md compares them. */
     nodes: { fast: 150_000, deep: 500_000 },
+    /** A first look at every position, shown until the real results replace it. Never saved. */
+    quickNodes: 20_000,
     /** Phones have slower cores, get warm and run on a battery, so they search this share of it. */
     phoneShare: 0.5,
     /** Enough to draw the graph through opening theory. */
@@ -36,6 +38,7 @@ export const CONFIG = {
   },
   brilliant: {
     maxLoss: 0.02,
+    /** Changing this or `minSacrifice` needs a higher `search.version`, see `searchKey`. */
     minWinAfter: 50,
     /** Not brilliant if the next-best alternative was already this good. */
     maxAlternativeWin: 90,

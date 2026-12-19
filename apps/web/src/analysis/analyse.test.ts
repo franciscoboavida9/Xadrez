@@ -5,17 +5,23 @@ import { store, type GameRecord } from '../storage';
 
 // The engine and the rating model run in workers, which tests do not have. These stand-ins count
 // what is asked of them.
-const engine = vi.hoisted(() => ({ searches: 0, fail: false, onSearch: () => {} }));
+// `searches` leaves out the first look.
+const engine = vi.hoisted(() => ({ searches: 0, quick: 0, fail: false, onSearch: () => {} }));
 const maia = vi.hoisted(() => ({ runs: 0, fail: false, before: async () => {} }));
 
 vi.mock('../engine/stockfish', () => ({
   ENGINE: 'test-engine',
   deviceNodes: () => 1_000,
+  QUICK_NODES: 10,
   engine: {
     warmUp: async () => {},
     run: <T>(task: Task<T>, signal?: AbortSignal) =>
-      task(async () => {
+      task(async ({ nodes }) => {
         signal?.throwIfAborted();
+        if (nodes < 100) {
+          engine.quick++;
+          return [{ score: { kind: 'cp', cp: 999 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
+        }
         engine.searches++;
         engine.onSearch();
         if (engine.fail) throw new Error('engine broke');
@@ -66,6 +72,7 @@ const analyse = (id: string, signal = new AbortController().signal) =>
 
 beforeEach(() => {
   engine.searches = 0;
+  engine.quick = 0;
   engine.fail = false;
   engine.onSearch = () => {};
   maia.runs = 0;
@@ -87,6 +94,22 @@ describe('analyseGame', () => {
     await analyse(id);
     expect(engine.searches).toBe(0);
     expect(maia.runs).toBe(1);
+  });
+
+  it('shows a first look at the whole game, and saves only the real results', async () => {
+    const id = await newGame();
+    const depths: string[] = [];
+    await analyseGame(id, 'fast', new AbortController().signal, ({ evals }) =>
+      depths.push(
+        evals.map((e) => (e?.lines[0].score as { cp: number } | undefined)?.cp ?? '-').join(' '),
+      ),
+    );
+    expect(engine.quick).toBeGreaterThanOrEqual(5);
+    // Every position is there before the last real result, and real ones are never replaced.
+    expect(depths.findIndex((d) => !d.includes('-'))).toBeLessThan(depths.length - 1);
+    expect(depths.at(-1)).toBe('20 20 20 20 20');
+    const { evals } = (await store.getAnalysis(analysisKey(id, 'fast')))!;
+    expect(evals.map((e) => e.lines[0].score)).toEqual(Array(5).fill({ kind: 'cp', cp: 20 }));
   });
 
   it('saves the review without waiting for the rating model', async () => {

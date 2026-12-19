@@ -7,10 +7,14 @@ import type { ReviewController } from './useReview';
 
 /** Step 3: one move at a time. Only the move list scrolls. */
 export function Review({ ctl }: { ctl: ReviewController }) {
+  const { done, whole, percent } = ctl.analysis;
   return (
     <section className="cl-panel" aria-label="Move by move review">
       <PanelHead
-        title="Game Review"
+        // Labels can still change until the analysis is done, so this says that it is not.
+        title={
+          done ? 'Game Review' : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`
+        }
         left={
           <button
             type="button"

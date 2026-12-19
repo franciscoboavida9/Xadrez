@@ -38,7 +38,12 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
   };
 
   return (
-    <section className="cl-panel" aria-label="Game summary" data-provisional={!analysis.done}>
+    <section
+      className="cl-panel"
+      aria-label="Game summary"
+      data-provisional={!analysis.done}
+      data-whole={analysis.whole}
+    >
       <PanelHead
         title="Game Review"
         left={
@@ -57,7 +62,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
             {review.opening?.name ?? record.opening ?? 'Chess game'}, {DATE.format(record.playedAt)}
           </p>
         ) : (
-          <Progress percent={percent} />
+          <Progress percent={percent} whole={analysis.whole} />
         )}
       </div>
 
@@ -124,10 +129,10 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
   );
 }
 
-function Progress({ percent }: { percent: number }) {
+function Progress({ percent, whole }: { percent: number; whole: boolean }) {
   return (
     <div className="cl-status cl-progress">
-      <span>Analysing</span>
+      <span>{whole ? 'Refining' : 'Analysing'}</span>
       <div
         role="progressbar"
         aria-label="Analysis"

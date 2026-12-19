@@ -85,9 +85,9 @@ function allowsMate(move: ParsedMove, before: PositionEval, after: PositionEval)
 }
 
 /**
- * The mover's win chances before and after the move, and the share of them (0-1) the move gives up. The engine's own choice loses nothing:
- * any difference is search noise. Walking into a short mate (`intoMate`) costs at least what a
- * Mistake does, so the accuracy agrees with the label.
+ * The mover's win chances before and after the move, and the share of them (0-1) the move gives
+ * up. The engine's own choice loses nothing: any difference is search noise. Walking into a short
+ * mate (`intoMate`) costs at least what a Mistake does, so the accuracy agrees with the label.
  */
 function measure(move: ParsedMove, before: PositionEval, after: PositionEval, intoMate: boolean) {
   const best = before.lines[0];
@@ -117,7 +117,9 @@ const offersMaterial = (move: ParsedMove): boolean =>
 /**
  * Whether a move can only be judged by knowing the second-best one: it was the engine's choice,
  * and nothing known so far rules out Great or Brilliant. Those rules are the only ones that read
- * the second line of such a move, so leaving it out elsewhere changes no label.
+ * the second line of such a move, so leaving it out elsewhere changes no label. A change to this
+ * function, or to a setting it reads that `searchKey` leaves out, needs a higher
+ * `CONFIG.search.version`.
  */
 export function needsSecondLine(
   move: ParsedMove,

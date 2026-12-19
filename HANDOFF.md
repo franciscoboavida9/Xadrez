@@ -7,7 +7,7 @@ original request, with corrections at the top).
 three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
 `BACKLOG.md`. Nothing is deployed.
 
-**Merged by 19 December:** better labels, accuracy close to chess.com's (average gap 3.6), an Elo from
+**Merged by 19 December:** better labels, accuracy close to chess.com's (average gap 3.2 on recent games), an Elo from
 Maia-3 that does not use the real ratings, and the whole engineering audit in `AUDIT.md` (phases 1-3,
 and 4.1 done differently). Allowing mate in 3 or fewer is at least a Mistake, and the review shows as soon as
 the engine is done, with the Elo following. `CALIBRATION.md` has every measurement.
@@ -62,10 +62,12 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   moves. If the model cannot load, the fallback uses the engine's numbers, and the next visit to that
   game tries Maia again. The formula is fitted by `fit-elo.ts` on the first set and the broad set
   (`collect.ts`); see "Estimated Elo" in `CALIBRATION.md` for the trade-off behind `FIRST_WEIGHT`.
-- **Accuracy** (`accuracy.ts`) and the labels come from the same engine scores per move; the accuracy
-  measures the loss on a flatter win-chance curve (`CONFIG.accuracy.slope`). Changing the labels'
-  search means fitting the accuracy and the Elo fallback again: `fit-accuracy.ts` prints the constants
-  for `config.ts`, then `fit-elo.ts` writes `model.json`.
+- **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Forced moves count in
+  neither the accuracy nor the label totals. Changing the labels' search means fitting the accuracy
+  and the Elo fallback again: `fit-accuracy.ts` prints the constants of several formulas (the app uses
+  "the same on the labels' curve"), then `fit-elo.ts` writes `model.json`.
+- **First look:** every position is first searched with 20k nodes, so the whole review shows after
+  about 2 seconds ("Refining"). Those results are replaced by the real ones and never saved.
 - `scripts/.cache/evals.jsonl` has every position of the calibration games, so new formulas can be tried
   without running the engine.
 - The engine is cleared before every position, so the same game always gets the same result.

@@ -126,11 +126,19 @@ if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
     }
   }
   console.log('\nTotals per player: ours against chess.com (average difference)');
+  // As the app shows them: without forced moves, which chess.com leaves out too.
+  const saved = savedEvals('fast');
+  const counts = new Map(
+    all.map(({ game: { uuid, parsed } }) => [
+      uuid,
+      reviewGame(parsed, saved.get(uuid)!.evals, book).stats,
+    ]),
+  );
   const labels = Object.keys(all[0]!.theirs.counts.white) as Classification[];
   for (const label of labels) {
-    const pairs = all.flatMap(({ game, ours, theirs }) =>
+    const pairs = all.flatMap(({ game, theirs }) =>
       COLORS.map((color) => [
-        ours.filter((l, i) => l === label && game.parsed.moves[i]!.color === color).length,
+        counts.get(game.uuid)![color].counts[label],
         theirs.counts[color][label],
       ]),
     );

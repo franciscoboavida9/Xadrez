@@ -12,6 +12,9 @@ export const STRENGTHS = Object.keys(CONFIG.search.nodes) as Strength[];
 /** Positions searched for each move. */
 export const nodesFor = (strength: Strength, phone = false): number =>
   Math.round(CONFIG.search.nodes[strength] * (phone ? CONFIG.search.phoneShare : 1));
+/** Positions searched for each move in the first look. */
+export const quickNodesFor = (phone = false): number =>
+  Math.round(CONFIG.search.quickNodes * (phone ? CONFIG.search.phoneShare : 1));
 
 /**
  * What decides what `evaluateGame` returns, apart from the game itself: saved results with another
@@ -20,7 +23,8 @@ export const nodesFor = (strength: Strength, phone = false): number =>
  */
 export function searchKey(engine: string, nodes: number): string {
   const { version, bookNodes, glance, glanceGap } = CONFIG.search;
-  // Which positions get a second-best search depends on this border too.
+  // Which positions get a second-best search depends on this border too, and on
+  // `brilliant.minWinAfter` and `minSacrifice`: changing those needs a new version.
   const secondLineFrom = CONFIG.great.losingBelow;
   return [engine, `v${version}`, nodes, bookNodes, glance, glanceGap, secondLineFrom].join('|');
 }
