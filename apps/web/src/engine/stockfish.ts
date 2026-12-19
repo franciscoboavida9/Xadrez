@@ -27,8 +27,12 @@ function createTransport(): UciTransport {
 }
 
 export const CORES = navigator.hardwareConcurrency || 4;
-/** Phones have slower cores, get warm and run on a battery, so they do less. */
-export const IS_PHONE = matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
+/**
+ * Phones have slower cores, get warm and run on a battery, so they do less. The screen's short side
+ * does not change when the phone turns, so neither do the saved analyses' keys (`analysisKey`).
+ */
+export const IS_PHONE =
+  matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 900;
 
 /** Shared by everything that needs the engine, and kept loaded. One core stays free for the page. */
 export const engine = new EnginePool(
