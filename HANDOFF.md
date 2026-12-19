@@ -5,7 +5,8 @@ original request, with corrections at the top).
 
 **What this is:** a simple MVP, on `main`. One page: board on the left, one panel on the right with
 three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
-`BACKLOG.md`. Nothing is deployed.
+`BACKLOG.md`. It is live on
+https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `main`.
 
 **Merged by 19 December:** better labels, accuracy close to chess.com's (average gap 3.2 on recent games), an Elo from
 Maia-3 that does not use the real ratings, and the whole engineering audit in `AUDIT.md` (phases 1-3,
@@ -59,8 +60,6 @@ Francisco wants to keep improving the UI, and maybe add a backend later. Ask wha
 2. UI improvements. Board and pieces stay as they are.
 3. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
 4. Decide what comes back from `BACKLOG.md`.
-5. Deploy on Vercel with root directory `apps/web` and Deployment Protection set to "All Deployments".
-   Ask first.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
 
