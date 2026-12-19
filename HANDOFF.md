@@ -1,4 +1,4 @@
-# Handoff, 13 December 2026 (updated 18 December)
+# Handoff, 13 December 2026 (updated 19 December)
 
 **Start here in a new session.** Then `DESIGN_BRIEF.md` (how it should look) and `SPEC.md` (the
 original request, with corrections at the top).
@@ -7,17 +7,11 @@ original request, with corrections at the top).
 three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
 `BACKLOG.md`. Nothing is deployed.
 
-**Merged on 13 December 2026:** better labels, accuracy close to chess.com's, and an Elo that does not use
-the real ratings (PR #4). `CALIBRATION.md` has every measurement.
-
-**18 December:** an engineering audit, `AUDIT.md`. Its phase 1, the correctness fixes (draws by
-repetition, missed mates, Great on obvious moves, average loss, engine failures), is on
-`fix/correctness`, pushed but not merged. `CALIBRATION.md` has the numbers after it. Next in the
-audit: phase 2 (cleanup) and 3.1 (keep a half-finished analysis), then decide on 4.1 (a better Elo).
-
-**19 December:** a better Elo on `elo/opponent` (pushed, not merged): about 36 points closer on the
-first set's test games and far better above 1300; see `CALIBRATION.md`. Merge after
-`perf/maia-workers` (the rating model's worker count) and the rest of `ui/icon`.
+**Merged by 19 December:** better labels, accuracy close to chess.com's (average gap 3.6), an Elo from
+Maia-3 that does not use the real ratings, and the whole engineering audit in `AUDIT.md` (phases 1-3,
+and 4.1 done differently). Allowing mate in 3 or fewer is a Blunder, and the review shows as soon as
+the engine is done, with the Elo following. `CALIBRATION.md` has every measurement.
+`.claude/agents/reviewer.md` reviews a branch before it is pushed.
 
 **Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
 accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not
