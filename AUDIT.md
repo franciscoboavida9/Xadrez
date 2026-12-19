@@ -11,8 +11,10 @@ The audit Francisco approved on 18 December, kept as written. Progress on the ro
     (`perf/maia-workers`). Maia inputs stay on the page: 72 ms once per game was not worth a rework.
   - 3.3: skipped; the whole review takes about 14 ms.
   - 3.4, Vercel caching: merged.
-- Phase 4: 4.1 is replaced by a measured plan for the Elo, starting with the opponent's Maia
-  evidence (see CALIBRATION.md once it is done).
+- Phase 4: 4.1 done differently, merged 19 December (`elo/opponent`). In rated chess.com games
+  the opponent's moves count too; Maia-3 at 6 ratings; fitted on a broad set of 3,900 games as well.
+  Test error 168 to 132 on the first set, 532 to 224 on the broad set; see "Estimated Elo" in
+  CALIBRATION.md. The mentions of `ratingFromCurve` and the 3-point parabola below are history.
 
 ## Context
 
