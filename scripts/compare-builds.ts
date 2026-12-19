@@ -61,6 +61,8 @@ async function run({ url, engines }: (typeof variants)[number]): Promise<Times> 
   return { whole, review, elo };
 }
 
+// The first run finds a cool laptop and would flatter its build by up to 10%, so it does not count.
+await run(variants[0]!);
 const times = new Map(variants.map((v) => [v.name, [] as Times[]]));
 for (let round = 0; round < rounds; round++)
   for (const variant of round % 2 ? [...variants].reverse() : variants)

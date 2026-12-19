@@ -13,6 +13,14 @@ and 4.1 done differently). Allowing mate in 3 or fewer is at least a Mistake, an
 the engine is done, with the Elo following. `CALIBRATION.md` has every measurement.
 `.claude/agents/reviewer.md` reviews a branch before it is pushed.
 
+**Merged in the evening of 19 December:** labels and accuracy compared with chess.com's own Game Review of
+63 games, an Elo for strong players, a first look at the whole game after about 2 seconds, up to 11
+engines and a smaller rating model.
+
+**Waiting:** `labels/great-miss` (pushed): Great for the best answer to a mistake, and Miss from any
+position. It was chosen on those 63 games, so it needs new ones first: the 21 in `review-games-2.html`
+(`scripts/review-sample.ts --more`). Merge it if `chesscom-labels.ts` shows a gain on them.
+
 **Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
 accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not
 been tested together with the new numbers.
@@ -31,12 +39,13 @@ or merge a PR, and ask before deploying.
 - Live sync with chess.com was checked on the parked version, which uses the same client. Avatars and
   flags were not checked live.
 
-| Timing (laptop, production build, 40-move game) | MVP                            |
-| ----------------------------------------------- | ------------------------------ |
-| Game list from saved games                      | 0.14 s                         |
-| Full analysis, Fast                             | 5-5.5 s cool, 8-10 s when warm |
-| Full analysis, Deep                             | about 37 s                     |
-| Same game again                                 | 0.34 s                         |
+| Timing (laptop, production build, 40-move game) | 19 December, evening     |
+| ----------------------------------------------- | ------------------------ |
+| Game list from saved games                      | 0.14 s                   |
+| Whole review on screen, still refining          | about 1.8 s              |
+| Full analysis, Fast                             | 5-5.5 s, Elo after 6.7 s |
+| Full analysis, Deep (measured on 13 December)   | about 37 s               |
+| Same game again                                 | 0.34 s                   |
 
 The laptop slows down under long load. Measured back to back while warm, the parked version needed
 13 s for the same game.
