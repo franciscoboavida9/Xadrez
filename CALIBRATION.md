@@ -49,9 +49,10 @@ budget). The 94 games missing before are now included.
 
 ## Update, 19 December 2026: walking into mate (`fix/allows-mate`)
 
-A move that lets the opponent force mate in 3 or fewer is now a Blunder, unless the best move would
-have been mated too. Win chances treat a mate like −10, so from an already lost position such a move
-lost almost nothing and could be called Best. Its loss for the accuracy is raised to a Blunder's.
+A move that lets the opponent force mate in 3 or fewer is now a Blunder, unless the best or
+second-best move would have been mated too. Win chances treat a mate like −10, so from an already
+lost position such a move lost almost nothing and could be called Best. Its loss for the accuracy is
+raised to at least 0.2, the most a Mistake can lose.
 
 On the 600 games, 280 moves allow mate in 3 or fewer. Before, they were labelled Best (101),
 Excellent (24), Good (35), Inaccuracy (33), Mistake (21) or Blunder (66); now all are Blunders.
