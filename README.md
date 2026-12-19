@@ -57,9 +57,10 @@ PGN" for any other game.
 - **Best** is the engine's choice, or a move that gives up less than 0.5% win chance, which is less than
   the noise of a search. Analysing a game again gives exactly the same result.
 - **Estimated Elo** is the chess.com rating at which people typically play moves like these. Maia-3, a
-  model trained on human games, tells which rating explains the moves best. The players' real ratings
-  are not used. If Maia-3 cannot load, a simpler formula on the engine's numbers takes over. The result
-  is rounded up to the next multiple of 50.
+  model trained on human games, tells which ratings explain the moves best. In a rated chess.com
+  game, where players meet others of about their rating, the opponent's moves count too. The
+  players' real ratings are not used. If Maia-3 cannot load, a simpler formula on the engine's
+  numbers takes over. The result is rounded to the nearest multiple of 50.
 
 `CALIBRATION.md` has the measurements behind these choices.
 

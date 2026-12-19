@@ -1,4 +1,5 @@
 export type Color = 'white' | 'black';
+export const otherColor = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 export type ByColor<T> = Record<Color, T>;
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'daily' | 'unknown';
 export type PieceLetter = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';

@@ -57,7 +57,7 @@ export const CONFIG = {
   elo: {
     min: 100,
     max: 2800,
-    /** Estimates are rounded up to a multiple of this. `min` and `max` are multiples too. */
+    /** Estimates are rounded to the nearest multiple of this. `min` and `max` are multiples too. */
     step: 50,
     shortGameMoves: 15,
   },

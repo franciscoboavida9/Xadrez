@@ -51,6 +51,9 @@ export function GamePanels({ id }: { id: string }) {
         stats: review.stats,
         maia: rating?.maia ?? null,
         timeClass: record.timeClass,
+        game,
+        // Rated chess.com games pair players of about the same rating.
+        paired: record.rated && record.source === 'chesscom',
       });
       return { record, game, review, elo, me, analysis: { done: true, percent: 100 } };
     }

@@ -49,7 +49,7 @@ with `DESIGN_BRIEF.md`, those two are right.
 
 - The real ratings are not used. The estimate comes from Maia-3 plus a small fitted formula, with a
   formula on the engine's numbers as the fallback: `packages/core/src/elo/`. `elo/heuristic.ts` does
-  not exist. The shown number is rounded up to a multiple of 50.
+  not exist. The shown number is rounded to the nearest multiple of 50.
 - It is Maia-3, not Maia-2. Maia-2 puts everyone under 1100 in one group, and 81% of
   the player ratings in these games are below that. Maia-3 covers 600-2600 and runs in the browser, so
   no Python service is needed. Its licence is AGPL-3.0, not MIT.

@@ -74,6 +74,16 @@ function takeTurns<T>(items: T[], group: (item: T) => string): T[] {
   return order;
 }
 
+/** The broad set, written by scripts/collect.ts. */
+export const BROAD_FILE = 'broad.jsonl';
+
+/** Whether a game can be used: standard chess, rated, a live time class, ten moves each at least. */
+export const usable = (g: ChessComGame) =>
+  g.rules === 'chess' &&
+  g.rated &&
+  ['bullet', 'blitz', 'rapid'].includes(g.time_class) &&
+  /\b10\. .*\b10\.\.\. /s.test(g.pgn ?? '');
+
 export interface Sample {
   uuid: string;
   set: 'fit' | 'test';
@@ -88,14 +98,7 @@ const TEST_SHARE = 0.3;
 export async function samples(): Promise<Sample[]> {
   const file = `${CACHE}/split.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')) as Sample[];
-  const games = (await allGames()).filter(
-    (g) =>
-      g.rules === 'chess' &&
-      g.rated &&
-      ['bullet', 'blitz', 'rapid'].includes(g.time_class) &&
-      // Ten moves each at least.
-      /\b10\. .*\b10\.\.\. /s.test(g.pgn ?? ''),
-  );
+  const games = (await allGames()).filter(usable);
   const byId = new Map(games.map((g) => [g.uuid, g]));
   const group = (g: ChessComGame) => `${g.time_class}-${Math.floor(g.white.rating / 200)}`;
   const old = oldAnalyses().map((g) => byId.get(g.uuid)!);
@@ -137,6 +140,42 @@ export async function sampleGames(): Promise<LoadedGame[]> {
     return { ...sample, game, parsed, bookPlies: findOpening(parsed, book).bookPlies };
   });
 }
+
+/**
+ * The broad set from scripts/collect.ts: every player in one game only, so splitting by game is
+ * splitting by player. 30% are test games, picked by a fixed hash of the game.
+ */
+export function broadGames(): LoadedGame[] {
+  return readLines<ChessComGame>(BROAD_FILE).map((game) => {
+    const parsed = parsePgn(game.pgn!);
+    const set = hash(`${SEED}broad${game.uuid}`) % 10 < 3 ? 'test' : 'fit';
+    return { uuid: game.uuid, set, game, parsed, bookPlies: findOpening(parsed, book).bookPlies };
+  });
+}
+
+/**
+ * 300 more games of the account, outside the first 600, for a last check of the Elo estimate. The
+ * account's own rating was fitted on, but these games and most of their opponents were not.
+ */
+export async function ownGames(): Promise<LoadedGame[]> {
+  const used = new Set((await samples()).map((sample) => sample.uuid));
+  const games = (await allGames()).filter((g) => !used.has(g.uuid) && usable(g));
+  return shuffled(games, (g) => g.uuid, 'own')
+    .slice(0, 300)
+    .map((game) => {
+      const parsed = parsePgn(game.pgn!);
+      const bookPlies = findOpening(parsed, book).bookPlies;
+      return { uuid: game.uuid, set: 'test' as const, game, parsed, bookPlies };
+    });
+}
+
+/** `--broad` on the command line picks the broad set instead of the first 600 games, `--own` the 300 more. */
+export const OWN = process.argv.includes('--own');
+export const BROAD = process.argv.includes('--broad');
+/** The command line without flags. */
+export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
+export const calibrationGames = async () =>
+  BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
 
 /** The games for judging labels. From the fit side, so the test games stay unseen. */
 export const REFERENCE_GAMES = 19;

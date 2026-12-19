@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import build from './engine-build.json';
-import type { Color, EngineLine, Score } from './types';
+import { otherColor, type Color, type EngineLine, type Score } from './types';
 
 /**
  * The Stockfish build the app runs (a file of the `stockfish` package, without extension). The
@@ -39,7 +39,6 @@ export type Task<T> = (search: Search) => Promise<T>;
 /** Runs a task on an engine that has forgotten everything, so the result is always the same. */
 export type RunTask = <T>(task: Task<T>, signal?: AbortSignal) => Promise<T>;
 
-const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 
 /**
@@ -56,7 +55,7 @@ function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolea
   const parsed: Score =
     score[1] === 'cp'
       ? { kind: 'cp', cp: turn === 'white' ? value : 0 - value }
-      : { kind: 'mate', moves: Math.abs(value), winner: value > 0 ? turn : other(turn) };
+      : { kind: 'mate', moves: Math.abs(value), winner: value > 0 ? turn : otherColor(turn) };
   return {
     line: { score: parsed, pv: pv[1]!.trim().split(/\s+/), depth: Number(depth[1]) },
     bound: /\b(upper|lower)bound\b/.test(line),
@@ -77,7 +76,7 @@ export function terminalEval(position: string | Chess): EngineLine | null {
   const chess = typeof position === 'string' ? new Chess(position) : position;
   if (!chess.isGameOver()) return null;
   const score: Score = chess.isCheckmate()
-    ? { kind: 'mate', moves: 0, winner: other(turnOf(chess.fen())) }
+    ? { kind: 'mate', moves: 0, winner: otherColor(turnOf(chess.fen())) }
     : { kind: 'cp', cp: 0 };
   return { score, pv: [], depth: 0 };
 }
