@@ -25,7 +25,7 @@ describe('ChessComClient', () => {
     expect(fetch.mock.calls[0]).toEqual([
       'https://api.chess.com/pub/player/someone/games/archives',
       // The browser adds the ETag itself; a header of our own would be refused.
-      { cache: 'no-cache' },
+      { cache: 'no-cache', signal: expect.any(AbortSignal) },
     ]);
     expect(await client.monthGames('someone', '2026/12')).toHaveLength(1);
   });
@@ -55,6 +55,25 @@ describe('ChessComClient', () => {
     const client = new ChessComClient({ fetch });
     await Promise.all(['2026/01', '2026/02', '2026/03'].map((m) => client.monthGames('a', m)));
     expect(peak).toBe(1);
+  });
+
+  it('gives up on a request that never answers, and keeps the queue moving', async () => {
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) =>
+            init.signal!.addEventListener('abort', () => reject(init.signal!.reason)),
+          ),
+      )
+      .mockResolvedValueOnce(json({ games: [] }));
+    const client = new ChessComClient({ fetch, timeoutMs: 10 });
+    const stalled = client.monthGames('a', '2026/01');
+    const next = client.monthGames('a', '2026/02');
+    await expect(stalled).rejects.toEqual(
+      new ChessComError('chess.com did not answer in time.', 0),
+    );
+    expect(await next).toEqual([]);
   });
 
   it('backs off on 429 and keeps working after a failure', async () => {

@@ -36,6 +36,8 @@ export interface ChessComClientOptions {
   fetch?: typeof fetch;
   maxRetries?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** Longest wait for one answer, body included. */
+  timeoutMs?: number;
 }
 
 const BASE = 'https://api.chess.com/pub/player';
@@ -58,11 +60,13 @@ export class ChessComClient {
   private readonly fetchFn: typeof fetch;
   private readonly maxRetries: number;
   private readonly sleep: (ms: number) => Promise<void>;
+  private readonly timeoutMs: number;
 
   constructor(options: ChessComClientOptions = {}) {
     this.fetchFn = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.maxRetries = options.maxRetries ?? 4;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    this.timeoutMs = options.timeoutMs ?? 30_000;
   }
 
   /** Months that contain games, oldest first, as "yyyy/mm". */
@@ -101,8 +105,10 @@ export class ChessComClient {
   private async request<T>(url: string): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       // Always ask chess.com, but let the browser send its ETag so unchanged months cost nothing.
-      const response = await this.fetchFn(url, { cache: 'no-cache' });
-      if (response.ok) return (await response.json()) as T;
+      // A request that never ends would hold up the whole queue.
+      const signal = AbortSignal.timeout(this.timeoutMs);
+      const response = await this.fetchFn(url, { cache: 'no-cache', signal }).catch(timedOut);
+      if (response.ok) return (await response.json().catch(timedOut)) as T;
       const retryable = response.status === 429 || response.status >= 500;
       if (!retryable || attempt >= this.maxRetries) {
         throw new ChessComError(
@@ -116,4 +122,10 @@ export class ChessComClient {
       await this.sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
     }
   }
+}
+
+function timedOut(error: unknown): never {
+  if (error instanceof DOMException && error.name === 'TimeoutError')
+    throw new ChessComError('chess.com did not answer in time.', 0);
+  throw error;
 }
