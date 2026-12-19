@@ -19,7 +19,7 @@ export interface ReviewData {
   game: ParsedGame;
   /** While the analysis runs this covers the first part of the game only, and can still change. */
   review: GameReview;
-  /** Null until the analysis is done. */
+  /** Null until the analysis is done, and while the rating model is still busy after it. */
   elo: EloEstimate | null;
   /** The colour I played, or null for games I was not part of. */
   me: Color | null;
