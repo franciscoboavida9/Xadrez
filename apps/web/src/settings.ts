@@ -8,7 +8,8 @@ export interface Settings {
 
 const KEY = 'chess-review-settings';
 const DEFAULTS: Settings = {
-  username: 'franciscoboavida',
+  /** Empty until the player gives theirs: the app asks first. */
+  username: '',
   strength: 'fast',
 };
 const listeners = new Set<() => void>();
@@ -17,7 +18,7 @@ function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
     return {
-      username: saved.username ?? DEFAULTS.username,
+      username: saved.username?.trim() ?? DEFAULTS.username,
       strength: STRENGTHS.find((s) => s === saved.strength) ?? DEFAULTS.strength,
     };
   } catch {
