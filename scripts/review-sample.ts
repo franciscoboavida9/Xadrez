@@ -191,7 +191,9 @@ writeFileSync(
 // Why each move was picked, kept apart so that it does not show in the sheet.
 writeFileSync(
   `${CACHE}/review-moves-why.json`,
-  JSON.stringify(moves.map(({ g, move, kind }) => ({ uuid: g.uuid, ply: move.ply, kind }))),
+  JSON.stringify(
+    moves.map(({ g, move, kind }) => ({ uuid: g.uuid, ply: move.ply, why: KINDS[kind] })),
+  ),
 );
 
 const count = <T>(items: T[], key: (x: T) => string) =>
