@@ -31,7 +31,9 @@ describe('Maia-3', () => {
     return out['logits']!.data as Float32Array;
   };
 
-  it('matches the official PyTorch model move by move', async () => {
+  // Not exactly, as its weights are stored as int8.
+  it('stays close to the official PyTorch model move by move', async () => {
+    const errors: number[] = [];
     const game = parsePgn(`${reference.moves.map((m) => m.san).join(' ')} *`);
     const positions = maiaPositions(game, Infinity);
     expect(positions).toHaveLength(reference.moves.length);
@@ -42,9 +44,11 @@ describe('Maia-3', () => {
       const logits = await run(tokens, Float32Array.from(reference.elos), size);
       reference.elos.forEach((_, e) => {
         const p = Math.exp(logProbability(logits, e * MAIA_POLICY_SIZE, position));
-        expect(Math.abs(p - reference.moves[i]!.probs[e]!)).toBeLessThan(0.005);
+        errors.push(Math.abs(p - reference.moves[i]!.probs[e]!));
       });
     }
+    expect(Math.max(...errors)).toBeLessThan(0.05);
+    expect(errors.reduce((a, b) => a + b, 0) / errors.length).toBeLessThan(0.01);
   });
 
   // A wrong move index would give these moves next to no chance, so this checks the indexing of

@@ -395,9 +395,36 @@ turns on a 12-thread laptop on mains power, from the click to the result:
 - Computers that report 8 GB of memory or more run up to 11 engines, always leaving one core free.
   Five more engines take about 690 MB. Other computers keep 6, phones 3. Results are the same with any
   number. Weaker computers were not tested.
-- The second-best move is searched only when Great or Brilliant is still possible: 29% fewer of those
-  searches, and no label changes in 919 games (`scripts/second-lines.ts`, on results saved before
-  this change).
+- The second-best move is searched only when Great or Brilliant is still possible: 27% fewer of those
+  searches, and no label changes in 1,291 games (`scripts/second-lines.ts`).
+
+### A smaller rating model (19 December 2026, `perf/small-maia`)
+
+Maia-3's weights are stored as int8 instead of float16. The gate: at least 25% less work or 3 MB less to
+download, and an Elo error at most 2 points worse.
+
+|                                          | float16 | int8   | Change [95%]      |
+| ---------------------------------------- | ------- | ------ | ----------------- |
+| File                                     | 11.8 MB | 7.6 MB | -4.2 MB           |
+| A batch of 12 positions, one thread      | 207 ms  | 148 ms | -29%              |
+| Elo on screen, in the browser, 2 rounds  | 7.98 s  | 6.66 s | -16%              |
+| Elo error, 300 test games of all sets    | 169.1   | 168.6  | -0.5 [-3.2, +2.1] |
+| Elo error, 250 more games of the account | 124.2   | 124.5  | +0.3 [-2.2, +3.0] |
+
+The second check was added because 50 of the account's games alone gave +3.9 [-0.1, +8.0], which turned
+out to be noise. Single estimates do move: by 13 points on average, 138 to 192 at most, and about one in
+four shows another multiple of 50. The formula was fitted on the float16 curves and not again.
+
+### Tried and not kept
+
+- **100k nodes instead of 150k, with the engine's memory kept within blocks of 4 positions.** Agreement
+  with the deep search 73.5% against 74.1% (last position of a block first; 73.0% the other way round,
+  72.2% without shared memory). On 200 games chess.com's accuracy was 2.89 points off instead of 2.78,
+  +0.11 [-0.09, +0.30], just over the limit of +0.10 set beforehand. chess.com's icons agreed as often
+  (88.6% against 88.7%).
+- **Analysing the newest game while the list is on screen.** That game then opens complete in 0.1 s after
+  10 seconds on the list (instead of 3.6 s, and 6.6 s for the Elo), but another game opened while it was
+  still running took 18% longer, and 16% with only 3 engines and the rating model last. The limit was 5%.
 
 ### Before
 

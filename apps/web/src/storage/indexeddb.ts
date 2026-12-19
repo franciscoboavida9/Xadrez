@@ -28,25 +28,11 @@ class Database extends Dexie {
       months: 'id',
       profiles: 'username',
     });
-    // Rating-model results moved to a table of their own, and keys now name the whole search.
-    // Saved rating results come along; older analyses can never be found again, so they go.
+    // Rating-model results moved to a table of their own, and keys now name the whole search. The
+    // old analyses can never be found again, and their ratings come from another model: both go.
     this.version(2)
       .stores({ ratings: 'key' })
-      .upgrade(async (tx) => {
-        const old = (await tx.table('analyses').toArray()) as {
-          gameId: string;
-          maia?: MaiaResult | null;
-          updatedAt: number;
-        }[];
-        await tx
-          .table('ratings')
-          .bulkPut(
-            old.flatMap(({ gameId, maia, updatedAt }) =>
-              maia ? [{ key: ratingKey(gameId), gameId, maia, updatedAt }] : [],
-            ),
-          );
-        await tx.table('analyses').clear();
-      });
+      .upgrade((tx) => tx.table('analyses').clear());
     // Engine results are also saved one position at a time, so a game that was left carries on.
     this.version(3).stores({ partials: '[key+index]' });
   }
