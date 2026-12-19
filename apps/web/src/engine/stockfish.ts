@@ -27,8 +27,21 @@ function createTransport(): UciTransport {
 }
 
 export const CORES = navigator.hardwareConcurrency || 4;
-/** Phones have slower cores, get warm and run on a battery, so they do less. */
-export const IS_PHONE = matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
+/**
+ * Phones have slower cores, get warm and run on a battery, so they do less. Decided once per browser
+ * and remembered: turning the phone, zooming or detaching a keyboard must not change the saved
+ * analyses' keys (`analysisKey`). Phones and foldables have a short side under 720 CSS px; iPads and
+ * 2-in-1s count as computers.
+ */
+export const IS_PHONE = (() => {
+  const key = 'chess-review-device';
+  const saved = localStorage.getItem(key);
+  if (saved) return saved === 'phone';
+  const phone =
+    matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 720;
+  localStorage.setItem(key, phone ? 'phone' : 'computer');
+  return phone;
+})();
 
 /** Shared by everything that needs the engine, and kept loaded. One core stays free for the page. */
 export const engine = new EnginePool(
