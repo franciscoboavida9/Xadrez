@@ -174,8 +174,14 @@ export const OWN = process.argv.includes('--own');
 export const BROAD = process.argv.includes('--broad');
 /** The command line without flags. */
 export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
+/** The broad-set games picked for chess.com's Game Review (scripts/review-sample.ts). */
+export const REVIEW = process.argv.includes('--review');
+function reviewGames(): LoadedGame[] {
+  const ids = new Set(readFileSync(`${CACHE}/review-games.csv`, 'utf8').match(/[0-9a-f-]{36}/g));
+  return broadGames().filter((g) => ids.has(g.uuid));
+}
 export const calibrationGames = async () =>
-  BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
+  REVIEW ? reviewGames() : BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
 
 /** The games for judging labels. From the fit side, so the test games stay unseen. */
 export const REFERENCE_GAMES = 19;
