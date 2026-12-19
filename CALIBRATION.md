@@ -84,8 +84,22 @@ below that is 3.68 from chess.com instead of 3.65 with the same constants.
 The gain on the test games is 0.59 points, 95% range [0.29, 0.93]. Agreement with the deep search does
 not change (74.3%).
 
+**Waiting for new games** (`labels/great-miss`). Chosen on the same 63 games, so they need other ones as
+a test: `npx tsx scripts/review-sample.ts --more` lists 21. Gain in strict agreement on all 63:
+
+| Rule                                                                                | Gain [95%]          |
+| ----------------------------------------------------------------------------------- | ------------------- |
+| Great: the best answer when the opponent's move lost more than 0.2                  | +0.41 [0.07, 0.75]  |
+| Miss: also when the position ends up lost                                           | +0.17 [-0.02, 0.40] |
+| Both (built on the branch)                                                          | +0.58 [0.18, 0.99]  |
+| Both, and a curve steeper by exp(0.3) per 1,000 rating points over 1200 (not built) | +1.01 [0.37, 1.65]  |
+
 Tried and not kept:
 
+- A larger opening book, from how often positions come up in the broad set: book lengths are exact in
+  35 of 63 games instead of 28, but even a perfect book gains only 0.02 points.
+- At most a Mistake in lost positions, other borders for Blunder, Mistake and Great: none has a
+  clear gain.
 - Best only for the engine's own choice: agreement with the deep search 74.1% to 72.3%. It brings our
   number of Best moves closer to chess.com's, but so does turning Best moves into Excellent at random.
 - Mistake from a loss of 0.08 instead of 0.1: 54 moves fixed, 69 newly wrong.

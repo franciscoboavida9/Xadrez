@@ -1,6 +1,7 @@
 import { PIECE_NAME } from './board';
 import { CONFIG } from './config';
 import { bestCapture, lineToSan, sacrificeOf } from './tactics';
+import { winPercent } from './winprob';
 import type {
   Classification,
   GameReview,
@@ -64,6 +65,13 @@ const standing = (win: number): string =>
           ? 'a worse position'
           : 'a losing position';
 
+/** Great because everything else is much worse, not because it answers a mistake. */
+const isOnlyMove = ({ move, before, winBefore }: ExplainInput): boolean => {
+  const second = before.lines[1];
+  const gap = second ? (winBefore - winPercent(second.score, move.color)) / 100 : 0;
+  return gap >= CONFIG.great.minGapToSecond;
+};
+
 /** Short, template-based explanation of a move. */
 export function explain(input: ExplainInput): string {
   const { move, after, bestMove, classification, winBefore, winAfter } = input;
@@ -80,6 +88,7 @@ export function explain(input: ExplainInput): string {
       return `Brilliant: offers the ${piece} for ${goal}.`;
     }
     case 'great':
+      if (!isOnlyMove(input)) return 'Great: the best answer to a mistake.';
       return winBefore >= CONFIG.great.winningAbove
         ? 'Great: the only move that keeps the advantage.'
         : 'Great: the only move that holds the position.';

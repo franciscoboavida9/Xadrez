@@ -135,7 +135,7 @@ describe('great and miss', () => {
     );
     expect(stillWinning.classification).toBe('best');
   });
-  it('flags an unpunished mistake, but not a blunder that loses the game', () => {
+  it('flags an unpunished mistake, also when the answer loses the game', () => {
     const before: [Score, string][] = [
       [cp(400), 'f1b5'],
       [cp(60), 'f1c4'],
@@ -145,8 +145,25 @@ describe('great and miss', () => {
     );
     expect(
       play(QUIET, 'a3', before, [cp(-500), 'g8f6'], { previousLoss: 0.3 }).classification,
-    ).toBe('blunder');
+    ).toBe('miss');
     expect(play(QUIET, 'a3', before, [cp(30), 'g8f6']).classification).toBe('blunder');
+  });
+  it('calls the best answer to a big mistake Great, if there was a choice', () => {
+    const at = (previousLoss: number, extra = {}) =>
+      play(QUIET, 'Bb5', [[cp(300), 'f1b5']], [cp(300), 'g8f6'], { previousLoss, ...extra });
+    const great = at(0.25);
+    expect(great.classification).toBe('great');
+    expect(explain({ ...great, bestMove: null })).toBe('Great: the best answer to a mistake.');
+    expect(at(0.15).classification).toBe('best');
+    // The only legal move.
+    const forced = play(
+      '7k/8/8/8/8/8/6q1/7K w - - 0 1',
+      'Kxg2',
+      [[cp(0), 'h1g2']],
+      [cp(0), 'h8g8'],
+      { previousLoss: 0.5 },
+    );
+    expect(forced.classification).toBe('best');
   });
 });
 

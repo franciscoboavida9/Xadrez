@@ -180,6 +180,14 @@ export function classifyMove(input: ClassifyInput): {
     )
       return result('great');
   }
+  // The best answer to a big mistake, unless there was nothing else to play.
+  if (
+    isBest &&
+    !recapture &&
+    previousLoss > CONFIG.great.afterLoss &&
+    new Chess(move.fenBefore).moves().length > 1
+  )
+    return result('great');
   if (isBest || loss <= bestMargin) return result('best');
 
   const { miss } = CONFIG;
@@ -187,8 +195,7 @@ export function classifyMove(input: ClassifyInput): {
     previousLoss >= miss.minOpponentLoss &&
     loss >= miss.minLoss &&
     loss >= previousLoss * miss.minGiveBack &&
-    winBefore >= miss.minWinBefore &&
-    winAfter >= miss.minWinAfter
+    winBefore >= miss.minWinBefore
   )
     return result('miss');
 

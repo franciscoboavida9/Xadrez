@@ -35,6 +35,8 @@ export const CONFIG = {
     /** Win-chance borders between losing / equal / winning; the two best moves must fall in different zones. */
     losingBelow: 35,
     winningAbove: 65,
+    /** Finding the best answer is Great too when the opponent's move lost more than this. */
+    afterLoss: 0.2,
   },
   brilliant: {
     maxLoss: 0.02,
@@ -52,8 +54,6 @@ export const CONFIG = {
     /** Share of the opponent's gift that was handed back. */
     minGiveBack: 0.5,
     minWinBefore: 60,
-    /** Below this the move is an ordinary mistake or blunder, not a missed chance. */
-    minWinAfter: 35,
     /** Giving up a forced mate in this many moves or fewer is a Miss. Longer mates are often noise. */
     mateWithin: 3,
   },

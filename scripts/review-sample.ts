@@ -7,13 +7,16 @@
  * Writes to scripts/.cache, and copies to the folder given (the person collecting opens it there):
  *   review-games.html  numbered links to open one by one
  *   review-games.csv   the same games, for the analysis
- * Usage: npx tsx scripts/review-sample.ts [folder]
+ * Usage: npx tsx scripts/review-sample.ts [folder] [--more]
+ * `--more` picks the next game of each kind instead, 21 in all, to test label rules that were chosen
+ * on the first 63; its files are called review-games-2.
  */
 import { copyFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { broadGames, CACHE, hash, type LoadedGame } from './calibration';
 
 const PER_CELL = 3;
+const MORE = process.argv.includes('--more');
 /** Long enough to have labels to compare, short enough for the move list to fit on screen. */
 const MOVES = { min: 20, max: 50 };
 
@@ -31,11 +34,12 @@ const chosen = [...cells.entries()]
     const order = games.sort((a, b) => hash(a.uuid) - hash(b.uuid));
     // At least one test game in every cell, so the check covers every kind of game.
     const test = order.filter((g) => g.set === 'test').slice(0, 1);
-    return [...test, ...order.filter((g) => !test.includes(g))].slice(0, PER_CELL);
+    const picks = [...test, ...order.filter((g) => !test.includes(g))];
+    return MORE ? picks.slice(PER_CELL, PER_CELL + 1) : picks.slice(0, PER_CELL);
   });
 
 const rows = chosen.map((g, i) => ({
-  no: i + 1,
+  no: (MORE ? 64 : 1) + i,
   url: g.game.url,
   uuid: g.uuid,
   set: g.set,
@@ -66,11 +70,12 @@ const html = `<!DOCTYPE html>
   )
   .join('\n')}</table>
 `;
-writeFileSync(`${CACHE}/review-games.csv`, csv + '\r\n');
-writeFileSync(`${CACHE}/review-games.html`, html);
-const folder = process.argv[2];
+const name = MORE ? 'review-games-2' : 'review-games';
+writeFileSync(`${CACHE}/${name}.csv`, csv + '\r\n');
+writeFileSync(`${CACHE}/${name}.html`, html);
+const folder = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
 if (folder)
-  for (const file of ['review-games.csv', 'review-games.html'])
+  for (const file of [`${name}.csv`, `${name}.html`])
     copyFileSync(`${CACHE}/${file}`, join(folder, file));
 
 const count = (key: (r: (typeof rows)[number]) => string | number) =>
