@@ -355,6 +355,8 @@ textarea.cl-field {
 }
 
 .cl-counts {
+  /* The line between the two value columns: half of the label column and its gap past the middle. */
+  --value-line: calc(50% + 62px);
   margin-block: clamp(2px, 0.8dvh, 10px);
 }
 .cl-count-row {
@@ -368,22 +370,22 @@ textarea.cl-field {
   line-height: 1;
   text-align: center;
 }
-.cl-count[data-zero='true'] {
-  color: var(--muted);
-  font-weight: 600;
-}
 /* Sits on the line between the two value columns. */
 .cl-count-icon {
   position: absolute;
-  left: calc(50% + 62px);
+  left: var(--value-line);
   translate: -50%;
 }
+/* Centred under the icons, like them. */
 .cl-more {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: 100%;
+  width: max-content;
+  margin-left: var(--value-line);
+  translate: -50%;
+  padding-inline: 14px;
   min-height: clamp(32px, 4dvh, 44px);
   border-radius: var(--radius);
   color: var(--muted);
@@ -684,8 +686,8 @@ textarea.cl-field {
     grid-template-columns: 86px minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 8px;
   }
-  .cl-count-icon {
-    left: calc(50% + 47px);
+  .cl-counts {
+    --value-line: calc(50% + 47px);
   }
   .cl-label {
     font-size: 16px;
