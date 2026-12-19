@@ -231,7 +231,7 @@ are never an input. Numbers come from `npx tsx scripts/fit-elo.ts`.
 | Difference, 95% range                | −36 [−53, −19] | −308 [−329, −287] | −4 [−17, +9] |
 | Bias now (before)                    | +15 (+38)      | −60 (−359)        | −10 (−31)    |
 | Own moves only (pasted PGN, unrated) | 176            | 299               | 153          |
-| Engine's numbers only (fallback)     | 243            | -                 | -            |
+| Engine's numbers only (fallback)     | 243            | 845               | -            |
 
 By rating, broad set, before the blend (before 19 December): under 700: 151 (263), 700-999: 185 (171), 1000-1299:
 148 (202), 1300-1699: 237 (457), 1700-2099: 341 (780), 2100 and up: 281 (1203). By time class, broad
@@ -288,6 +288,9 @@ over between 1600 and 2000 by its own estimate. It needs no extra work from Maia
 | First set               | 132    | 132 |
 | Own set                 | 123    | 124 |
 | Own set, 1300-1699 (16) | 87     | 93  |
+
+The fallback for when Maia-3 cannot run was fitted again, now that 691 broad games have engine
+results: 845 to 766 on the broad set, 243 to 246 on the first.
 
 For comparison, chess.com's own Game Rating is 321 points from the real rating on the 26 test games of
 `chesscom-labels.json`, where the app before this change was 171.

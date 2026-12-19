@@ -38,10 +38,10 @@
   },
   "stats": {
     "base": {
-      "bullet": 850.4,
-      "blitz": 844.8,
-      "rapid": 1186.5
+      "bullet": 929,
+      "blitz": 907.9,
+      "rapid": 1259.1
     },
-    "weights": [-220.7892]
+    "weights": [-273.3721]
   }
 }
