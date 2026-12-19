@@ -49,9 +49,10 @@ PGN" for any other game.
 ## How the numbers are made
 
 - **Accuracy** is made to resemble chess.com's, whose formula is secret. Every move scores 100 minus a
-  penalty for the winning chances it gives up, and bad moves count for more in the game's average. The
-  two constants are fitted on games with chess.com's own numbers; on other games the result is 4.7
-  points off on average. Lichess's formula is in `lichess.ts`, for comparison.
+  penalty for the winning chances it gives up, measured on a flatter curve than the labels use so that
+  moves in decided games still count, and bad moves count for more in the game's average. The three
+  constants are fitted on games with chess.com's own numbers; on other games the result is 3.6 points
+  off on average. Lichess's formula is in `lichess.ts`, for comparison.
 - **Move labels** come from the share of winning chances a move gives up. Brilliant, Great and Miss
   have extra rules, because chess.com's are secret.
 - **Best** is the engine's choice, or a move that gives up less than 0.5% win chance, which is less than

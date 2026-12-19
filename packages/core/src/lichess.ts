@@ -31,7 +31,7 @@ export function lichessAccuracy(
   cps: number[],
   startColor: Color = 'white',
 ): ByColor<number | null> {
-  const wins = cps.map(winPercentFromCp);
+  const wins = cps.map((cp) => winPercentFromCp(cp));
   const windowSize = clamp(Math.floor((cps.length - 1) / 10), 2, 8);
   const windows: number[][] = [];
   for (let i = 0; i < Math.min(windowSize, wins.length) - 2; i++)

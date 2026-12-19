@@ -6,6 +6,7 @@ import {
   explain,
   gameAccuracy,
   moveAccuracy,
+  moveLoss,
   parsePgn,
   positionKey,
   reviewGame,
@@ -422,14 +423,18 @@ describe('reviewGame', () => {
     expect(review.stats.white.counts.book).toBe(3);
     expect(review.stats.white.accuracy).toBeCloseTo(100);
   });
-  it('builds the game accuracy from the same losses as the labels', () => {
+  it('builds the game accuracy from the same engine scores as the labels', () => {
     // Black's 2... Nc6 drops a rook according to the engine.
     const worse = evals.map((e, i) => (i >= 4 ? evaluation(e.fen, [cp(500), 'a2a4']) : e));
     const { moves, stats } = reviewGame(game, worse, {});
     const blunder = moves[3]!;
     expect(blunder.classification).toBe('blunder');
-    expect(blunder.accuracy).toBe(moveAccuracy(blunder.loss));
-    const losses = moves.flatMap((m, i) => (i % 2 ? [m.loss] : []));
+    // The accuracy measures the same moves on a flatter win-chance curve.
+    const flatter = (i: number) =>
+      moveLoss(game.moves[i]!, worse[i]!, worse[i + 1]!, CONFIG.accuracy.slope);
+    expect(flatter(3)).toBeGreaterThan(0);
+    expect(blunder.accuracy).toBe(moveAccuracy(flatter(3)));
+    const losses = moves.flatMap((_, i) => (i % 2 ? [flatter(i)] : []));
     expect(stats.black.accuracy).toBe(gameAccuracy(losses));
     expect(stats.white.accuracy).toBeCloseTo(100);
   });

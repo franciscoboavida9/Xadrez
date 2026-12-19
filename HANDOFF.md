@@ -68,7 +68,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   moves. If the model cannot load, the fallback uses the engine's numbers, and the next visit to that
   game tries Maia again. The formula is fitted by `fit-elo.ts` on the first set and the broad set
   (`collect.ts`); see "Estimated Elo" in `CALIBRATION.md` for the trade-off behind `FIRST_WEIGHT`.
-- **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Changing the labels'
+- **Accuracy** (`accuracy.ts`) and the labels come from the same engine scores per move; the accuracy
+  measures the loss on a flatter win-chance curve (`CONFIG.accuracy.slope`). Changing the labels'
   search means fitting the accuracy and the Elo fallback again: `fit-accuracy.ts` prints the constants
   for `config.ts`, then `fit-elo.ts` writes `model.json`.
 - `scripts/.cache/evals.jsonl` has every position of the calibration games, so new formulas can be tried

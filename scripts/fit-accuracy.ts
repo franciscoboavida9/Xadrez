@@ -5,6 +5,7 @@
  */
 import {
   lichessAccuracy,
+  moveLoss,
   reviewGame,
   toCappedCp,
   type ByColor,
@@ -20,6 +21,8 @@ export interface Move {
   /** Win chance before the move, 0-100. */
   win: number;
   book: boolean;
+  /** Win chance lost (0-100) on a curve `slope` times as steep. */
+  lossAt: (slope: number) => number;
 }
 export interface Player {
   game: number;
@@ -46,11 +49,14 @@ export async function players(budget: Budget = 'fast'): Promise<Player[]> {
       target: (game.accuracies as ByColor<number>)[color],
       lichess: lichess[color]!,
       app: stats[color].accuracy,
-      moves: moves.flatMap((m, i) =>
-        parsed.moves[i]!.color === color
-          ? [{ loss: m.loss * 100, win: m.winBefore, book: m.classification === 'book' }]
-          : [],
-      ),
+      moves: moves.flatMap((m, i) => {
+        const move = parsed.moves[i]!;
+        if (move.color !== color) return [];
+        const lossAt = (slope: number) => moveLoss(move, evals[i]!, evals[i + 1]!, slope) * 100;
+        return [
+          { loss: m.loss * 100, win: m.winBefore, book: m.classification === 'book', lossAt },
+        ];
+      }),
     }));
   });
 }
@@ -109,6 +115,14 @@ const FORMULAS: Record<string, Formula> = {
     of: ({ moves }, [k, p]) =>
       powerMean(
         moves.map((m) => (m.book ? 100 : decay(m.loss, k!))),
+        p!,
+      ),
+  },
+  'flatter curve, power mean': {
+    start: [0.04, 0.3, 0.5],
+    of: ({ moves }, [k, p, slope]) =>
+      powerMean(
+        moves.map((m) => (m.book ? 100 : decay(m.lossAt(Math.abs(slope!)), k!))),
         p!,
       ),
   },
@@ -186,12 +200,16 @@ if (process.argv[1]?.endsWith('fit-accuracy.ts')) {
       `bias ${mean(before.map((p) => p.lichess - p.target)).toFixed(1)}`,
   );
   console.log('\nAverage difference from chess.com on the test games, and bias:');
+  /** Share of the player's moves made with the game already decided (win chance over 90 or under 10). */
+  const decided = (p: Player) => mean(p.moves.map((m) => (m.win > 90 || m.win < 10 ? 1 : 0)));
   const groups: [string, (p: Player) => boolean][] = [
     ['all', () => true],
     ...(['bullet', 'blitz', 'rapid'] as const).map((t): [string, (p: Player) => boolean] => [
       t,
       (p) => p.timeClass === t,
     ]),
+    ['decided<20%', (p) => decided(p) < 0.2],
+    ['decided>60%', (p) => decided(p) > 0.6],
     ['under 60', (p) => p.target < 60],
     ['60-70', (p) => p.target >= 60 && p.target < 70],
     ['70-80', (p) => p.target >= 70 && p.target < 80],
