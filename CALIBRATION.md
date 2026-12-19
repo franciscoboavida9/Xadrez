@@ -134,7 +134,8 @@ higher). On 250 players of test games:
 | ------- | ---------- | ---------- | ---------- | ---------- |
 | Players | 250        | 14         | 120        | 116        |
 | Before  | 8.2 (+2.8) | 6.3 (+2.9) | 9.2 (+3.4) | 7.3 (+2.2) |
-| Now     | 4.7 (+0.5) | 6.7 (+0.8) | 4.7 (+1.4) | 4.5 (-0.6) |
+| 18 Dec  | 4.7 (+0.5) | 6.7 (+0.8) | 4.7 (+1.4) | 4.5 (-0.6) |
+| Now     | 3.6 (+0.5) | 3.9 (+2.4) | 3.6 (+0.6) | 3.6 (+0.2) |
 
 By chess.com's accuracy:
 
@@ -142,18 +143,41 @@ By chess.com's accuracy:
 | ------- | ----------- | ---------- | ---------- | ---------- | ---------- |
 | Players | 40          | 74         | 83         | 46         | 7          |
 | Before  | 10.8 (+6.5) | 8.8 (+3.2) | 7.5 (+1.8) | 6.9 (+0.9) | 3.7 (+2.4) |
-| Now     | 7.1 (+4.3)  | 4.6 (0.0)  | 4.4 (-0.4) | 3.7 (-0.1) | 2.9 (-1.2) |
+| 18 Dec  | 7.1 (+4.3)  | 4.6 (0.0)  | 4.4 (-0.4) | 3.7 (-0.1) | 2.9 (-1.2) |
+| Now     | 4.6 (+3.3)  | 3.6 (+0.3) | 3.7 (-0.3) | 3.1 (+0.2) | 2.3 (-1.2) |
+
+By the share of the player's moves made with the game already decided (win chance over 90% or under
+10% on Lichess's curve):
+
+|         | Under 20%  | Over 60%   |
+| ------- | ---------- | ---------- |
+| Players | 100        | 16         |
+| 18 Dec  | 4.4 (-2.9) | 5.4 (+5.4) |
+| Now     | 3.2 (-0.7) | 4.1 (+3.7) |
+
+Players 10 or more off: 15 of 250 before (with the mate rule), 7 now. The middle player is 2.9 off
+instead of 3.8.
 
 "Before" is Lichess's formula on the new analysis. The old analysis itself, on the 52 players of the old
 test games, was 9.5 off.
 
-- The formula: a move scores `100 * exp(-11.02 * loss)`, and the game is a power mean of its moves with
-  exponent 0.277. Both constants are in `config.ts`. Book moves count as perfect.
-- It was chosen from 11 formulas by cross-validation on the fit games. More constants did not help.
-- A move's accuracy, its label and the game's accuracy now come from the same loss.
+- The formula (19 December, `fix/accuracy-curve`): a move scores `100 * exp(-15.79 * loss)`, and the
+  game is a power mean of its moves with exponent 0.3153. Book moves count as perfect.
+- **The loss for the accuracy is measured on a flatter win-chance curve** than the labels': Lichess's
+  slope times 0.5282. On Lichess's curve, going from +10 to +5 costs almost nothing, so players who
+  spent the game in decided positions came out too high, and players in balanced games too low.
+  chess.com charges more for those moves. The labels keep Lichess's curve, as chess.com's published
+  limits belong to it. All three constants are in `config.ts`, fitted together.
+- Still: under 60 (by chess.com) comes out about 3 points too high, and so do players with most moves
+  in decided positions (16 players).
+- With the 18 December constants the cross-validated error was 4.19; with the flatter curve 3.57.
+- It was chosen from 12 formulas by cross-validation on the fit games.
+- A move's accuracy and the game's accuracy come from the same loss; the label comes from the same
+  engine scores on Lichess's curve.
 - The Lichess formula in `lichess.ts` was checked against lila's source and gives Lichess's own number for
   all 170 players of 85 public Lichess games.
-- Fast, Deep and phones differ by about 1 point (24 players).
+- Fast, Deep and phones differ by about 1.5-2 points (24 players): phone against Fast 1.9, Deep
+  against Fast 1.4.
 
 ## Estimated Elo (19 December 2026, `elo/opponent`)
 
