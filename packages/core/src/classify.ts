@@ -87,8 +87,8 @@ function allowsMate(move: ParsedMove, before: PositionEval, after: PositionEval)
 /**
  * The mover's win chances before and after the move, on a curve `slope` times as steep as
  * Lichess's, and the share of them (0-1) the move gives up. The engine's own choice loses nothing:
- * any difference is search noise. Walking into a short mate (`intoMate`) costs at least the most a
- * Mistake can, so the accuracy agrees with the label.
+ * any difference is search noise. Walking into a short mate (`intoMate`) costs at least what a
+ * Mistake does, so the accuracy agrees with the label.
  */
 function measure(
   move: ParsedMove,
@@ -103,7 +103,7 @@ function measure(
     best.pv[0] === move.uci
       ? winBefore
       : Math.min(winBefore, winPercent(after.lines[0].score, move.color, slope));
-  const loss = Math.max((winBefore - winAfter) / 100, intoMate ? CONFIG.loss.mistake : 0);
+  const loss = Math.max((winBefore - winAfter) / 100, intoMate ? CONFIG.loss.inaccuracy : 0);
   return { winBefore, winAfter, loss };
 }
 
@@ -155,7 +155,7 @@ export function classifyMove(input: ClassifyInput): {
   });
 
   if (isBook) return result('book');
-  if (intoMate) return result('blunder');
+  if (intoMate && loss <= limits.inaccuracy) return result('mistake');
   // Win chances treat a mate like +10, so a move that keeps +12 would lose nothing. A short mate
   // given up is a missed chance, unless the move is bad enough for a worse label of its own.
   if (missesMate(move, before, after) && loss <= limits.inaccuracy) return result('miss');

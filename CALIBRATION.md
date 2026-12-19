@@ -62,6 +62,33 @@ Longer mates keep their usual labels: from a lost position they are often search
 - Accuracy, average distance from chess.com on the 250 test players: 4.7 → 4.5. Under 60 (by
   chess.com): 7.1 → 5.6, still +2.8 too high.
 
+## Update, 19 December 2026: chess.com's own labels (`labels/chesscom`)
+
+chess.com's Game Review of 63 broad-set games (21 per time class, under 400 to 2400 and up, 126
+players) was read from screenshots into `scripts/.cache/chesscom-labels.json`. 911 of the 912 moves
+with an icon match the PGN; the other is a misread piece on the right square. Every Brilliant, Great,
+Mistake and Blunder has an icon, so `scripts/chesscom-labels.ts` scores each move as one of those four
+or "other" (strict agreement): a wrong Mistake costs as much as a missed one. 37 games are for
+choosing, 26 for testing.
+
+**Allowing mate in 3 or fewer is now at least a Mistake**, not always a Blunder. It is a Blunder only
+if the win chance lost makes it one. 23 of the 4,167 moves change: 22 now have chess.com's label, none
+lost it. The floor of its loss goes from 0.2 to 0.1.
+
+| Strict agreement | Before | Now   |
+| ---------------- | ------ | ----- |
+| Fit, 37 games    | 88.3%  | 88.8% |
+| Test, 26 games   | 87.9%  | 88.5% |
+
+Agreement with the deep search does not change (74.3%).
+
+Tried and not kept:
+
+- Best only for the engine's own choice: agreement with the deep search 74.1% to 72.3%. It brings our
+  number of Best moves closer to chess.com's, but so does turning Best moves into Excellent at random.
+- Mistake from a loss of 0.08 instead of 0.1: 54 moves fixed, 69 newly wrong.
+- A Blunder must also lose material (checked with one exchange): worse on fit and test games.
+
 ## Data
 
 - 600 rated games from chess.com's public API: rapid, blitz and bullet, at least ten moves each. 420 of

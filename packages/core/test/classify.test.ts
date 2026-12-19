@@ -216,11 +216,13 @@ describe('walking into mate', () => {
     return isBook ? { ...r, ...classifyMove({ ...r, isBook: true }) } : r;
   };
 
-  it('is a Blunder for a short mate, even from a lost position', () => {
-    // From -9 a mate costs almost nothing in win chances, yet anyone would call it a blunder.
+  it('is at least a Mistake for a short mate, even from a lost position', () => {
+    // From -9 a mate costs almost nothing in win chances. chess.com calls such moves Mistakes.
     for (const moves of [1, 2, 3])
-      expect(at(cp(-900), blackMates(moves)).classification).toBe('blunder');
-    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.2);
+      expect(at(cp(-900), blackMates(moves)).classification).toBe('mistake');
+    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.1);
+    // From an equal position the loss alone makes it a Blunder.
+    expect(at(cp(0), blackMates(1)).classification).toBe('blunder');
   });
 
   it('is a Blunder rather than a Miss when the mover had a mate of their own', () => {
@@ -238,10 +240,8 @@ describe('walking into mate', () => {
 
   it('does not blame a move when the mate was coming anyway', () => {
     // The best move was mated too, or the second best was, which a short search can miss first.
-    expect(at(blackMates(4), blackMates(2)).classification).not.toBe('blunder');
-    expect(at(cp(-900), blackMates(2), { second: blackMates(3) }).classification).not.toBe(
-      'blunder',
-    );
+    expect(at(blackMates(4), blackMates(2)).classification).toBe('best');
+    expect(at(cp(-900), blackMates(2), { second: blackMates(3) }).classification).toBe('excellent');
     // The engine's own choice.
     expect(at(cp(-900), blackMates(1), { best: 'd1d7' }).classification).toBe('best');
   });
@@ -254,7 +254,7 @@ describe('walking into mate', () => {
   });
 
   it('costs the accuracy as much as the label says', () => {
-    expect(at(cp(-900), blackMates(1)).accuracyLoss).toBeGreaterThanOrEqual(0.2);
+    expect(at(cp(-900), blackMates(1)).accuracyLoss).toBeGreaterThanOrEqual(0.1);
   });
 
   it('counts as a large loss for the opponent’s next move', () => {
