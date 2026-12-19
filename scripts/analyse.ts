@@ -10,6 +10,7 @@
  *   ... --shard=0/2                           a share of the games, to run several side by side
  *   ... --broad                               the broad set of scripts/collect.ts instead
  *   ... --review                              only the games picked for chess.com's Game Review
+ *   ... --accuracies                          the broad-set games with chess.com's accuracies
  */
 import { InferenceSession, Tensor } from 'onnxruntime-node';
 import {
