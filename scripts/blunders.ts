@@ -3,14 +3,12 @@
  * (the Fast evaluations of analyse.ts), writes nothing. Usage: npx tsx scripts/blunders.ts
  *
  * Variants are measured by changing CONFIG in memory for one run of reviewGame, so they go through
- * the app's own code. The flatter curve cannot be set that way: for it, moves that reached the loss
- * ladder (Excellent to Blunder) are put on it again with the loss on CONFIG.accuracy.slope's curve.
+ * the app's own code.
  */
 import {
   CLASSIFICATIONS,
   CONFIG,
   formatScore,
-  moveLoss,
   nodesFor,
   reviewGame,
   searchKey,
@@ -67,7 +65,6 @@ interface Row {
   noMate: Classification;
   border25: Classification;
   border30: Classification;
-  flat: Classification;
   intoMate: boolean;
   rating: number;
 }
@@ -92,21 +89,6 @@ for (const g of games) {
   const b30 = withConfig((c) => (c.loss.mistake = 0.3), review);
   const gameRows = g.parsed.moves.map((move, i): Row => {
     const [before, after] = [evals[i]!, evals[i + 1]!];
-    let flat = now[i]!.classification;
-    if (['excellent', 'good', 'inaccuracy', 'mistake', 'blunder'].includes(flat)) {
-      const loss = moveLoss(move, before, after, CONFIG.accuracy.slope);
-      const l = CONFIG.loss;
-      flat =
-        loss > l.mistake
-          ? 'blunder'
-          : loss > l.inaccuracy || allowsMate(move, before, after)
-            ? 'mistake'
-            : loss > l.good
-              ? 'inaccuracy'
-              : loss > l.excellent
-                ? 'good'
-                : 'excellent';
-    }
     return {
       g,
       move,
@@ -116,7 +98,6 @@ for (const g of games) {
       noMate: noMate[i]!.classification,
       border25: b25[i]!.classification,
       border30: b30[i]!.classification,
-      flat,
       intoMate: now[i]!.classification !== 'book' && allowsMate(move, before, after),
       rating: g.game[move.color].rating,
     };
@@ -258,7 +239,6 @@ line(['variant', 'count', 'diff', 'lost', 'new', 'B/40'], [46, 7, 7, 7, 7, 7]);
 variant('now', (r) => r.now.classification);
 variant('border 0.25', (r) => r.border25);
 variant('border 0.30', (r) => r.border30);
-variant(`flatter curve (slope ${CONFIG.accuracy.slope})`, (r) => r.flat);
 variant('allowsMate only if win before >= 35', (r) =>
   r.intoMate && r.now.winBefore < 35 ? r.noMate : r.now.classification,
 );
@@ -267,7 +247,6 @@ console.log('Where the Blunders that change go:');
 for (const [name, f] of [
   ['border 0.25', (r: Row) => r.border25],
   ['border 0.30', (r: Row) => r.border30],
-  ['flatter curve', (r: Row) => r.flat],
   [
     'allowsMate >= 35',
     (r: Row) => (r.intoMate && r.now.winBefore < 35 ? r.noMate : r.now.classification),
@@ -293,7 +272,7 @@ const show = (title: string, of: Row[]) => {
       `  ${r.g.game.url} ${r.move.moveNumber}${r.move.color === 'white' ? '.' : '...'}${r.move.san} ` +
         `(${r.move.color}, ${r.rating}, ${r.g.game.time_class}) ${formatScore(r.before.lines[0].score)} -> ` +
         `${formatScore(r.after.lines[0].score)}, win ${r.now.winBefore.toFixed(0)} -> ${r.now.winAfter.toFixed(0)}, ` +
-        `loss ${r.now.loss.toFixed(3)}; without rule: ${r.noMate}, flat: ${r.flat}`,
+        `loss ${r.now.loss.toFixed(3)}; without rule: ${r.noMate}`,
     );
 };
 show(

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CONFIG,
   formatScore,
   gameAccuracy,
   lichessAccuracy,
@@ -47,16 +46,7 @@ describe('accuracy like chess.com', () => {
   });
   it('has the fitted constants', () => {
     // A typical game: scripts/fit-accuracy.ts prints the constants behind this.
-    expect(gameAccuracy([0, 0, 0.01, 0.02, 0, 0.05, 0.15, 0, 0.03, 0.3])).toBeCloseTo(53.41, 1);
-  });
-  it('measures losses on a flatter curve than the labels', () => {
-    // Against a drop in a balanced game, going from +10 to +5 costs more than on Lichess's curve:
-    // the game is still won, but chess.com charges for it.
-    const drop = (from: number, to: number, slope?: number) =>
-      winPercentFromCp(from, slope) - winPercentFromCp(to, slope);
-    const share = (slope?: number) => drop(1000, 500, slope) / drop(100, -200, slope);
-    expect(CONFIG.accuracy.slope).toBeLessThan(1);
-    expect(share(CONFIG.accuracy.slope)).toBeGreaterThan(2 * share());
+    expect(gameAccuracy([0, 0, 0.01, 0.02, 0, 0.05, 0.15, 0, 0.03, 0.3])).toBeCloseTo(63.32, 1);
   });
   it('stays between 0 and 100', () => {
     expect(gameAccuracy([1, 1, 1])!).toBeGreaterThanOrEqual(0);

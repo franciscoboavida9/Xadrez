@@ -156,6 +156,48 @@ Most of what is left is one step off, next to a border. Good against bad moves a
 
 ## Accuracy
 
+### The formula since 19 December 2026 (`accuracy/refit`)
+
+A move scores `100 * exp(-56.94 * loss^1.6676)`, with the same loss as its label, and the game is a
+power mean of its moves with exponent 0.424. Book moves count as perfect. **Moves with only one legal
+reply are left out**, of the accuracy and of the label totals: chess.com's totals leave out exactly
+those, for all 126 players of the 63 Game Review games.
+
+Fitted on 988 players of fit games from 2026, 948 of them from the broad set: 639 of its games come
+with chess.com's accuracies. Average distance from chess.com, with the bias in brackets:
+
+| Test games             | Players | Before      | Now         |
+| ---------------------- | ------- | ----------- | ----------- |
+| Broad set              | 392     | 4.49 (-1.3) | 3.24 (+0.5) |
+| Rated under 700        | 119     | 6.86 (-2.1) | 4.36 (+1.2) |
+| Rated 700-1299         | 56      | 4.32 (-1.4) | 3.21 (+0.5) |
+| Rated 1300-2099        | 101     | 3.30 (-1.6) | 2.59 (-0.1) |
+| Rated 2100 and up      | 116     | 3.17 (-0.3) | 2.69 (+0.4) |
+| First set, 2026        | 28      | 2.32 (-0.3) | 3.48 (-0.2) |
+| First set, before 2026 | 222     | 3.86 (+1.0) | 4.97 (+2.5) |
+
+The change on the broad set is -1.23 points, 95% range [-1.63, -0.83] (measured with a slope of 0.963,
+which gives the same numbers).
+
+**chess.com seems to have changed its formula during 2026.** The gate also asked for at most 0.3 worse
+on the first set's test games from 2026, and that failed. The fit games showed why: the new formula is
+closer for November and December 2026 in both sets, the old one for 2022 to 2025. This was then
+checked on 79 games of the account that nothing had used, with the limit of 0.3 set beforehand:
+
+| Unused games of the account | Games | Before | Now  | Change [95%]         |
+| --------------------------- | ----- | ------ | ---- | -------------------- |
+| November-December 2026      | 22    | 3.38   | 2.85 | -0.53 [-1.36, +0.44] |
+| September-October 2026      | 17    | 3.36   | 3.53 | +0.17 [-0.99, +1.19] |
+| Before 2026                 | 40    | 3.07   | 4.14 | +1.07 [+0.05, +2.13] |
+
+So the app follows what chess.com shows today, and is about 1 point further from the accuracies it
+stored for old games. Cross-validated on the fit games: the old formula 4.08, its constants fitted
+again 3.58, with the shape 3.11, with forced moves left out 3.07. A win-chance curve that depends on
+the rating changes nothing (3.07), and a slope other than the labels' (0.96) neither, so the second,
+flatter curve is gone.
+
+### The formula before
+
 Average distance from chess.com's accuracy, in points, with the bias in brackets (above zero: ours is
 higher). On 250 players of test games:
 
