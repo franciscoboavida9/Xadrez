@@ -1,9 +1,10 @@
 /**
- * Our labels against chess.com's own, on the 63 games of scripts/review-sample.ts whose Game Review
- * was read from screenshots into scripts/.cache/chesscom-labels.json.
+ * Our labels against chess.com's own, on the 84 games of scripts/review-sample.ts whose Game Review
+ * was read from screenshots into scripts/.cache/chesscom-labels.json. Games 1-63 are split into fit
+ * and test; games 64-84 are "new": they came after the label rules were chosen.
  *
  * In the move lists, every Brilliant, Great, Mistake and Blunder has an icon (they add up to the
- * totals for all 126 players), so each move is one of those four or "other": the strict metric.
+ * totals for all 168 players), so each move is one of those four or "other": the strict metric.
  * A wrong Mistake costs as much as a missed one. Misses are only partly shown and the other labels
  * hardly at all; for those there are the totals per player.
  *
@@ -43,7 +44,7 @@ export function appLabels(): Labeller {
 
 export function compareAll(label: Labeller): Compared[] {
   const theirs = new Map(chessComReviews().map((r) => [r.uuid, r]));
-  return reviewGames().map((game) => ({
+  return [...reviewGames(), ...reviewGames(2)].map((game) => ({
     game,
     theirs: theirs.get(game.uuid)!,
     ours: label(game),
@@ -93,13 +94,12 @@ export function scoreOf(label: Classification, games: Compared[]) {
 
 if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
   const all = compareAll(appLabels());
-  const fit = all.filter((c) => c.game.set === 'fit');
-  const test = all.filter((c) => c.game.set === 'test');
-  for (const [name, games] of [
-    ['fit', fit],
-    ['test', test],
-    ['all', all],
-  ] as const) {
+  const setOf = ({ game, theirs }: Compared) => (theirs.no > 63 ? 'new' : game.set);
+  const SETS = ['fit', 'test', 'new', 'all'] as const;
+  const inSet = (list: Compared[], set: (typeof SETS)[number]) =>
+    list.filter((c) => set === 'all' || setOf(c) === set);
+  for (const name of SETS) {
+    const games = inSet(all, name);
     console.log(
       `${name}: ${games.length} games, strict agreement ${strictAgreement(games).toFixed(1)}%`,
     );
@@ -117,10 +117,11 @@ if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
   if (save) writeFileSync(file(save), JSON.stringify(all.map((c) => c.ours)));
   if (against) {
     const saved = JSON.parse(readFileSync(file(against), 'utf8')) as Classification[][];
+    if (saved.length !== all.length)
+      throw new Error(`${against} has ${saved.length} games, not ${all.length}: save it again.`);
     const before = all.map((c, i): Compared => ({ ...c, ours: saved[i]! }));
-    for (const set of ['fit', 'test', 'all'] as const) {
-      const of = (list: Compared[]) => list.filter((c) => set === 'all' || c.game.set === set);
-      const { gain, low, high } = strictGain(of(before), of(all));
+    for (const set of SETS) {
+      const { gain, low, high } = strictGain(inSet(before, set), inSet(all, set));
       const [g, l, h] = [gain, low, high].map((x) => x.toFixed(2));
       console.log(`Gain against ${against}, ${set}: ${g} points [${l}, ${h}]`);
     }

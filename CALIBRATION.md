@@ -84,8 +84,33 @@ below that is 3.68 from chess.com instead of 3.65 with the same constants.
 The gain on the test games is 0.59 points, 95% range [0.29, 0.93]. Agreement with the deep search does
 not change (74.3%).
 
+**New games, 20 December.** 21 more games (`npx tsx scripts/review-sample.ts --more`, 42 players) were
+read the same way: all 302 icons match the PGN and the totals. They are called "new" in
+`scripts/chesscom-labels.ts`. Our labels agree with chess.com's on 87.7% of their moves, against 88.7%
+on the first 63 games.
+
+They were the test for rules chosen on the first 63. The condition, set before: the whole 95% range
+of the gain in strict agreement is above 0 on the new games. None meets it, so none is in the app.
+The code of the first two stays on the `labels/great-miss` branch.
+
+| Rule                                                               | First 63 games      | 21 new games        | Fixed / broken, new |
+| ------------------------------------------------------------------ | ------------------- | ------------------- | ------------------- |
+| Great: the best answer when the opponent's move lost more than 0.2 | +0.41 [0.07, 0.75]  | 0.00 [-0.79, 0.87]  | 10 / 10             |
+| Miss: also when the position ends up lost                          | +0.17 [-0.02, 0.40] | +0.07 [-0.24, 0.38] | 5 / 4               |
+| Both                                                               | +0.58 [0.18, 0.99]  | +0.07 [-0.84, 0.94] | 15 / 14             |
+| A win-chance curve steeper by exp(0.3) per 1,000 points over 1200  | +0.48 [-0.05, 0.97] | 0.00 [-0.91, 0.92]  |                     |
+| All three                                                          | +1.01 [0.37, 1.65]  | +0.07 [-1.27, 1.40] |                     |
+
+21 games cannot rule out a small gain. The Great rule does find more of chess.com's Great moves (15 of
+38 instead of 5), but half of the ones it adds are wrong. Leaving out captures of undefended pieces does
+not help: on the first 63 games those are right almost as often as the others (13 of 21, against 21 of 30).
+
 Tried and not kept:
 
+- A larger opening book, from how often positions come up in the broad set: book lengths are exact in
+  35 of 63 games instead of 28, but even a perfect book gains only 0.02 points.
+- At most a Mistake in lost positions, other borders for Blunder, Mistake and Great: none has a
+  clear gain.
 - Best only for the engine's own choice: agreement with the deep search 74.1% to 72.3%. It brings our
   number of Best moves closer to chess.com's, but so does turning Best moves into Excellent at random.
 - Mistake from a loss of 0.08 instead of 0.1: 54 moves fixed, 69 newly wrong.
@@ -442,7 +467,7 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 
 - The deep reference has 1,045 positions instead of about 2,000. To add the rest, set `REFERENCE_GAMES` in
   `calibration.ts` to 38 and run `reference.ts` again; it resumes.
-- chess.com's own labels are known for 63 games only.
+- chess.com's own labels are known for 84 games only.
 - Accuracy under 60 still comes out about 4 points too high (+3.8 for 61 players of test games).
 - The deep reference and `search-tests.ts` still search positions without the game's moves.
 - Phones were simulated with their search budget, not tested on a real one.
@@ -461,7 +486,7 @@ npx tsx scripts/collect.ts 100     # the broad set, 100 games per band (hours; r
 npx tsx scripts/analyse.ts fast    # the engine on all games
 npx tsx scripts/analyse.ts deep 24 # other budgets (also: phone 24)
 npx tsx scripts/lichess.ts         # our Lichess formula against Lichess
-npx tsx scripts/analyse.ts fast --review      # the engine on the 63 Game Review games
+npx tsx scripts/analyse.ts fast --review      # the engine on the 84 Game Review games
 npx tsx scripts/analyse.ts fast --accuracies  # and on broad games with chess.com accuracies
 npx tsx scripts/chesscom-labels.ts # our labels against chess.com's own
 npx tsx scripts/fit-accuracy.ts    # accuracy against chess.com

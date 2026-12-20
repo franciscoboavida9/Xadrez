@@ -205,15 +205,17 @@ export const BROAD = process.argv.includes('--broad');
 export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
 /** The broad-set games picked for chess.com's Game Review (scripts/review-sample.ts). */
 export const REVIEW = process.argv.includes('--review');
-export function reviewGames(): LoadedGame[] {
-  const ids = new Set(readFileSync(`${CACHE}/review-games.csv`, 'utf8').match(/[0-9a-f-]{36}/g));
+/** `list` 2 is the 21 later games: a test for label rules that were chosen on the first 63. */
+export function reviewGames(list: 1 | 2 = 1): LoadedGame[] {
+  const file = `${CACHE}/review-games${list === 2 ? '-2' : ''}.csv`;
+  const ids = new Set(readFileSync(file, 'utf8').match(/[0-9a-f-]{36}/g));
   return broadGames().filter((g) => ids.has(g.uuid));
 }
 /** The broad-set games that come with chess.com's accuracies. */
 export const ACCURACIES = process.argv.includes('--accuracies');
 export const broadWithAccuracies = () => broadGames().filter((g) => g.game.accuracies);
 export const calibrationGames = async () => {
-  if (REVIEW) return reviewGames();
+  if (REVIEW) return [...reviewGames(), ...reviewGames(2)];
   if (ACCURACIES) return broadWithAccuracies();
   return BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
 };
