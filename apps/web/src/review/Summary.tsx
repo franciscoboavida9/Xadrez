@@ -8,7 +8,6 @@ import {
 } from '@chess-review/core';
 import { Link } from 'react-router';
 import { useProfile } from '../library/profiles';
-import { useSettings } from '../settings';
 import { ClassIcon, classColor, CLASS_LABEL, summaryClasses } from './classes';
 import { EvalGraph } from './EvalGraph';
 import { Icon } from './icons';
@@ -31,7 +30,6 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
   const { record, review, elo, left, right, analysis } = ctl;
   const percent = Math.round(analysis.percent);
   const [expanded, setExpanded] = useState(false);
-  const { strength } = useSettings();
   const classes = expanded ? CLASSIFICATIONS : summaryClasses(review.stats).main;
   // The graph opens the review on the move that was clicked.
   const openAt = (ply: number) => {
@@ -52,11 +50,6 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
           <Link to="/" className="cl-tool" aria-label="Back to my games" title="Back to my games">
             <Icon name="back" />
           </Link>
-        }
-        right={
-          <span className="cl-strength" data-strength={strength} title={`${strength} analysis`}>
-            {strength}
-          </span>
         }
       />
       <div className="cl-title">

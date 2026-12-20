@@ -230,9 +230,13 @@ const STRENGTH_LABEL: Record<Strength, string> = {
 export function SettingsForm() {
   const settings = useSettings();
   const [username, setUsername] = useState(settings.username);
+  const [strength, setStrength] = useState(settings.strength);
+  const [saved, setSaved] = useState(false);
+  const changed = username.trim() !== settings.username || strength !== settings.strength;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    updateSettings({ username: username.trim() });
+    updateSettings({ username: username.trim(), strength });
+    setSaved(true);
   };
   return (
     <form className="cl-form" onSubmit={submit}>
@@ -247,35 +251,31 @@ export function SettingsForm() {
             spellCheck={false}
             onChange={(event) => setUsername(event.target.value)}
           />
-          <button
-            type="submit"
-            className="cl-btn cl-btn-primary"
-            disabled={!username.trim() || username.trim() === settings.username}
-          >
-            Save
-          </button>
         </span>
       </label>
       <fieldset>
         <legend>Analysis</legend>
         <span className="cl-form-row">
-          {STRENGTHS.map((strength) => (
-            <label key={strength} className="cl-choice">
+          {STRENGTHS.map((option) => (
+            <label key={option} className="cl-choice">
               <input
                 type="radio"
                 name="strength"
-                checked={settings.strength === strength}
-                onChange={() => updateSettings({ strength })}
+                checked={strength === option}
+                onChange={() => setStrength(option)}
               />
-              {STRENGTH_LABEL[strength]}
+              {STRENGTH_LABEL[option]}
             </label>
           ))}
         </span>
-        <p className="cl-hint">
-          Used for the next game you open, also one you already reviewed. Deep is a bit more exact:
-          some labels and the accuracy can change. The Elo does not depend on it.
-        </p>
       </fieldset>
+      <button
+        type="submit"
+        className="cl-btn cl-btn-primary"
+        disabled={!username.trim() || !changed}
+      >
+        {saved && !changed ? 'Saved' : 'Save'}
+      </button>
       <a className="cl-link cl-source" href={SOURCE} target="_blank" rel="noreferrer">
         Source code (AGPL-3.0)
       </a>
