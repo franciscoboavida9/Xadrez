@@ -117,6 +117,8 @@ if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
   if (save) writeFileSync(file(save), JSON.stringify(all.map((c) => c.ours)));
   if (against) {
     const saved = JSON.parse(readFileSync(file(against), 'utf8')) as Classification[][];
+    if (saved.length !== all.length)
+      throw new Error(`${against} has ${saved.length} games, not ${all.length}: save it again.`);
     const before = all.map((c, i): Compared => ({ ...c, ours: saved[i]! }));
     for (const set of SETS) {
       const { gain, low, high } = strictGain(inSet(before, set), inSet(all, set));

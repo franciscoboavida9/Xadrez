@@ -467,7 +467,7 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 
 - The deep reference has 1,045 positions instead of about 2,000. To add the rest, set `REFERENCE_GAMES` in
   `calibration.ts` to 38 and run `reference.ts` again; it resumes.
-- chess.com's own labels are known for 63 games only.
+- chess.com's own labels are known for 84 games only.
 - Accuracy under 60 still comes out about 4 points too high (+3.8 for 61 players of test games).
 - The deep reference and `search-tests.ts` still search positions without the game's moves.
 - Phones were simulated with their search budget, not tested on a real one.
@@ -486,7 +486,7 @@ npx tsx scripts/collect.ts 100     # the broad set, 100 games per band (hours; r
 npx tsx scripts/analyse.ts fast    # the engine on all games
 npx tsx scripts/analyse.ts deep 24 # other budgets (also: phone 24)
 npx tsx scripts/lichess.ts         # our Lichess formula against Lichess
-npx tsx scripts/analyse.ts fast --review      # the engine on the 63 Game Review games
+npx tsx scripts/analyse.ts fast --review      # the engine on the 84 Game Review games
 npx tsx scripts/analyse.ts fast --accuracies  # and on broad games with chess.com accuracies
 npx tsx scripts/chesscom-labels.ts # our labels against chess.com's own
 npx tsx scripts/fit-accuracy.ts    # accuracy against chess.com
