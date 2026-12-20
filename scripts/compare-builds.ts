@@ -55,7 +55,7 @@ async function run({ url, engines }: (typeof variants)[number]): Promise<Times> 
   const [whole, review, elo] = await Promise.all([
     at('[data-whole="true"], [data-provisional="false"]'),
     at('[data-provisional="false"]'),
-    at('.cl-elo:has-text("0")'),
+    at('.cl-row:has-text("Estimated Elo") .cl-box:has-text("0")'),
   ]);
   await close();
   return { whole, review, elo };

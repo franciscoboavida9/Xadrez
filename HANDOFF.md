@@ -1,4 +1,4 @@
-# Handoff, 13 December 2026 (updated 19 December)
+# Handoff, 13 December 2026 (updated 20 December)
 
 **Start here in a new session.** Then `DESIGN_BRIEF.md` (how it should look) and `SPEC.md` (the
 original request, with corrections at the top).
@@ -22,7 +22,7 @@ engines and a smaller rating model.
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
 `CALIBRATION.md`). Those 21 are used up as a test now: a new label rule needs other games.
 
-**Summary design, 20 December** (`ui/summary`, was `fefeafa` on `prototype/chesscom-wood`): names, avatars
+**Summary design, 20 December** (on `ui/summary` until Francisco says to merge it; was `fefeafa` on `prototype/chesscom-wood`): names, avatars
 and accuracy together, a green edge for the winner and coloured zeros. Checked with the new numbers at
 computer, laptop and phone sizes.
 
