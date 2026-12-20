@@ -224,7 +224,7 @@ const SOURCE = 'https://github.com/franciscoboavida9/chess-review';
 
 const STRENGTH_LABEL: Record<Strength, string> = {
   fast: 'Fast',
-  deep: 'Deep (about 5 times slower)',
+  deep: 'Deep (about 3 times slower)',
 };
 
 export function SettingsForm() {
@@ -271,6 +271,10 @@ export function SettingsForm() {
             </label>
           ))}
         </span>
+        <p className="cl-hint">
+          Used for the next game you open, also one you already reviewed. Deep is a bit more exact:
+          some labels and the accuracy can change. The Elo does not depend on it.
+        </p>
       </fieldset>
       <a className="cl-link cl-source" href={SOURCE} target="_blank" rel="noreferrer">
         Source code (AGPL-3.0)
