@@ -1,6 +1,6 @@
 {
-  "name": "Game Review",
-  "short_name": "Game Review",
+  "name": "Xadrez",
+  "short_name": "Xadrez",
   "id": "/",
   "start_url": "/",
   "display": "standalone",

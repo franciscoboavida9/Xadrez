@@ -45,7 +45,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
       data-whole={analysis.whole}
     >
       <PanelHead
-        title="Game Review"
+        title="Xadrez"
         left={
           <Link to="/" className="cl-tool" aria-label="Back to my games" title="Back to my games">
             <Icon name="back" />

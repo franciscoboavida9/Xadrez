@@ -13,7 +13,7 @@ export function Review({ ctl }: { ctl: ReviewController }) {
       <PanelHead
         // Labels can still change until the analysis is done, so this says that it is not.
         title={
-          done ? 'Game Review' : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`
+          done ? 'Xadrez' : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`
         }
         left={
           <button
