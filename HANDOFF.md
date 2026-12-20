@@ -1,4 +1,4 @@
-# Handoff, 13 December 2026 (updated 19 December)
+# Handoff, 13 December 2026 (updated 20 December)
 
 **Start here in a new session.** Then `DESIGN_BRIEF.md` (how it should look) and `SPEC.md` (the
 original request, with corrections at the top).
@@ -22,9 +22,9 @@ engines and a smaller rating model.
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
 `CALIBRATION.md`). Those 21 are used up as a test now: a new label rule needs other games.
 
-**Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
-accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not
-been tested together with the new numbers.
+**Summary design, 20 December** (on `ui/summary` until Francisco says to merge it; was `fefeafa` on `prototype/chesscom-wood`): names, avatars
+and accuracy together, a green edge for the winner and coloured zeros. Checked with the new numbers at
+computer, laptop and phone sizes.
 
 The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
 Lichess.
@@ -38,7 +38,7 @@ or merge a PR, and ask before deploying.
 - Checked in a real browser at 1440x1000, 1366x768 and 390x844, with saved chess.com data: list,
   "Load more", live analysis, summary, review, back, refresh, Paste PGN, username, fast/deep.
 - Live sync with chess.com was checked on the parked version, which uses the same client. Avatars and
-  flags were not checked live.
+  flags were checked live on 13 December. Screenshots use saved games, so they show the grey pawn instead.
 
 | Timing (laptop, production build, 40-move game) | 19 December, evening     |
 | ----------------------------------------------- | ------------------------ |
@@ -55,11 +55,9 @@ The laptop slows down under long load. Measured back to back while warm, the par
 
 Francisco wants to keep improving the UI, and maybe add a backend later. Ask what to start with.
 
-1. `fefeafa` first (see above): start the next UI branch from `main`, bring it in and check the summary in
-   a browser.
-2. UI improvements. Board and pieces stay as they are.
-3. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
-4. Decide what comes back from `BACKLOG.md`.
+1. UI improvements. Board and pieces stay as they are.
+2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
+3. Decide what comes back from `BACKLOG.md`.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
 
@@ -94,6 +92,6 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - `scripts/.cache/` (downloaded games, calibration data) is not in git and exists only on this laptop.
   The scripts download the games again when needed.
 - **Licence:** AGPL-3.0-or-later, because of Stockfish, Merida, the board and Maia (credits in
-  `README.md`). The settings link to the GitHub repo, which is private today: make it public (or
-  give friends access) for the link to work. The look imitates chess.com; Francisco plans his own style before going public.
+  `README.md`). The settings link to the GitHub repo, which stays private: the app is only for
+  friends, so give them access to the repo, or the code when they ask.
 - Not tested on a real phone.

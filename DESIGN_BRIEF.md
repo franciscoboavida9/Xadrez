@@ -7,6 +7,9 @@
 **Locked on 13 December 2026:** the Merida pieces and the `wood4` board. Francisco is happy with them, so
 do not change them unless asked. The rest of the look is still open.
 
+In the summary: counts keep their class colour when they are 0, and each player is a column of name,
+picture (green edge for the winner) and accuracy, without the rating.
+
 It was written for three review designs and refines section 3.4 of `SPEC.md`.
 
 ## Guidance from Francisco
