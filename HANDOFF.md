@@ -18,9 +18,9 @@ the engine is done, with the Elo following. `CALIBRATION.md` has every measureme
 63 games, an Elo for strong players, a first look at the whole game after about 2 seconds, up to 11
 engines and a smaller rating model.
 
-**Waiting:** `labels/great-miss` (pushed): Great for the best answer to a mistake, and Miss from any
-position. It was chosen on those 63 games, so it needs new ones first: the 21 in `review-games-2.html`
-(`scripts/review-sample.ts --more`). Merge it if `chesscom-labels.ts` shows a gain on them.
+**Don't merge** `labels/great-miss` (pushed): Great for the best answer to a mistake, and Miss from any
+position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
+`CALIBRATION.md`). Those 21 are used up as a test now: a new label rule needs other games.
 
 **Not merged:** commit `fefeafa` on `prototype/chesscom-wood`, the summary with names, avatars and
 accuracy together and coloured zeros. Francisco asked for it. It merges without conflicts, but has not
