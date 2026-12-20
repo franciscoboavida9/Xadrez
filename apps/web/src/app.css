@@ -43,21 +43,6 @@
 .cl-head > :last-child {
   justify-self: end;
 }
-/* Which analysis the summary shows */
-.cl-strength {
-  margin-right: 10px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--button);
-  font-size: 14px;
-  font-weight: 700;
-  text-transform: capitalize;
-  color: var(--muted);
-}
-.cl-strength[data-strength='deep'] {
-  background: var(--accent);
-  color: #fff;
-}
 .cl-title {
   padding: clamp(8px, 1.4dvh, 16px) 24px 0;
   text-align: center;
@@ -247,11 +232,6 @@ textarea.cl-field {
   min-height: 44px;
   padding-right: 14px;
   cursor: pointer;
-}
-.cl-hint {
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--muted);
 }
 .cl-choice input {
   width: 20px;
