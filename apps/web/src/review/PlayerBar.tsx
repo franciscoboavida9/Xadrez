@@ -15,7 +15,7 @@ const SPECIAL_FLAGS: Record<string, string> = {
 };
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
-function Flag({ country }: { country: string | null }) {
+export function Flag({ country, width = 24 }: { country: string | null; width?: number }) {
   if (!country || !/^[A-Z]{2}$/.test(country)) return null;
   const special = SPECIAL_FLAGS[country];
   // Other X codes, such as XX for "International", have no flag.
@@ -26,8 +26,8 @@ function Flag({ country }: { country: string | null }) {
       src={`/flags/${special ?? country.toLowerCase()}.svg`}
       alt={name}
       title={name}
-      width={24}
-      height={18}
+      width={width}
+      height={width * 0.75}
       style={{ borderRadius: 3, flexShrink: 0 }}
     />
   );

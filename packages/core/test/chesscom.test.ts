@@ -57,6 +57,21 @@ describe('ChessComClient', () => {
     expect(peak).toBe(1);
   });
 
+  it('lets waiting games go ahead of waiting profiles', async () => {
+    const order: string[] = [];
+    const fetch = vi.fn(async (url: string) => {
+      order.push(url.split('/player/')[1]!);
+      return json({ games: [] });
+    });
+    const client = new ChessComClient({ fetch: fetch as unknown as typeof globalThis.fetch });
+    await Promise.all([
+      client.profile('a'),
+      client.profile('b'),
+      client.monthGames('me', '2026/01'),
+    ]);
+    expect(order).toEqual(['a', 'me/games/2026/01', 'b']);
+  });
+
   it('gives up on a request that never answers, and keeps the queue moving', async () => {
     const fetch = vi
       .fn()

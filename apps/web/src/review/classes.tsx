@@ -32,11 +32,15 @@ const question = (x: number) => (
   </g>
 );
 
+export const STAR = (
+  <path d="m12 4.3 2.3 4.9 5.3.7-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.7z" />
+);
+
 /** The usual chess.com signs, drawn by us on a 24x24 grid. */
 const SYMBOL: Record<Classification, ReactNode> = {
   brilliant: [exclamation(8.9), exclamation(15.1)],
   great: exclamation(12),
-  best: <path d="m12 4.3 2.3 4.9 5.3.7-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.7z" />,
+  best: STAR,
   excellent: (
     <path d="M5.5 11h2.7v7.2H5.5zM9.3 11l2.5-3.2.3-3c1.9-.3 2.9 1 2.7 2.7L14.4 9.7h3.3c1 0 1.6.8 1.4 1.7l-1.2 5.4c-.2.9-.9 1.4-1.7 1.4h-5.1l-1.8-.8z" />
   ),

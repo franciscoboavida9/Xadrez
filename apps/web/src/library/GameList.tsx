@@ -2,11 +2,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
-import { STRENGTHS, type Strength } from '@chess-review/core';
+import { Avatar, Flag } from '../review/PlayerBar';
+import { STAR } from '../review/classes';
+import { STRENGTHS, type ByColor, type Strength } from '@chess-review/core';
 import { updateSettings, useSettings } from '../settings';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
+import { ownAccuracies } from './accuracy';
 import { colorOf, formatTimeControl, outcomeFor } from './games';
+import { Glyph } from './glyphs';
+import { useProfile } from './profiles';
 import { addPgn, olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
 
 /** Where the list was left, so coming back from a game shows the same place. */
@@ -15,6 +20,10 @@ const left = { username: '', oldest: null as string | null, scroll: 0 };
 /** Step 1: pick a game. */
 export function GameList({ username }: { username: string }) {
   const { games, busy, status, hasMore, sync, loadMore } = useGames(username);
+  const { strength } = useSettings();
+  const analysed = useKept(
+    useStored(async () => games && ownAccuracies(games, strength), [games, strength]),
+  );
   const [open, setOpen] = useState<'settings' | 'pgn' | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const filled = Boolean(games?.length);
@@ -63,9 +72,19 @@ export function GameList({ username }: { username: string }) {
       {open === 'settings' && <SettingsForm />}
       {open === 'pgn' && <PgnForm />}
       <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>
-        {games?.map((game) => (
-          <GameRow key={game.id} game={game} username={username} />
-        ))}
+        {games?.map((game, i) => {
+          const day = dayOf(game);
+          const previous = games[i - 1];
+          return (
+            <GameRow
+              key={game.id}
+              game={game}
+              username={username}
+              day={previous && dayOf(previous) === day ? null : day}
+              accuracies={analysed && (analysed.get(game.id) ?? game.chesscomAccuracy)}
+            />
+          );
+        })}
       </ul>
       <footer className="cl-games-footer">
         <button
@@ -87,6 +106,13 @@ export function GameList({ username }: { username: string }) {
       </footer>
     </section>
   );
+}
+
+/** The last loaded value while a new one loads, so the page does not jump. */
+function useKept<T>(loaded: T | undefined): T | undefined {
+  const [kept, setKept] = useState(loaded);
+  if (loaded !== undefined && loaded !== kept) setKept(loaded);
+  return kept;
 }
 
 /** One player's games from the newest month with games, going back a month per "Load more". */
@@ -154,66 +180,117 @@ function useGames(username: string) {
       return `${username} · games since ${name}`;
     });
 
-  const loaded = useStored(async () => {
-    if (!oldest) return [];
-    const games = await store.listGames(startOfMonth(oldest));
-    return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
-  }, [oldest, username]);
-  // Keep showing the old list while the longer one loads, so the page does not jump.
-  const [games, setGames] = useState(loaded);
-  if (loaded && loaded !== games) setGames(loaded);
+  const games = useKept(
+    useStored(async () => {
+      if (!oldest) return [];
+      const games = await store.listGames(startOfMonth(oldest));
+      return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
+    }, [oldest, username]),
+  );
   return { games, busy, status, hasMore, sync, loadMore };
 }
 
-const OUTCOME = {
-  win: { label: 'Won', color: 'var(--c-best)' },
-  loss: { label: 'Lost', color: 'var(--c-blunder)' },
-  draw: { label: 'Drew', color: 'var(--muted)' },
-  unknown: { label: 'Open', color: 'var(--muted)' },
-};
+const SPEED = {
+  bullet: { glyph: 'bullet', label: 'Bullet' },
+  blitz: { glyph: 'blitz', label: 'Blitz' },
+  rapid: { glyph: 'rapid', label: 'Rapid' },
+  daily: { glyph: 'correspondence', label: 'Daily' },
+  unknown: null,
+} as const;
+const OUTCOME = { win: 'Won', loss: 'Lost', draw: 'Drew' };
 
-function GameRow({ game, username }: { game: GameInfo; username: string }) {
-  const color = colorOf(game, username) ?? 'white';
-  const me = game[color];
-  const opponent = game[color === 'white' ? 'black' : 'white'];
-  const outcome = OUTCOME[outcomeFor(game, color)];
+function dayOf(game: GameInfo): string {
   const played = new Date(game.playedAt);
-  const date = played.toLocaleDateString('en-GB', {
+  return played.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     ...(played.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
   });
+}
+
+/** Whether an element has been on screen for a moment, so not just scrolled past. */
+function useSeen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen || !ref.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver((entries) => {
+      clearTimeout(timer);
+      if (entries.at(-1)?.isIntersecting) timer = setTimeout(() => setSeen(true), 150);
+    });
+    observer.observe(ref.current);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [seen]);
+  return { ref, seen };
+}
+
+function GameRow({
+  game,
+  username,
+  day,
+  accuracies,
+}: {
+  game: GameInfo;
+  username: string;
+  /** Heading above the first game of a day. */
+  day: string | null;
+  /** Null without any, undefined while loading. */
+  accuracies: ByColor<number> | null | undefined;
+}) {
+  const { ref, seen } = useSeen<HTMLLIElement>();
+  const color = colorOf(game, username) ?? 'white';
+  const opponent = game[color === 'white' ? 'black' : 'white'];
+  // chess.com takes one request at a time, so only the rows on screen ask for a picture.
+  const profile = useProfile(opponent.name, seen);
+  const speed = SPEED[game.timeClass];
+  const outcome = outcomeFor(game, color);
+  const accuracy = accuracies?.[color].toFixed(1);
   return (
-    <li>
+    <li ref={ref}>
+      {day && <h2 className="cl-day">{day}</h2>}
       <Link to={`/game/${game.id}`} className="cl-game">
-        <span
-          className="cl-outcome"
-          style={{
-            color: outcome.color,
-            background: `color-mix(in srgb, ${outcome.color} 16%, transparent)`,
-          }}
-          title={game.ending ? `by ${game.ending}` : undefined}
-        >
-          {outcome.label}
+        <span className="cl-game-time">
+          {speed && (
+            <span role="img" aria-label={speed.label} data-speed={game.timeClass}>
+              <Glyph name={speed.glyph} size={24} />
+            </span>
+          )}
+          <small>{formatTimeControl(game.timeControl)}</small>
         </span>
-        <span className="cl-game-text">
-          <span className="cl-game-names">
+        <Avatar url={profile?.avatar ?? null} size="var(--list-avatar)" />
+        <span className="cl-game-name">
+          <strong>{opponent.name}</strong>
+          <span>({opponent.rating ?? '?'})</span>
+          <Flag country={profile?.country ?? null} width={18} />
+        </span>
+        <span className="cl-outcome" data-outcome={outcome}>
+          {outcome !== 'unknown' && (
             <span
               role="img"
-              aria-label={`I played ${color}`}
-              className="cl-game-color"
-              data-color={color}
-            />
-            <strong>{opponent.name}</strong>
-            <span>({opponent.rating ?? '?'})</span>
-          </span>
-          <span className="cl-game-details">
-            {[`My rating ${me.rating ?? '?'}`, formatTimeControl(game.timeControl), date]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
+              aria-label={OUTCOME[outcome]}
+              title={game.ending ? `by ${game.ending}` : undefined}
+            >
+              <Glyph name={outcome} size={20} />
+            </span>
+          )}
         </span>
-        <Icon name="next" size={20} />
+        {accuracies === undefined ? null : accuracy ? (
+          <span className="cl-game-accuracy" title="Accuracy">
+            {accuracy}
+          </span>
+        ) : (
+          <span className="cl-game-review" role="img" aria-label="Review">
+            <span>Review</span>
+            <svg viewBox="0 0 24 24" width={28} height={28}>
+              <circle cx="12" cy="12" r="11" fill="#fff" />
+              <g fill="var(--accent-edge)">{STAR}</g>
+            </svg>
+          </span>
+        )}
       </Link>
     </li>
   );
