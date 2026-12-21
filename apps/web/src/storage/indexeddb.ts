@@ -85,6 +85,9 @@ export class GameStore {
   }
 
   getAnalysis = (key: string) => this.db.analyses.get(key);
+  /** The ones that exist, in no fixed relation to `keys`. */
+  getAnalyses = async (keys: string[]): Promise<AnalysisRecord[]> =>
+    (await this.db.analyses.bulkGet(keys)).filter((analysis) => analysis !== undefined);
   /** Saves a finished analysis, and forgets the positions that were saved on the way. */
   async putAnalysis(analysis: AnalysisRecord): Promise<void> {
     await this.db.transaction('rw', this.db.analyses, this.db.partials, async () => {

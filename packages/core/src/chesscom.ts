@@ -32,6 +32,8 @@ export class ChessComError extends Error {
   }
 }
 
+type Job = () => Promise<void>;
+
 export interface ChessComClientOptions {
   fetch?: typeof fetch;
   maxRetries?: number;
@@ -56,7 +58,8 @@ export interface ChessComProfile {
  * No custom headers on purpose: they trigger a CORS preflight that chess.com answers with 403.
  */
 export class ChessComClient {
-  private queue: Promise<unknown> = Promise.resolve();
+  private readonly waiting: { games: Job[]; profiles: Job[] } = { games: [], profiles: [] };
+  private busy = false;
   private readonly fetchFn: typeof fetch;
   private readonly maxRetries: number;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -82,12 +85,15 @@ export class ChessComClient {
   }
 
   /**
-   * Avatar and country of a player; both null for a player chess.com does not know. It waits in
-   * the same queue as game downloads, as chess.com asks.
+   * Avatar and country of a player; both null for a player chess.com does not know. Game downloads
+   * that are waiting go first.
    */
   async profile(username: string): Promise<ChessComProfile> {
     try {
-      const body = await this.get<{ avatar?: string; country?: string }>(player(username));
+      const body = await this.get<{ avatar?: string; country?: string }>(
+        player(username),
+        'profiles',
+      );
       return { avatar: body.avatar ?? null, country: body.country?.split('/').pop() ?? null };
     } catch (error) {
       if (error instanceof ChessComError && error.status === 404)
@@ -96,10 +102,19 @@ export class ChessComClient {
     }
   }
 
-  private get<T>(url: string): Promise<T> {
-    const run = this.queue.then(() => this.request<T>(url));
-    this.queue = run.catch(() => undefined);
-    return run;
+  private get<T>(url: string, kind: 'games' | 'profiles' = 'games'): Promise<T> {
+    return new Promise((resolve, reject) => {
+      this.waiting[kind].push(() => this.request<T>(url).then(resolve, reject));
+      void this.drain();
+    });
+  }
+
+  private async drain(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const { games, profiles } = this.waiting;
+    for (let job; (job = games.shift() ?? profiles.shift());) await job();
+    this.busy = false;
   }
 
   private async request<T>(url: string): Promise<T> {
