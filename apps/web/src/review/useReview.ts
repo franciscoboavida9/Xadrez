@@ -90,6 +90,7 @@ export function useReview(data: ReviewData) {
         ArrowUp: () => jump(0),
         ArrowDown: () => jump(last),
         f: flip,
+        F: flip,
       };
       const action = actions[event.key];
       if (!action) return;
