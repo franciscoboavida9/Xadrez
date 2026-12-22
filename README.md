@@ -1,7 +1,8 @@
 # chess-review
 
-A personal game review for chess.com games, in the style of chess.com's own: accuracy, move labels
-(Brilliant to Blunder), an eval graph, short explanations and an estimated Elo per player.
+The app is called **Xadrez**: a personal game review for chess.com games, in the style of
+chess.com's own: accuracy, move labels (Brilliant to Blunder), an eval graph, short explanations and an
+estimated Elo per player.
 
 **Live:** https://chess-review-two-blue.vercel.app/
 
@@ -45,8 +46,9 @@ PGN" for any other game.
   - `analysis/`, `engine/`: running Stockfish over a game.
   - `review/`: board, summary and move-by-move review.
   - `storage/`: IndexedDB.
-- `scripts`: timing and screenshot tools. Their data goes to `scripts/.cache`, which is not in git
-  because it holds real games.
+- `scripts`: the calibration behind the accuracy, labels and Elo, and tools for timing, screenshots, icons
+  and the opening book. Their data goes to `scripts/.cache`, which is not in git because it holds real
+  games.
 
 ## How the numbers are made
 
@@ -54,7 +56,7 @@ PGN" for any other game.
   penalty for the winning chances it gives up: little for small losses, a lot for big ones. Bad moves
   count for more in the game's average, and moves with only one legal reply do not count at all, as on
   chess.com. The three constants are fitted on games with chess.com's own numbers; on other recent games
-  the result is about 3.2 points off on average. Lichess's formula is in `lichess.ts`, for comparison.
+  the result is about 3.2 points off on average.
 - **Move labels** come from the share of winning chances a move gives up. Brilliant, Great and Miss
   have extra rules, because chess.com's are secret.
 - **Best** is the engine's choice, or a move that gives up less than 0.5% win chance, which is less than

@@ -39,9 +39,8 @@ with `DESIGN_BRIEF.md`, those two are right.
 
 **Accuracy and labels (4.2, 4.3)**
 
-- The app uses a formula fitted to chess.com's accuracies instead of Lichess's. Lichess's is kept in
-  `lichess.ts` and gives the same numbers as Lichess itself. It adds 1 point to every move's accuracy
-  (capped at 100) and caps evaluations at 1000 centipawns.
+- The app uses a formula fitted to chess.com's accuracies instead of Lichess's. Lichess's also adds
+  1 point to every move's accuracy (capped at 100) and caps evaluations at 1000 centipawns.
 - A move that loses less than 0.5% win chance is Best, even if the engine preferred another one.
 - chess.com also adjusts its labels to the player's rating, so ours will not always match.
 

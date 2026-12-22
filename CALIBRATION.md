@@ -4,7 +4,8 @@ How well the three numbers hold up on real games, before and after the changes o
 `fix/analysis-numbers`. The update of 18 December is the next section; the rest is the measurement
 of 13 December, with its tables brought up to date where the update changed them. Every number comes
 from a script in `scripts/` that reads `scripts/.cache/`. That folder has real games in it, so it is
-not in git.
+not in git. Scripts for questions that are answered, and comparisons with older versions of the app, were
+removed on 22 December 2026; they are in git at `07bd945`.
 
 ## Update, 18 December 2026 (`fix/correctness`)
 
@@ -39,8 +40,8 @@ budget). The 94 games missing before are now included.
 - The label rules apply to the deep search too, so the reference itself has fewer Great moves (12
   instead of 31) and more Miss (25 instead of 21). The agreement says the labels hold up with a
   smaller search, not that they match chess.com.
-- The label tables come from the searches saved by `search-tests.ts`, which were made without the
-  game's moves. Repetitions are rare in these 1,045 positions, so this changes little.
+- The label tables come from saved searches that were made without the game's moves.
+  Repetitions are rare in these 1,045 positions, so this changes little.
 - Later the same day, 37 of the deep search's 1,059 positions turned out to list a move twice among
   its best three (a parsing slip, see `refactor/cleanup`). They were searched again; the numbers
   above and the table below include that.
@@ -84,8 +85,8 @@ below that is 3.68 from chess.com instead of 3.65 with the same constants.
 The gain on the test games is 0.59 points, 95% range [0.29, 0.93]. Agreement with the deep search does
 not change (74.3%).
 
-**New games, 20 December.** 21 more games (`npx tsx scripts/review-sample.ts --more`, 42 players) were
-read the same way: all 302 icons match the PGN and the totals. They are called "new" in
+**New games, 20 December.** 21 more games (42 players) were read the same way: all 302 icons
+match the PGN and the totals. They are called "new" in
 `scripts/chesscom-labels.ts`. Our labels agree with chess.com's on 87.7% of their moves, against 88.7%
 on the first 63 games.
 
@@ -276,7 +277,7 @@ test games, was 9.5 off.
 - It was chosen from 12 formulas by cross-validation on the fit games.
 - A move's accuracy and the game's accuracy come from the same loss; the label comes from the same
   engine scores on Lichess's curve.
-- The Lichess formula in `lichess.ts` was checked against lila's source and gives Lichess's own number for
+- Our copy of the Lichess formula was checked against lila's source and gives Lichess's own number for
   all 170 players of 85 public Lichess games.
 - Fast, Deep and phones differ by about 1.5-2 points (24 players): phone against Fast 1.9, Deep
   against Fast 1.4.
@@ -399,7 +400,7 @@ on screen while it is refined. Same benchmark as below, 11 engines:
 | Without first look | 4.63 s                 | 4.63 s       | 7.16 s |
 | With first look    | **1.76 s**             | 5.17 s       | 7.79 s |
 
-What changes after the first look (`scripts/quick-pass.ts`, 24 games, 1,589 moves):
+What changes after the first look (24 games, 1,589 moves):
 
 | Nodes | Labels that change | Between good and bad | Accuracy, points |
 | ----- | ------------------ | -------------------- | ---------------- |
@@ -425,7 +426,7 @@ turns on a 12-thread laptop on mains power, from the click to the result:
   Five more engines take about 690 MB. Other computers keep 6, phones 3. Results are the same with any
   number. Weaker computers were not tested.
 - The second-best move is searched only when Great or Brilliant is still possible: 27% fewer of those
-  searches, and no label changes in 1,291 games (`scripts/second-lines.ts`).
+  searches, and no label changes in 1,291 games.
 
 ### A smaller rating model (19 December 2026, `perf/small-maia`)
 
@@ -469,30 +470,22 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 
 ## Not done
 
-- The deep reference has 1,045 positions instead of about 2,000. To add the rest, set `REFERENCE_GAMES` in
-  `calibration.ts` to 38 and run `reference.ts` again; it resumes.
+- The deep reference has 1,045 positions instead of about 2,000.
 - chess.com's own labels are known for 84 games only.
 - Accuracy under 60 still comes out about 4 points too high (+3.8 for 61 players of test games).
-- The deep reference and `search-tests.ts` still search positions without the game's moves.
+- The deep reference and the search tests looked at positions without the game's moves.
 - Phones were simulated with their search budget, not tested on a real one.
 
 ## Reproduce
 
 ```
-npx tsx scripts/reference.ts       # deep search, about an hour
-npx tsx scripts/search-tests.ts    # the ways of searching
-npx tsx scripts/before.ts          # the old code (needs the worktree named in the file)
-npx tsx scripts/labels.ts          # label tables
-npx tsx scripts/timing.ts 4        # old against new
-npx tsx scripts/analyse.ts maia    # Maia-3 at the 3 old ratings (add --broad or --own for those sets)
-npx tsx scripts/analyse.ts maia-fine --broad  # Maia-3 every 300 points (--shard=0/2 to split)
+npx tsx scripts/analyse.ts maia-fine --broad  # Maia-3 every 300 points (also --own; --shard=0/2 to split)
 npx tsx scripts/collect.ts 100     # the broad set, 100 games per band (hours; resumes)
 npx tsx scripts/analyse.ts fast    # the engine on all games
 npx tsx scripts/analyse.ts deep 24 # other budgets (also: phone 24)
-npx tsx scripts/lichess.ts         # our Lichess formula against Lichess
 npx tsx scripts/analyse.ts fast --review      # the engine on the 84 Game Review games
 npx tsx scripts/analyse.ts fast --accuracies  # and on broad games with chess.com accuracies
 npx tsx scripts/chesscom-labels.ts # our labels against chess.com's own
-npx tsx scripts/fit-accuracy.ts    # accuracy against chess.com
+npx tsx scripts/fit-accuracy.ts    # accuracy against chess.com (--test for the test games)
 npx tsx scripts/fit-elo.ts         # fits and writes model.json
 ```
