@@ -2,12 +2,9 @@ import { useState } from 'react';
 import { formatScore, type ParsedMove } from '@chess-review/core';
 import { ClassIcon } from './classes';
 import { Icon } from './icons';
-import { headline, type ReviewController } from './useReview';
+import { headline, numbered, type ReviewController } from './useReview';
 
 const LINE_LENGTH = 8;
-
-const numbered = (moveNumber: number, color: ParsedMove['color'], san: string) =>
-  `${moveNumber}${color === 'white' ? '.' : '…'} ${san}`;
 
 /** Numbers a line of moves that starts where `move` was played: "13… Nxe4 14. Bb4 Re8". */
 function lineText(move: ParsedMove, line: string[]): string {
@@ -17,11 +14,8 @@ function lineText(move: ParsedMove, line: string[]): string {
     .map((san, i) => {
       const white = (i + offset) % 2 === 0;
       if (!white && i > 0) return san;
-      return numbered(
-        move.moveNumber + Math.floor((i + offset) / 2),
-        white ? 'white' : 'black',
-        san,
-      );
+      const moveNumber = move.moveNumber + Math.floor((i + offset) / 2);
+      return numbered({ moveNumber, color: white ? 'white' : 'black', san });
     })
     .join(' ');
 }
@@ -43,12 +37,10 @@ export function Feedback({ ctl }: { ctl: ReviewController }) {
               <Icon name={current ? 'clock' : 'play'} size={26} />
             </span>
           )}
-          <p className="cl-headline">
-            {current && !review ? 'Analysing this move…' : headline(ctl)}
-          </p>
+          <p className="cl-headline">{headline(ctl)}</p>
           <p className="cl-played">
             {current
-              ? `Played: ${numbered(current.move.moveNumber, current.move.color, current.move.san)}`
+              ? `Played: ${numbered(current.move)}`
               : (ctl.review.opening?.name ?? `${last} half-moves`)}
           </p>
           {(review || !current) && (

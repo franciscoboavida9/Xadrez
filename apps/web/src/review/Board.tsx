@@ -1,15 +1,8 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type PieceRenderObject } from 'react-chessboard';
-import {
-  formatScore,
-  toCappedCp,
-  winPercentFromCp,
-  type ByColor,
-  type Color,
-  type Score,
-} from '@chess-review/core';
+import { formatScore, type ByColor, type Color, type Score } from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
-import type { ReviewController } from './useReview';
+import { whiteShare, type ReviewController } from './useReview';
 /** Lichess's "wood4" board. Credits are in README.md. */
 import boardImage from './board.jpg';
 
@@ -143,12 +136,7 @@ function SquareBadge({
 
 /** White's share of the bar follows the win chance, so big advantages do not all look alike. */
 function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
-  const share =
-    score.kind === 'mate'
-      ? score.winner === 'white'
-        ? 100
-        : 0
-      : winPercentFromCp(toCappedCp(score));
+  const share = whiteShare(score);
   const whiteAtBottom = orientation === 'white';
   const whiteAhead = share >= 50;
   return (
