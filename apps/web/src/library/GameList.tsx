@@ -4,7 +4,7 @@ import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
 import { Avatar, Flag } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
-import type { ByColor } from '@chess-review/core';
+import type { ByColor, TimeClass } from '@chess-review/core';
 import { useSettings } from '../settings';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
@@ -16,11 +16,19 @@ import { useProfile } from './profiles';
 import { olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
 
 /** Where the list was left, so coming back from a game shows the same place. */
-const left = { username: '', oldest: null as string | null, scroll: 0 };
+const left = {
+  username: '',
+  oldest: null as string | null,
+  speed: null as TimeClass | null,
+  scroll: 0,
+};
 
 /** Step 1: pick a game. */
 export function GameList({ username }: { username: string }) {
-  const { games, busy, status, hasMore, sync, loadMore } = useGames(username);
+  /** The only time control shown, or null for all of them. */
+  const [speed, setSpeed] = useState(left.username === username ? left.speed : null);
+  const { games, busy, status, hasMore, sync, loadMore } = useGames(username, speed);
+  const shown = speed ? games?.filter((game) => game.timeClass === speed) : games;
   const { strength } = useSettings();
   const analysed = useKept(
     useStored(async () => games && ownAccuracies(games, strength), [games, strength]),
@@ -72,10 +80,17 @@ export function GameList({ username }: { username: string }) {
       </p>
       {open === 'settings' && <SettingsForm />}
       {open === 'pgn' && <PgnForm />}
+      <SpeedFilter
+        speed={speed}
+        onChange={(next) => {
+          setSpeed(next);
+          list.current?.scrollTo({ top: 0 });
+        }}
+      />
       <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>
-        {games?.map((game, i) => {
+        {shown?.map((game, i) => {
           const day = dayOf(game);
-          const previous = games[i - 1];
+          const previous = shown[i - 1];
           return (
             <GameRow
               key={game.id}
@@ -116,14 +131,23 @@ function useKept<T>(loaded: T | undefined): T | undefined {
   return kept;
 }
 
-/** One player's games from the newest month with games, going back a month per "Load more". */
-function useGames(username: string) {
+/** The player's chess.com games since the start of a "yyyy/mm" month, newest first. */
+async function gamesSince(username: string, month: string): Promise<GameInfo[]> {
+  const games = await store.listGames(startOfMonth(month));
+  return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
+}
+
+/**
+ * One player's games from the newest month with games. "Load more" goes back a month, or as far as
+ * the next game of `speed`.
+ */
+function useGames(username: string, speed: TimeClass | null) {
   /** Oldest month shown, "yyyy/mm". */
   const [oldest, setOldest] = useState(left.username === username ? left.oldest : null);
   useEffect(() => {
     if (left.username !== username) left.scroll = 0;
-    Object.assign(left, { username, oldest });
-  }, [username, oldest]);
+    Object.assign(left, { username, oldest, speed });
+  }, [username, oldest, speed]);
   const [status, setStatus] = useState('Checking chess.com for new games…');
   const [busy, setBusy] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -167,12 +191,23 @@ function useGames(username: string) {
 
   const loadMore = () =>
     run('Loading older games…', async () => {
-      const month = await olderMonth(username, oldest);
-      if (!month) {
-        setHasMore(false);
-        return `${username} · all games loaded`;
-      }
-      setOldest(month);
+      let month = oldest;
+      let found: boolean;
+      do {
+        const before = month ? startOfMonth(month) : Infinity;
+        month = await olderMonth(username, month);
+        if (!month) {
+          setHasMore(false);
+          return `${username} · all games loaded`;
+        }
+        setOldest(month);
+        found =
+          !speed ||
+          (await gamesSince(username, month)).some(
+            (game) => game.timeClass === speed && game.playedAt < before,
+          );
+        // Picking another filter ends the search.
+      } while (!found && left.speed === speed);
       const name = new Date(startOfMonth(month)).toLocaleDateString('en-GB', {
         month: 'long',
         year: 'numeric',
@@ -182,11 +217,7 @@ function useGames(username: string) {
     });
 
   const games = useKept(
-    useStored(async () => {
-      if (!oldest) return [];
-      const games = await store.listGames(startOfMonth(oldest));
-      return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
-    }, [oldest, username]),
+    useStored(async () => (oldest ? gamesSince(username, oldest) : []), [oldest, username]),
   );
   return { games, busy, status, hasMore, sync, loadMore };
 }
@@ -198,6 +229,41 @@ const SPEED = {
   daily: { glyph: 'correspondence', label: 'Daily' },
   unknown: null,
 } as const;
+
+/** One button per time control. Pressing the active one again shows every game. */
+function SpeedFilter({
+  speed,
+  onChange,
+}: {
+  speed: TimeClass | null;
+  onChange: (speed: TimeClass | null) => void;
+}) {
+  return (
+    <div className="cl-speeds" role="group" aria-label="Time control">
+      {(Object.keys(SPEED) as TimeClass[]).map((key) => {
+        const option = SPEED[key];
+        return (
+          option && (
+            <button
+              key={key}
+              type="button"
+              className="cl-btn"
+              aria-label={option.label}
+              title={option.label}
+              aria-pressed={speed === key}
+              onClick={() => onChange(speed === key ? null : key)}
+            >
+              <span data-speed={key}>
+                <Glyph name={option.glyph} size={22} />
+              </span>
+            </button>
+          )
+        );
+      })}
+    </div>
+  );
+}
+
 const OUTCOME = { win: 'Won', loss: 'Lost', draw: 'Drew' };
 
 function dayOf(game: GameInfo): string {

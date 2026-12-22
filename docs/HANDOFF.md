@@ -14,6 +14,8 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 - A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo follows.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
+- A filter above the list, one button per time control (22 December). Pressing the active one shows all games
+  again. With a filter on, "Load more" goes back month by month until it finds a game of that kind.
 - The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
   the username are in the settings, with one Save button.
 - A home-screen icon for phones (`scripts/icons.ts` makes the PNGs from `icon.svg`).
