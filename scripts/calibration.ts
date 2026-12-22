@@ -195,8 +195,11 @@ export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
 export const REVIEW = process.argv.includes('--review');
 /** `list` 2 is the 21 later games: a test for label rules that were chosen on the first 63. */
 export function reviewGames(list: 1 | 2 = 1): LoadedGame[] {
-  const file = `${CACHE}/review-games${list === 2 ? '-2' : ''}.csv`;
-  const ids = new Set(readFileSync(file, 'utf8').match(/[0-9a-f-]{36}/g));
+  const reviews = JSON.parse(readFileSync(`${CACHE}/chesscom-labels.json`, 'utf8')) as {
+    no: number;
+    uuid: string;
+  }[];
+  const ids = new Set(reviews.filter((r) => r.no > 63 === (list === 2)).map((r) => r.uuid));
   return broadGames().filter((g) => ids.has(g.uuid));
 }
 /** The broad-set games that come with chess.com's accuracies. */

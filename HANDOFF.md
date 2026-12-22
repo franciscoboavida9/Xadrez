@@ -92,9 +92,9 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the
   browser; test live sync in a visible window.
 - `scripts/.cache/` (downloaded games, calibration data) is not in git and exists only on this laptop.
-  Most of it can be made again, some of it only with hours of engine time. Two files cannot:
-  `chesscom-labels.json` (read by hand from screenshots) and `analysed.jsonl` (needed to rebuild
-  `split.json`).
+  Most of it can be made again, some of it only with hours of engine time. Three files cannot:
+  `chesscom-labels.json` (read by hand from screenshots), `broad.jsonl` (has those games; `collect.ts` would
+  find other ones) and `analysed.jsonl` (needed to rebuild `split.json`).
 - **Licence:** AGPL-3.0-or-later, because of Stockfish, Merida, the board and Maia (credits in
   `README.md`). The settings link to the GitHub repo, which stays private: the app is only for
   friends, so give them access to the repo, or the code when they ask.
