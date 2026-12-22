@@ -51,7 +51,7 @@ interface Player {
   uuid: string;
   set: 'first' | 'broad';
   test: boolean;
-  /** Played in 2026. */
+  /** Played in 2026 or later. */
   recent: boolean;
   timeClass: TimeClass;
   rating: number;
@@ -98,7 +98,7 @@ function playersOf(
         uuid,
         set,
         test: side === 'test',
-        recent: new Date(game.end_time * 1000).getUTCFullYear() === 2026,
+        recent: new Date(game.end_time * 1000).getUTCFullYear() >= 2026,
         timeClass: game.time_class as TimeClass,
         rating: game[color].rating,
         target: target[color],
