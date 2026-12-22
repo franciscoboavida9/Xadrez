@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { ErrorBoundary } from './ErrorBoundary';
-import { GameList, PgnForm, SettingsForm } from './library/GameList';
+import { PgnForm, SettingsForm } from './library/forms';
+import { GameList } from './library/GameList';
 import { BoardPanel } from './review/Board';
 import { GamePanels } from './review/GamePanels';
 import { PanelHead } from './review/PanelHead';

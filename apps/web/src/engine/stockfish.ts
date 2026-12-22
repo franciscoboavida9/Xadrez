@@ -8,8 +8,6 @@ import {
 } from '@chess-review/core';
 
 const ENGINE_URL = `/engine/${STOCKFISH_BUILD}.js`;
-/** The engine build, as part of the key of saved analyses. */
-export const ENGINE = STOCKFISH_BUILD;
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);
