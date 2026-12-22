@@ -45,7 +45,7 @@ const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'w
  * Parses a UCI `info` line into a White-POV engine line, and whether its score is only a bound.
  * Null if it carries no score.
  */
-function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolean } | null {
+export function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolean } | null {
   if (!line.startsWith('info ')) return null;
   const score = /\bscore (cp|mate) (-?\d+)/.exec(line);
   const pv = /\bpv (.+)$/.exec(line);
@@ -60,12 +60,6 @@ function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolea
     line: { score: parsed, pv: pv[1]!.trim().split(/\s+/), depth: Number(depth[1]) },
     bound: /\b(upper|lower)bound\b/.test(line),
   };
-}
-
-/** Parses a UCI `info` line with an exact score into a White-POV engine line; null otherwise. */
-export function parseInfo(line: string, turn: Color): EngineLine | null {
-  const parsed = parseLine(line, turn);
-  return parsed && !parsed.bound ? parsed.line : null;
 }
 
 /**

@@ -84,9 +84,6 @@ export interface MoveReview {
   winAfter: number;
   /** Expected points lost, 0-1. */
   loss: number;
-  /** Move accuracy, 0-100. */
-  accuracy: number;
-  evalAfter: Score;
 }
 
 /** What the feedback card says about a move. Slow to work out, so only done for the one shown. */

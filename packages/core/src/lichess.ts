@@ -1,4 +1,4 @@
-import type { ByColor, Color } from './types';
+import type { ByColor } from './types';
 import { winPercentFromCp } from './winprob';
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -25,12 +25,9 @@ function harmonicMean(xs: number[]): number {
  * Game accuracy the way Lichess computes it: the average of a volatility-weighted mean and a
  * harmonic mean of the move accuracies.
  *
- * @param cps White-POV centipawns of every position, starting position included.
+ * @param cps White-POV centipawns of every position, from the start of a game that White begins.
  */
-export function lichessAccuracy(
-  cps: number[],
-  startColor: Color = 'white',
-): ByColor<number | null> {
+export function lichessAccuracy(cps: number[]): ByColor<number | null> {
   const wins = cps.map((cp) => winPercentFromCp(cp));
   const windowSize = clamp(Math.floor((cps.length - 1) / 10), 2, 8);
   const windows: number[][] = [];
@@ -45,7 +42,7 @@ export function lichessAccuracy(
     const window = windows[i];
     if (!window) break;
     const weight = clamp(standardDeviation(window), 0.5, 12);
-    const whiteMoved = (i % 2 === 0) === (startColor === 'white');
+    const whiteMoved = i % 2 === 0;
     const [prev, next] = [wins[i]!, wins[i + 1]!];
     const accuracy = whiteMoved ? lichessMoveAccuracy(prev, next) : lichessMoveAccuracy(next, prev);
     result[whiteMoved ? 'white' : 'black'].push([accuracy, weight]);

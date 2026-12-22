@@ -5,7 +5,6 @@ import {
   CONFIG,
   explain,
   gameAccuracy,
-  moveAccuracy,
   moveLoss,
   needsSecondLine,
   parsePgn,
@@ -465,7 +464,6 @@ describe('reviewGame', () => {
     const blunder = moves[3]!;
     expect(blunder.classification).toBe('blunder');
     expect(blunder.loss).toBe(moveLoss(game.moves[3]!, worse[3]!, worse[4]!));
-    expect(blunder.accuracy).toBe(moveAccuracy(blunder.loss));
     const losses = moves.flatMap((m, i) => (i % 2 ? [m.loss] : []));
     expect(stats.black.accuracy).toBe(gameAccuracy(losses));
     expect(stats.white.accuracy).toBeCloseTo(100);

@@ -21,6 +21,8 @@ const SQUARES = 64;
 export const MAIA_INPUT_SIZE = SQUARES * PLANES * HISTORY;
 export const MAIA_POLICY_SIZE = 4352;
 const PIECES = 'pnbrqk';
+/** Positions the model gets at once. */
+const BATCH_SIZE = 12;
 
 /** 64x12 one-hot board, seen from the side to move (mirrored for Black). */
 function encodeBoard(fen: string): Float32Array {
@@ -110,26 +112,23 @@ export interface MaiaResult {
 export interface MaiaOptions {
   /** Ratings to ask the model at; MAIA_GRID unless an experiment needs others. */
   grid?: readonly number[];
-  batchSize?: number;
   /** How many batches may run at the same time. */
   parallel?: number;
-  onProgress?: (done: number, total: number) => void;
 }
 
 export async function maiaCurves(
   game: ParsedGame,
   run: MaiaRunner,
-  { grid = MAIA_GRID, batchSize = 12, parallel = 1, onProgress }: MaiaOptions = {},
+  { grid = MAIA_GRID, parallel = 1 }: MaiaOptions = {},
 ): Promise<MaiaResult> {
   const positions = maiaPositions(game);
   const jobs = positions.flatMap((position) => grid.map((elo, g) => ({ position, elo, g })));
   const sums = { white: grid.map(() => 0), black: grid.map(() => 0) };
   let next = 0;
-  let done = 0;
   const work = async () => {
     while (next < jobs.length) {
-      const batch = jobs.slice(next, next + batchSize);
-      next += batchSize;
+      const batch = jobs.slice(next, next + BATCH_SIZE);
+      next += BATCH_SIZE;
       const tokens = new Float32Array(batch.length * MAIA_INPUT_SIZE);
       batch.forEach((job, i) => tokens.set(job.position.tokens, i * MAIA_INPUT_SIZE));
       const elos = Float32Array.from(batch, (job) => job.elo);
@@ -141,8 +140,6 @@ export async function maiaCurves(
           position,
         );
       });
-      done += batch.length;
-      onProgress?.(done, jobs.length);
     }
   };
   await Promise.all(Array.from({ length: parallel }, work));

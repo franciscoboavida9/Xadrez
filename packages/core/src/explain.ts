@@ -42,13 +42,16 @@ function problem(input: ExplainInput): string | null {
   // Trust a hanging piece only when the engine's own reply is the capture.
   const reply = after.lines[0].pv[0];
   const threat = bestCapture(move.fenAfter);
-  if (threat && reply && reply.slice(2, 4) === threat.square && threat.gain >= 1) {
+  if (
+    threat &&
+    reply?.slice(2, 4) === threat.square &&
+    (threat.gain >= 2 || threat.piece === 'p')
+  ) {
     const taken = move.captured ? ` after taking the ${PIECE_NAME[move.captured]}` : '';
-    if (threat.gain >= 2 || threat.piece === 'p')
-      return `this leaves the ${PIECE_NAME[threat.piece]} on ${threat.square} to be won${taken}`;
+    return `this leaves the ${PIECE_NAME[threat.piece]} on ${threat.square} to be won${taken}`;
   }
   const missed = bestCapture(move.fenBefore);
-  if (missed && bestMove && bestMove.uci.slice(2, 4) === missed.square && missed.gain >= 1)
+  if (missed && bestMove?.uci.slice(2, 4) === missed.square)
     return `${bestMove.san} would have won ${missed.gain >= 2 ? 'material' : 'a pawn'}`;
   return null;
 }

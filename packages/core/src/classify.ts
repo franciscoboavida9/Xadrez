@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { gameAccuracy, moveAccuracy } from './accuracy';
+import { gameAccuracy } from './accuracy';
 import { boardFromFen, squareIndex, staticExchange } from './board';
 import { CONFIG } from './config';
 import { findOpening, type OpeningBook } from './openings';
@@ -132,12 +132,7 @@ export function needsSecondLine(
   return !isObvious(move) || (win >= CONFIG.brilliant.minWinAfter && offersMaterial(move));
 }
 
-export function classifyMove(input: ClassifyInput): {
-  classification: Classification;
-  loss: number;
-  winBefore: number;
-  winAfter: number;
-} {
+export function classifyMove(input: ClassifyInput): Omit<MoveReview, 'ply'> {
   const { move, previous, previousLoss, before, after, isBook } = input;
   const { bestMargin = CONFIG.best.margin } = input;
   const pov = move.color;
@@ -235,12 +230,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     });
     // A book move loses nothing, so it cannot make the next move a Miss.
     previousLoss = verdict.loss;
-    return {
-      ply: move.ply,
-      ...verdict,
-      accuracy: moveAccuracy(verdict.loss),
-      evalAfter: after.lines[0].score,
-    };
+    return { ply: move.ply, ...verdict };
   });
 
   const cps = evals.map((e) => toCappedCp(e.lines[0].score));

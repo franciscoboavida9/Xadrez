@@ -7,7 +7,7 @@ import {
   STRENGTHS,
   UciEngine,
   evaluateGame,
-  parseInfo,
+  parseLine,
   parsePgn,
   terminalEval,
   type EngineLine,
@@ -46,18 +46,17 @@ function fakeEngine(live: Set<number>, sent: string[] = []): UciTransport {
 describe('UCI parsing', () => {
   it('turns scores to White point of view', () => {
     const info = 'info depth 12 seldepth 15 score cp 40 nodes 1 pv e7e5 g1f3';
-    expect(parseInfo(info, 'black')).toEqual({
-      score: { kind: 'cp', cp: -40 },
-      pv: ['e7e5', 'g1f3'],
-      depth: 12,
+    expect(parseLine(info, 'black')).toEqual({
+      line: { score: { kind: 'cp', cp: -40 }, pv: ['e7e5', 'g1f3'], depth: 12 },
+      bound: false,
     });
-    expect(parseInfo('info depth 9 score mate -3 pv a1a2', 'white')!.score).toEqual({
+    expect(parseLine('info depth 9 score mate -3 pv a1a2', 'white')!.line.score).toEqual({
       kind: 'mate',
       moves: 3,
       winner: 'black',
     });
-    expect(parseInfo('info depth 9 score cp 12 lowerbound pv a1a2', 'white')).toBeNull();
-    expect(parseInfo('info string hello', 'white')).toBeNull();
+    expect(parseLine('info depth 9 score cp 12 lowerbound pv a1a2', 'white')!.bound).toBe(true);
+    expect(parseLine('info string hello', 'white')).toBeNull();
   });
 
   it('scores finished games without the engine', () => {
