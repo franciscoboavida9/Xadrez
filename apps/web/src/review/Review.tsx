@@ -37,7 +37,7 @@ export function Review({ ctl }: { ctl: ReviewController }) {
         }
       />
       <Feedback ctl={ctl} />
-      <MoveList ctl={ctl} iconSize={22} />
+      <MoveList ctl={ctl} />
       <div className="cl-graph">
         <EvalGraph ctl={ctl} height={76} />
       </div>

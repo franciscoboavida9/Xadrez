@@ -60,7 +60,7 @@ export function Avatar({ url, size = 44 }: { url: string | null; size?: number |
   );
 }
 
-export function formatClock(seconds: number): string {
+function formatClock(seconds: number): string {
   // Tenths matter only when time is short.
   if (seconds < 20) return `0:${seconds.toFixed(1).padStart(4, '0')}`;
   const total = Math.floor(seconds);
@@ -110,7 +110,7 @@ function Clock({ seconds, color, active }: { seconds: number; color: Color; acti
   );
 }
 
-export interface PlayerBarProps {
+interface PlayerBarProps {
   color: Color;
   name: string;
   rating: number | null;

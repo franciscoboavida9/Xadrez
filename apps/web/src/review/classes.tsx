@@ -56,7 +56,7 @@ const SYMBOL: Record<Classification, ReactNode> = {
   blunder: [question(8.2), question(15.6)],
 };
 
-export function ClassIcon({ type, size = 24 }: { type: Classification; size?: number | string }) {
+export function ClassIcon({ type, size }: { type: Classification; size: number | string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -83,15 +83,9 @@ export const KEY_CLASSES: readonly Classification[] = [
   'blunder',
 ];
 
-/** Summary rows: the ones always shown, and the ones behind "show more". */
-export function summaryClasses(stats: GameReview['stats']): {
-  main: Classification[];
-  more: Classification[];
-} {
-  const hasBrilliant = stats.white.counts.brilliant + stats.black.counts.brilliant > 0;
+/** The summary rows that are always shown; "show more" adds the rest. */
+export function summaryClasses(stats: GameReview['stats']): Classification[] {
   const main: Classification[] = ['great', 'best', 'excellent', 'mistake', 'miss', 'blunder'];
-  const more: Classification[] = ['good', 'book', 'inaccuracy'];
-  return hasBrilliant
-    ? { main: ['brilliant', ...main], more }
-    : { main, more: ['brilliant', ...more] };
+  const hasBrilliant = stats.white.counts.brilliant + stats.black.counts.brilliant > 0;
+  return hasBrilliant ? ['brilliant', ...main] : main;
 }
