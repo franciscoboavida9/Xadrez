@@ -3,11 +3,9 @@ import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } f
 import {
   findOpening,
   parsePgn,
-  type ByColor,
   type ChessComGame,
   type OpeningBook,
   type ParsedGame,
-  type TimeClass,
 } from '../packages/core/src';
 import openings from '../packages/core/src/openings-data.json';
 import { allGames } from './games';
@@ -16,17 +14,6 @@ export const CACHE = 'scripts/.cache';
 export const COLORS = ['white', 'black'] as const;
 export const book = openings as unknown as OpeningBook;
 export const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-
-/** The first calibration: 260 games analysed before any of the changes. Never written to. */
-export interface OldAnalysis {
-  uuid: string;
-  timeClass: TimeClass;
-  ratings: ByColor<number>;
-  chesscom: ByColor<number> | null;
-  stats: ByColor<import('../packages/core/src').PlayerStats>;
-  classes: string[];
-  maia: { moves: ByColor<number>; curves: ByColor<number[] | null> };
-}
 
 export function readLines<T>(file: string): T[] {
   const path = `${CACHE}/${file}`;
@@ -44,8 +31,9 @@ export function readLines<T>(file: string): T[] {
 export const appendLine = (file: string, value: unknown) =>
   appendFileSync(`${CACHE}/${file}`, `${JSON.stringify(value)}\n`);
 
-export function oldAnalyses(): OldAnalysis[] {
-  const games = readLines<OldAnalysis>('analysed.jsonl');
+/** The 260 games of the first calibration; `samples` starts from them. */
+function firstGames(): { uuid: string }[] {
+  const games = readLines<{ uuid: string }>('analysed.jsonl');
   if (games.length === 0)
     throw new Error('scripts/.cache/analysed.jsonl is missing. It cannot be rebuilt; stop here.');
   return games;
@@ -101,7 +89,7 @@ export async function samples(): Promise<Sample[]> {
   const games = (await allGames()).filter(usable);
   const byId = new Map(games.map((g) => [g.uuid, g]));
   const group = (g: ChessComGame) => `${g.time_class}-${Math.floor(g.white.rating / 200)}`;
-  const old = oldAnalyses().map((g) => byId.get(g.uuid)!);
+  const old = firstGames().map((g) => byId.get(g.uuid)!);
   const oldIds = new Set(old.map((g) => g.uuid));
   const extra = takeTurns(
     shuffled(
