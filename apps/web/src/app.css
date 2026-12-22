@@ -275,6 +275,9 @@ textarea.cl-field {
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--c-blunder) 22%, var(--surface));
 }
+.cl-alert .cl-btn {
+  flex-shrink: 0;
+}
 .cl-missing {
   gap: 16px;
   align-items: center;
