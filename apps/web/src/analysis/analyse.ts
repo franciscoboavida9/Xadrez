@@ -3,19 +3,22 @@ import {
   findOpening,
   parsePgn,
   searchKey,
+  STOCKFISH_BUILD,
   STRENGTHS,
   type OpeningBook,
   type PositionEval,
   type RunTask,
   type Strength,
 } from '@chess-review/core';
-import { deviceNodes, engine, ENGINE, QUICK_NODES } from '../engine/stockfish';
+import { deviceNodes, engine, QUICK_NODES } from '../engine/stockfish';
 import { loadMaia, runMaia } from '../elo/maia';
 import { store } from '../storage';
 
-/** Key of a game's saved engine results, which depend on the search on this device. */
+/** The search on this device, as part of the key of saved engine results. */
+const searchOf = (strength: Strength) => searchKey(STOCKFISH_BUILD, deviceNodes(strength));
+/** Key of a game's saved engine results. */
 export const analysisKey = (gameId: string, strength: Strength) =>
-  `${gameId}|${searchKey(ENGINE, deviceNodes(strength))}`;
+  `${gameId}|${searchOf(strength)}`;
 
 let book: Promise<OpeningBook> | null = null;
 export const loadBook = (): Promise<OpeningBook> =>
@@ -30,9 +33,7 @@ export function warmUp(): void {
   engine.warmUp().catch(() => undefined);
   loadMaia();
   // Positions of analyses that can never be finished any more: the settings changed since.
-  store
-    .dropPartialsExcept(STRENGTHS.map((strength) => searchKey(ENGINE, deviceNodes(strength))))
-    .catch(() => undefined);
+  store.dropPartialsExcept(STRENGTHS.map(searchOf)).catch(() => undefined);
 }
 
 /** What is known so far about a game that is still being analysed. */

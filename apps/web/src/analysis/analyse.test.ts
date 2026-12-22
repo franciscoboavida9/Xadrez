@@ -10,7 +10,6 @@ const engine = vi.hoisted(() => ({ searches: 0, quick: 0, fail: false, onSearch:
 const maia = vi.hoisted(() => ({ runs: 0, fail: false, before: async () => {} }));
 
 vi.mock('../engine/stockfish', () => ({
-  ENGINE: 'test-engine',
   deviceNodes: () => 1_000,
   QUICK_NODES: 10,
   engine: {
