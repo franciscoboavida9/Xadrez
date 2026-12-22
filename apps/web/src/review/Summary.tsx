@@ -159,7 +159,7 @@ function eloNote(elo: EloEstimate | null, analysed: boolean, unrated: boolean): 
   if (elo.tooShort) return 'This game is too short for a reliable estimate.';
   return unrated
     ? 'Rough estimate from the moves of this game only.'
-    : 'From the player’s rating and how well they played this game.';
+    : 'Based on the rating and the accuracy in this game.';
 }
 
 /** `undefined` while the analysis runs, null when there is no estimate. */
