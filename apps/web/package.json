@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@chess-review/core": "^0.1.0",
-    "chess.js": "^1.4.0",
     "dexie": "^4.4.7",
     "flag-icons": "^7.5.0",
     "onnxruntime-web": "^1.31.1",

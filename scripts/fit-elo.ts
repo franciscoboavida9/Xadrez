@@ -7,10 +7,9 @@
  * broad set of scripts/collect.ts (every player once, an even spread over time classes and ratings
  * up to 2400 and more). The formulas are fitted on the fit games of both and tested on the test
  * games of each, and on 300 more games of the account. The rating model's curves come from
- * `analyse.ts maia` (the 3 old ratings) and `maia-fine`, the engine numbers for the fallback from
- * `analyse.ts fast`.
+ * `analyse.ts maia-fine`, the engine numbers for the fallback from `analyse.ts fast`.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import {
   eloFeatures,
   MAIA_GRID,
@@ -28,14 +27,7 @@ import {
   type PlayerStats,
   type TimeClass,
 } from '../packages/core/src';
-import {
-  FINE_GRID,
-  MAIA_FILE,
-  MAIA_FINE_FILE,
-  OLD_GRID,
-  savedEvals,
-  type SavedMaia,
-} from './analyse';
+import { FINE_GRID, MAIA_FINE_FILE, savedEvals, type SavedMaia } from './analyse';
 import {
   book,
   broadGames,
@@ -73,14 +65,11 @@ interface Game {
   stats: ByColor<PlayerStats> | null;
   /** The rating model at MAIA_GRID. */
   maia: MaiaResult;
-  /** The rating model at the three ratings the app used before, for comparison. */
-  old: MaiaResult | null;
 }
 
 function toGames(loaded: LoadedGame[], set: Game['set']): Game[] {
   const evals = savedEvals('fast');
   const fine = new Map(readLines<SavedMaia>(MAIA_FINE_FILE).map((m) => [m.uuid, m.maia]));
-  const old = new Map(readLines<SavedMaia>(MAIA_FILE).map((m) => [m.uuid, m.maia]));
   return loaded.flatMap(({ uuid, set: side, game, parsed }): Game[] => {
     const curves = fine.get(uuid);
     if (!curves) return [];
@@ -98,27 +87,9 @@ function toGames(loaded: LoadedGame[], set: Game['set']): Game[] {
         parsed,
         stats: saved ? reviewGame(parsed, saved.evals, book).stats : null,
         maia,
-        old: old.get(uuid) ?? null,
       },
     ];
   });
-}
-
-/** The app before 19 December: a parabola through three ratings, the player's own moves only. */
-function oldFeatures(maia: MaiaResult, color: Color): number[] | null {
-  const curve = maia.curves[color];
-  if (!curve) return null;
-  const [low = 0, middle = 0, high = 0] = curve;
-  const [lowest, centre, highest] = OLD_GRID as [number, number, number];
-  const slope = (middle - low) / (centre - lowest);
-  const bend = ((high - middle) / (highest - centre) - slope) / (highest - lowest);
-  const at = (elo: number) => low + slope * (elo - lowest) + bend * (elo - lowest) * (elo - centre);
-  const ratings = Array.from({ length: (highest - lowest) / 25 + 1 }, (_, i) => lowest + i * 25);
-  const top = Math.max(...ratings.map(at));
-  const weights = ratings.map((r) => Math.exp(((at(r) - top) * maia.moves[color]) / 2));
-  const total = weights.reduce((a, b) => a + b, 0);
-  const rating = weights.reduce((sum, w, i) => sum + w * ratings[i]!, 0) / total;
-  return [rating / 100, middle - low, high - middle, middle];
 }
 
 /** The saved curves (at FINE_GRID) at the ratings the app asks (MAIA_GRID). */
@@ -141,8 +112,6 @@ interface Candidate {
   blended?: boolean;
   /** The formula is fitted to the median, not the mean. */
   absolute?: boolean;
-  /** Fixed instead of fitted, and rounded up as the app did. */
-  fixed?: LinearModel;
   /** Not fitted: tested with the formula of this other candidate. */
   formulaOf?: string;
 }
@@ -166,47 +135,26 @@ const withoutClocks = (g: Game): Game => ({
 const firstMore = (g: Game) => (g.set === 'first' ? FIRST_WEIGHT : 1);
 const firstLess = (g: Game) => (g.set === 'first' ? STRONG_FIRST_WEIGHT : 1);
 
-function candidates(): Record<string, Candidate> {
-  const file = 'scripts/.cache/model-main.json';
-  const before = existsSync(file)
-    ? (JSON.parse(readFileSync(file, 'utf8')) as { maia: LinearModel })
-    : null;
-  const list: Record<string, Candidate> = {};
-  if (before)
-    list['the app before (rounded up)'] = {
-      features: (g, c) => g.old && oldFeatures(g.old, c),
-      fixed: before.maia,
-    };
-  return {
-    ...list,
-    'average of the time class': { features: () => [] },
-    'engine numbers (fallback)': {
-      features: (g, c) => g.stats && statsFeatures(g.stats[c]),
-      weight: firstMore,
-    },
-    'own moves only': { features: alone, weight: firstMore, absolute: true },
-    'own moves only, blended': {
-      features: alone,
-      weight: firstMore,
-      absolute: true,
-      blended: true,
-    },
-    'both players, unweighted': { features: paired, absolute: true },
-    'both players, not blended': { features: paired, weight: firstMore, absolute: true },
-    'both players': { features: paired, weight: firstMore, absolute: true, blended: true },
-    'both players, clocks unknown': {
-      features: (g, c) => paired(withoutClocks(g), c),
-      formulaOf: 'both players',
-    },
-    'own moves, clocks unknown': {
-      features: (g, c) => alone(withoutClocks(g), c),
-      formulaOf: 'own moves only',
-    },
-  };
-}
+const CANDIDATES: Record<string, Candidate> = {
+  'average of the time class': { features: () => [] },
+  'engine numbers (fallback)': {
+    features: (g, c) => g.stats && statsFeatures(g.stats[c]),
+    weight: firstMore,
+  },
+  'own moves only': { features: alone, weight: firstMore, absolute: true },
+  'both players, not blended': { features: paired, weight: firstMore, absolute: true },
+  'both players': { features: paired, weight: firstMore, absolute: true, blended: true },
+  'both players, clocks unknown': {
+    features: (g, c) => paired(withoutClocks(g), c),
+    formulaOf: 'both players',
+  },
+  'own moves, clocks unknown': {
+    features: (g, c) => alone(withoutClocks(g), c),
+    formulaOf: 'own moves only',
+  },
+};
 
 interface Row extends Sample {
-  key: string;
   game: Game;
   color: Color;
 }
@@ -217,7 +165,6 @@ const toRows = (games: Game[], { features, weight }: Candidate): Row[] =>
       if (!values) return [];
       return [
         {
-          key: `${game.uuid}|${color}`,
           game,
           color,
           timeClass: game.timeClass,
@@ -229,7 +176,6 @@ const toRows = (games: Game[], { features, weight }: Candidate): Row[] =>
     }),
   );
 
-const up = (x: number) => Math.ceil(x / 50 - 1e-6) * 50;
 const nearest = (x: number) => Math.round(x / 50) * 50;
 const BANDS = [
   ['<700', 0, 700],
@@ -240,34 +186,8 @@ const BANDS = [
   ['2100+', 2100, Infinity],
 ] as const;
 
-/** Mean paired difference in error, with a 95% range from resampling whole games. */
-function against(errors: Map<string, number>, baseline: Map<string, number>): string {
-  const byGame = new Map<string, number[]>();
-  for (const [key, e] of errors) {
-    const b = baseline.get(key);
-    if (b === undefined) continue;
-    const game = key.split('|')[0]!;
-    byGame.set(game, [...(byGame.get(game) ?? []), e - b]);
-  }
-  const games = [...byGame.values()];
-  if (games.length === 0) return '';
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const draws = Array.from({ length: 2000 }, () =>
-    mean(
-      Array.from(
-        { length: games.length },
-        () => games[Math.floor(random() * games.length)]!,
-      ).flat(),
-    ),
-  ).sort((a, b) => a - b);
-  const sign = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(0)}`;
-  return `${sign(mean(games.flat()))} [${sign(draws[50]!)}, ${sign(draws[1949]!)}]`;
-}
-
 function report(games: Game[]): Record<string, BlendedModel> {
   const fit = games.filter((g) => !g.test);
-  const all = candidates();
   const models: Record<string, BlendedModel> = {};
   // Candidates share fits: a fit is slow, and the same inputs and weights give the same formula.
   const fits: [Features, Candidate['weight'], Candidate['absolute'], LinearModel][] = [];
@@ -278,19 +198,18 @@ function report(games: Game[]): Record<string, BlendedModel> {
     fits.push([features, weight, absolute, model]);
     return model;
   };
-  for (const [name, candidate] of Object.entries(all))
+  for (const [name, candidate] of Object.entries(CANDIDATES))
     if (!candidate.formulaOf) {
-      const main = candidate.fixed ?? fitOnce(candidate, candidate.weight);
+      const main = fitOnce(candidate, candidate.weight);
       models[name] = { main, strong: candidate.blended ? fitOnce(candidate, firstLess) : main };
     }
-  for (const [name, { formulaOf }] of Object.entries(all))
+  for (const [name, { formulaOf }] of Object.entries(CANDIDATES))
     if (formulaOf) models[name] = models[formulaOf]!;
   const first = fit.filter((g) => g.set === 'first').length;
   console.log(
-    `Fitted on ${fit.length} games: ${first} of the first set (counted ${FIRST_WEIGHT}x unless ` +
-      `"unweighted"), ${fit.length - first} broad.`,
+    `Fitted on ${fit.length} games: ${first} of the first set (counted ${FIRST_WEIGHT}x), ` +
+      `${fit.length - first} broad.`,
   );
-  const baselineName = Object.keys(all).find((n) => all[n]!.fixed);
 
   for (const set of ['first', 'broad', 'own'] as const) {
     const test = games.filter((g) => g.test && g.set === set);
@@ -312,36 +231,22 @@ function report(games: Game[]): Record<string, BlendedModel> {
         'Average error in rating points, rounded to the nearest 50:\n',
     );
     const head = groups.map(([n]) => n.padStart(10)).join('');
-    console.log(`${''.padEnd(32)}${head}${'bias'.padStart(7)}  against the app before [95%]`);
+    console.log(`${''.padEnd(32)}${head}${'bias'.padStart(7)}`);
     const counts = groups.map(([, has]) => String(everyone.filter(has).length).padStart(10));
     console.log(`${'players'.padEnd(32)}${counts.join('')}`);
-    const errorsOf = (name: string) => {
-      const candidate = all[name]!;
-      const round = candidate.fixed ? up : nearest;
-      return new Map(
-        toRows(test, candidate).map((r) => [
-          r.key,
-          { r, error: round(predictBlended(models[name]!, r.features, r.timeClass)) - r.target },
-        ]),
-      );
-    };
-    const baseline = new Map(
-      baselineName ? [...errorsOf(baselineName)].map(([k, v]) => [k, Math.abs(v.error)]) : [],
-    );
-    for (const name of Object.keys(all)) {
-      const result = errorsOf(name);
-      const list = [...result.values()];
+    for (const [name, candidate] of Object.entries(CANDIDATES)) {
+      const list = toRows(test, candidate).map((r) => ({
+        r,
+        error: nearest(predictBlended(models[name]!, r.features, r.timeClass)) - r.target,
+      }));
       if (list.length === 0) continue;
       const error = (has: (r: Row) => boolean) => {
         const chosen = list.filter(({ r }) => has(r));
         return chosen.length ? mean(chosen.map(({ error }) => Math.abs(error))).toFixed(0) : '-';
       };
-      const abs = new Map([...result].map(([k, v]) => [k, Math.abs(v.error)]));
       const bias = mean(list.map(({ error }) => error)).toFixed(0);
-      const versus = name === baselineName ? '' : against(abs, baseline);
       console.log(
-        `${name.padEnd(32)}${groups.map(([, has]) => error(has).padStart(10)).join('')}` +
-          `${bias.padStart(7)}  ${versus}`,
+        `${name.padEnd(32)}${groups.map(([, has]) => error(has).padStart(10)).join('')}${bias.padStart(7)}`,
       );
     }
   }

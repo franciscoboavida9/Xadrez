@@ -116,6 +116,10 @@ Tried and not kept:
 - Mistake from a loss of 0.08 instead of 0.1: 54 moves fixed, 69 newly wrong.
 - A Blunder must also lose material (checked with one exchange): worse on fit and test games.
 
+**Lichess's labels**, on 85 public Lichess games and with Lichess's own engine scores for both: Lichess
+calls 405 moves a Blunder, we call 221. All 221 are Blunders for Lichess too. Of its other 184 we call
+117 a Mistake, 64 a Miss, 2 an Inaccuracy, and 1 none of these.
+
 ## Data
 
 - 600 rated games from chess.com's public API: rapid, blitz and bullet, at least ten moves each. 420 of

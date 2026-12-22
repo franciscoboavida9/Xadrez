@@ -4,7 +4,8 @@
  * chess.com answers headless browsers with a bot challenge, so its API is replayed from the games
  * that scripts/games.ts downloaded. Everything else is the real app.
  */
-import { chromium, type Page } from '@playwright/test';
+import { chromium, type Locator, type Page } from '@playwright/test';
+import { parsePgn, type ChessComGame } from '../packages/core/src';
 import { allGames, PLAYER } from './games';
 
 export const URL_BASE = process.env['APP_URL'] ?? 'http://localhost:5173';
@@ -49,3 +50,22 @@ export async function openApp(
   });
   return { page, errors, close: () => browser.close() };
 }
+
+/** The list's link to a game. Loads older months until it is there, the way a person would. */
+export async function linkTo(page: Page, id: string): Promise<Locator> {
+  const link = page.locator(`a[href="/game/${id}"]`);
+  while (!(await link.count())) {
+    await page.getByRole('button', { name: 'Load more' }).click();
+    await page.waitForTimeout(300);
+  }
+  return link;
+}
+
+/** The game that is timed: always the same blitz game of 40 moves a side. */
+export const timedGame = async (): Promise<ChessComGame> =>
+  (await allGames()).find(
+    (g) =>
+      g.time_class === 'blitz' &&
+      g.end_time > 1_790_000_000 &&
+      parsePgn(g.pgn!).moves.length === 80,
+  )!;
