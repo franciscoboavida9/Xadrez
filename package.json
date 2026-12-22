@@ -22,7 +22,6 @@
     "preview": "npm run preview -w @chess-review/web"
   },
   "devDependencies": {
-    "@chess-review/core": "*",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "chess.js": "^1.4.0",
