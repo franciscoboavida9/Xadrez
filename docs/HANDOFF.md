@@ -11,7 +11,8 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 
 - Labels and accuracy compared with chess.com's own Game Review of 63 games, and an Elo for the game that
   starts from the real rating, like chess.com's (22 December); `CALIBRATION.md` has every measurement.
-- A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo follows.
+- A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo comes with the
+  final review; only in a pasted game without ratings it follows a moment later.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
 - A filter above the list, one button per time control (22 December). Pressing the active one shows all games
@@ -52,8 +53,9 @@ or merge a PR, and ask before deploying.
 The laptop slows down under long load. Measured back to back while warm, the parked version needed
 13 s for the same game.
 
-On 22 December the review took about 9 s and the Elo about 10 s, on the old and the new code alike. Why it
-was slower than on the 19th is not known.
+On 22 December the review took about 9 s at midday, on that day's code and the older code alike; why is not known.
+That evening it was 5.7 s with the Elo at 6.2 s, and 4.6 s for both since the rating model no longer runs in rated
+games (`scripts/compare-builds.ts`, 2 rounds).
 
 ## Next steps
 
@@ -123,6 +125,9 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   Most of it can be made again, some of it only with hours of engine time. Three files cannot:
   `chesscom-labels.json` (read by hand from screenshots), `broad.jsonl` (has those games; `collect.ts` would
   find other ones) and `analysed.jsonl` (needed to rebuild `split.json`).
+
+- `game-ratings.json` there cannot be made again either: 20 games with what the Elo formula said before anyone looked
+  them up on chess.com. `scripts/game-ratings.ts` tests the formula on them.
 
 ## Hosting and licence
 

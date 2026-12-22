@@ -314,6 +314,8 @@ Average distance from chess.com's Game Rating, in points (`npx tsx scripts/fit-e
 | Fitted on games 1-63, tested on 64-84         | 160     | −43  |
 | Nobody has a rating (starts from Maia, below) | 278     | −96  |
 
+- The table above this one, and the rows for the app before, Chesskit and no win chance, come from comparisons made once
+  on 22 December; their scripts were not kept.
 - About 45 variants were tried on these 84 games, so new games should come out somewhat worse than 147.
 - No gain: time class, game length, label counts, the opponent's rating. That last one is an open question: the two
   players were never more than 200 points apart, and an experiment on chess.com's forum suggests that it counts.
@@ -375,7 +377,7 @@ at 3. From that, per player (`packages/core/src/elo/features.ts`):
   that costs about 0-20 points.
 - Rounded to the nearest 50 instead of up, which removed most of the bias.
 
-Fitted to the median, not the mean (`scripts/regression.ts`), on the fit games of the first and broad
+Fitted to the median, not the mean (`git show fec7e2e:scripts/regression.ts`), on the fit games of the first and broad
 sets, with a first-set game counting 15 times. The settings were chosen by 5-fold cross-validation on
 fit games only, grouped by player:
 
@@ -520,7 +522,7 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 ## Reproduce
 
 ```
-npx tsx scripts/analyse.ts maia-fine --broad  # Maia-3 every 300 points (also --own; --shard=0/2 to split)
+npx tsx scripts/analyse.ts maia-fine --broad  # Maia-3 every 300 points (--shard=0/2 to split)
 npx tsx scripts/collect.ts 100     # the broad set, 100 games per band (hours; resumes)
 npx tsx scripts/analyse.ts fast    # the engine on all games
 npx tsx scripts/analyse.ts deep 24 # other budgets (also: phone 24)

@@ -20,7 +20,7 @@ export interface EloInput {
 }
 
 /** Ratings differ per time control, so each has its own starting point. */
-export interface LinearModel {
+interface LinearModel {
   base: Record<'bullet' | 'blitz' | 'rapid', number>;
   weights: number[];
 }
@@ -53,12 +53,23 @@ function usualRating({ stats, maia, game }: EloInput, color: Color): number {
     : predict(model.stats, statsFeatures(stats[color]), game.timeClass);
 }
 
+/** What CONFIG.elo.game explains; scripts/fit-elo.ts tries others. */
+export interface EloConstants {
+  reach: readonly [number, number];
+  middle: readonly [number, number];
+  width: number;
+  losing: number;
+}
+
 /**
  * How well someone with this rating played: their rating, plus or minus what the accuracy says. A
  * lost position is easy to play accurately, so there the accuracy counts for less.
  */
-export function gameElo(rating: number, { accuracy, winChance }: PlayerStats): number {
-  const { reach, middle, width, losing } = CONFIG.elo.game;
+export function gameElo(
+  rating: number,
+  { accuracy, winChance }: PlayerStats,
+  { reach, middle, width, losing }: EloConstants = CONFIG.elo.game,
+): number {
   const at = ([start, perPoint]: readonly [number, number]) => start + perPoint * rating;
   const corrected = accuracy + losing * Math.min(0, winChance - 50);
   return rating + at(reach) * Math.tanh((corrected - at(middle)) / width);

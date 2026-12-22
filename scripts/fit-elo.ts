@@ -11,6 +11,7 @@
 import {
   CONFIG,
   estimateElo,
+  gameElo,
   MAIA_GRID,
   reviewGame,
   roundElo,
@@ -69,7 +70,7 @@ function load(): Player[] {
   });
 }
 
-/** `gameElo` with other constants than the app's, in the order of CONFIG.elo.game. */
+/** `gameElo` with these constants, in the order of CONFIG.elo.game. */
 function withConstants(p: number[], { rating, stats }: Player): number {
   const [reach, reachPer, middle, middlePer, width, losing] = p as [
     number,
@@ -79,11 +80,12 @@ function withConstants(p: number[], { rating, stats }: Player): number {
     number,
     number,
   ];
-  const corrected = stats.accuracy + losing * Math.min(0, stats.winChance - 50);
-  return (
-    rating +
-    (reach + reachPer * rating) * Math.tanh((corrected - middle - middlePer * rating) / width)
-  );
+  return gameElo(rating, stats, {
+    reach: [reach, reachPer],
+    middle: [middle, middlePer],
+    width,
+    losing,
+  });
 }
 const { reach, middle, width, losing } = CONFIG.elo.game;
 const APP = [...reach, ...middle, width, losing];
