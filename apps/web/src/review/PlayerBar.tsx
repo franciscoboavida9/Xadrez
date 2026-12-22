@@ -4,14 +4,14 @@ import { useProfile } from '../library/profiles';
 import pawn from './pieces/bP.svg';
 
 /** chess.com uses a few codes of its own next to the ISO ones. */
-const SPECIAL_FLAGS: Record<string, string> = {
-  XE: 'gb-eng',
-  XS: 'gb-sct',
-  XW: 'gb-wls',
-  XK: 'xk',
-  XC: 'es-ct',
-  XG: 'es-ga',
-  XB: 'es-pv',
+const SPECIAL_FLAGS: Record<string, { file: string; name: string }> = {
+  XE: { file: 'gb-eng', name: 'England' },
+  XS: { file: 'gb-sct', name: 'Scotland' },
+  XW: { file: 'gb-wls', name: 'Wales' },
+  XK: { file: 'xk', name: 'Kosovo' },
+  XC: { file: 'es-ct', name: 'Catalonia' },
+  XG: { file: 'es-ga', name: 'Galicia' },
+  XB: { file: 'es-pv', name: 'Basque Country' },
 };
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
@@ -20,10 +20,10 @@ export function Flag({ country, width = 24 }: { country: string | null; width?: 
   const special = SPECIAL_FLAGS[country];
   // Other X codes, such as XX for "International", have no flag.
   if (!special && country.startsWith('X')) return null;
-  const name = regionNames.of(country) ?? country;
+  const name = special?.name ?? regionNames.of(country) ?? country;
   return (
     <img
-      src={`/flags/${special ?? country.toLowerCase()}.svg`}
+      src={`/flags/${special?.file ?? country.toLowerCase()}.svg`}
       alt={name}
       title={name}
       width={width}
@@ -60,7 +60,7 @@ export function Avatar({ url, size = 44 }: { url: string | null; size?: number |
   );
 }
 
-export function formatClock(seconds: number): string {
+function formatClock(seconds: number): string {
   // Tenths matter only when time is short.
   if (seconds < 20) return `0:${seconds.toFixed(1).padStart(4, '0')}`;
   const total = Math.floor(seconds);
@@ -110,7 +110,7 @@ function Clock({ seconds, color, active }: { seconds: number; color: Color; acti
   );
 }
 
-export interface PlayerBarProps {
+interface PlayerBarProps {
   color: Color;
   name: string;
   rating: number | null;

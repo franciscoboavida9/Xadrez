@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   describeMove,
   otherColor,
+  winPercent,
   type Color,
   type EloEstimate,
   type GameReview,
@@ -38,7 +39,7 @@ const AUTOPLAY_MS = 1100;
  * Everything the review needs: where we are in the game, and how to move around.
  */
 export function useReview(data: ReviewData) {
-  const { game, review, me } = data;
+  const { record, game, review, me } = data;
   const last = game.moves.length;
   const [screen, setScreen] = useState<'summary' | 'review'>('summary');
   const [ply, setPly] = useState(0);
@@ -90,6 +91,7 @@ export function useReview(data: ReviewData) {
         ArrowUp: () => jump(0),
         ArrowDown: () => jump(last),
         f: flip,
+        F: flip,
       };
       const action = actions[event.key];
       if (!action) return;
@@ -101,20 +103,16 @@ export function useReview(data: ReviewData) {
     return () => removeEventListener('keydown', onKey);
   }, [jump, flip, ply, last, screen]);
 
-  const played = game.moves[ply - 1];
-  const verdict = review.moves[ply - 1];
-  const details = useMemo(
-    () => (verdict ? describeMove(game, review, ply) : null),
-    [game, review, ply, verdict],
-  );
   /** The move on the board; its review is null until the analysis gets there. */
-  const current = useMemo(
-    (): { move: ParsedMove; review: (MoveReview & MoveDetails) | null } | null =>
-      played
-        ? { move: played, review: verdict && details ? { ...verdict, ...details } : null }
-        : null,
-    [played, verdict, details],
-  );
+  const current = useMemo((): {
+    move: ParsedMove;
+    review: (MoveReview & MoveDetails) | null;
+  } | null => {
+    const move = game.moves[ply - 1];
+    if (!move) return null;
+    const verdict = review.moves[ply - 1];
+    return { move, review: verdict ? { ...verdict, ...describeMove(game, review, ply) } : null };
+  }, [game, review, ply]);
 
   const base: Color = me ?? 'white';
   /** The latest known evaluation, while the one for this move is still to come. */
@@ -127,6 +125,8 @@ export function useReview(data: ReviewData) {
     /** My colour, or White when I did not play: the side shown on the left of the summary. */
     left: base,
     right: otherColor(base),
+    /** Whether chess.com may know the players' pictures and countries. */
+    lookUp: record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/')),
     screen,
     startReview,
     showSummary,
@@ -148,11 +148,21 @@ export function useReview(data: ReviewData) {
 }
 export type ReviewController = ReturnType<typeof useReview>;
 
+/** White's share of the eval bar and graph, 0-100: the win chance, and all or nothing for a mate. */
+export function whiteShare(score: Score): number {
+  if (score.kind === 'mate') return score.winner === 'white' ? 100 : 0;
+  return winPercent(score, 'white');
+}
+
+/** A move with its number: "13. Bb4" or "13… Nxe4". */
+export const numbered = (move: Pick<ParsedMove, 'moveNumber' | 'color' | 'san'>) =>
+  `${move.moveNumber}${move.color === 'white' ? '.' : '…'} ${move.san}`;
+
 /** One-line verdict for the feedback card, e.g. "cxb5 is best" or "Blunder — Kh8 was best". */
 export function headline({ current }: Pick<ReviewController, 'current'>): string {
   if (!current) return 'Starting position';
   const { move, review } = current;
-  if (!review) return `${move.san} — still checking`;
+  if (!review) return 'Analysing this move…';
   switch (review.classification) {
     case 'brilliant':
       return `${move.san} is brilliant`;

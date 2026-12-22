@@ -1,15 +1,8 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type PieceRenderObject } from 'react-chessboard';
-import {
-  formatScore,
-  toCappedCp,
-  winPercentFromCp,
-  type ByColor,
-  type Color,
-  type Score,
-} from '@chess-review/core';
+import { formatScore, type ByColor, type Color, type Score } from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
-import type { ReviewController } from './useReview';
+import { whiteShare, type ReviewController } from './useReview';
 /** Lichess's "wood4" board. Credits are in README.md. */
 import boardImage from './board.jpg';
 
@@ -50,7 +43,8 @@ function Board({ fen, orientation, shown }: BoardProps) {
     const { move, review } = shown;
     const list = [{ startSquare: move.from, endSquare: move.to, color: 'var(--arrow-played)' }];
     const best = review?.bestMove?.uci;
-    if (best && best !== move.uci && review?.classification !== 'book')
+    // Another promotion on the same squares has the same arrow, and the board needs unique ones.
+    if (best && best.slice(0, 4) !== move.uci.slice(0, 4) && review?.classification !== 'book')
       list.push({
         startSquare: best.slice(0, 2),
         endSquare: best.slice(2, 4),
@@ -142,12 +136,7 @@ function SquareBadge({
 
 /** White's share of the bar follows the win chance, so big advantages do not all look alike. */
 function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
-  const share =
-    score.kind === 'mate'
-      ? score.winner === 'white'
-        ? 100
-        : 0
-      : winPercentFromCp(toCappedCp(score));
+  const share = whiteShare(score);
   const whiteAtBottom = orientation === 'white';
   const whiteAhead = share >= 50;
   return (

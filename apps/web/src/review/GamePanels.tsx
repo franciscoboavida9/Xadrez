@@ -116,7 +116,7 @@ function Loaded({
       color={color}
       name={record[color].name}
       rating={record[color].rating}
-      lookUp={record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/'))}
+      lookUp={ctl.lookUp}
       seconds={clockAt(game, ply, color)}
       toMove={toMove === color && ply < last}
     />

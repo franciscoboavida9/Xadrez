@@ -30,7 +30,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
   const { record, review, elo, left, right, analysis } = ctl;
   const percent = Math.round(analysis.percent);
   const [expanded, setExpanded] = useState(false);
-  const classes = expanded ? CLASSIFICATIONS : summaryClasses(review.stats).main;
+  const classes = expanded ? CLASSIFICATIONS : summaryClasses(review.stats);
   // The graph opens the review on the move that was clicked.
   const openAt = (ply: number) => {
     ctl.startReview();
@@ -182,7 +182,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
   const { name } = ctl.record[color];
   const won = ctl.record.result === (color === 'white' ? '1-0' : '0-1');
-  const profile = useProfile(name, ctl.record.source === 'chesscom');
+  const profile = useProfile(name, ctl.lookUp);
   return (
     <div className="cl-player">
       <strong title={name}>{name}</strong>
