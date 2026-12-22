@@ -14,16 +14,15 @@ most items need some rework to fit in again.
 
 ## Game list and statistics
 
-| Feature                                        | State | Where on the parked branch                               |
-| ---------------------------------------------- | ----- | -------------------------------------------------------- |
-| Trend charts (accuracy and Elo over time)      | Works | `apps/web/src/library/Trends.tsx`                        |
-| Worst blunders this month                      | Works | `apps/web/src/library/LibraryPage.tsx` (`WorstBlunders`) |
-| Filters: time control, colour, opening         | Works | `apps/web/src/library/LibraryPage.tsx`                   |
-| Accuracy and Elo of analysed games in the list | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)       |
-| "Load full history"                            | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`        |
-| Batch analysis with pause, resume and cancel   | Works | `apps/web/src/analysis/queue.ts`, `BatchPanel`           |
-| Preparing the newest game in the background    | Works | `LibraryPage.tsx` (`useSync`)                            |
-| Backup export and import                       | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts`  |
+| Feature                                      | State | Where on the parked branch                               |
+| -------------------------------------------- | ----- | -------------------------------------------------------- |
+| Trend charts (accuracy and Elo over time)    | Works | `apps/web/src/library/Trends.tsx`                        |
+| Worst blunders this month                    | Works | `apps/web/src/library/LibraryPage.tsx` (`WorstBlunders`) |
+| Filters: time control, colour, opening       | Works | `apps/web/src/library/LibraryPage.tsx`                   |
+| Elo of analysed games in the list            | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)       |
+| "Load full history"                          | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`        |
+| Batch analysis with pause, resume and cancel | Works | `apps/web/src/analysis/queue.ts`, `BatchPanel`           |
+| Backup export and import                     | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts`  |
 
 ## Review
 
@@ -39,3 +38,11 @@ most items need some rework to fit in again.
 - `COMPARISON.md` with 5 recent games next to chess.com's own numbers.
 - Quietly re-checking key moments more deeply after the fast analysis.
 - Retry with the keyboard.
+
+## Looked at and rejected
+
+- Preparing the newest game while the list is on screen: another game opened meanwhile took 18% longer
+  (`CALIBRATION.md`).
+- Rust: only about 5% of the analysis time is outside the engine. A native engine would be faster, but needs
+  a program installed next to the browser. WebGPU gains almost nothing on a rating model this small, and a
+  Raspberry Pi 5 is no faster than the laptop.
