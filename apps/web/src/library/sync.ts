@@ -8,14 +8,6 @@ import {
 import { store, type GameRecord, type MonthRecord } from '../storage';
 import { chesscom } from './client';
 
-const DRAWS = new Set([
-  'agreed',
-  'repetition',
-  'stalemate',
-  'insufficient',
-  '50move',
-  'timevsinsufficient',
-]);
 const ENDINGS: Record<string, string> = {
   checkmated: 'checkmate',
   resigned: 'resignation',
@@ -45,8 +37,8 @@ export function fromChessCom(game: ChessComGame): GameRecord {
   else if (game.black.result === 'win') result = '0-1';
   // Cancelled by chess.com, often after many moves. Nobody won, and it is no draw either.
   else if (game.white.result === 'aborted') result = '*';
+  // In a draw both players have the same reason.
   const loser = result === '1-0' ? game.black : game.white;
-  const reason = DRAWS.has(game.white.result) ? game.white.result : loser.result;
   return {
     id: game.uuid,
     source: 'chesscom',
@@ -56,7 +48,7 @@ export function fromChessCom(game: ChessComGame): GameRecord {
     white: { name: game.white.username, rating: game.white.rating },
     black: { name: game.black.username, rating: game.black.rating },
     result,
-    ending: ENDINGS[reason] ?? null,
+    ending: ENDINGS[loser.result] ?? null,
     timeClass: game.time_class,
     timeControl: game.time_control,
     rated: game.rated,
