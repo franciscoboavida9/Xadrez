@@ -20,9 +20,8 @@ import {
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const BLACK = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 
-function fakeEngine(live: Set<number>, sent: string[] = []): UciTransport {
-  const id = Math.random();
-  live.add(id);
+/** An engine that answers with the given lines after `go`, or never if there are none. */
+function scripted(lines: string[], sent: string[] = []): UciTransport {
   let emit: (line: string) => void = () => {};
   return {
     send(line) {
@@ -30,17 +29,25 @@ function fakeEngine(live: Set<number>, sent: string[] = []): UciTransport {
       queueMicrotask(() => {
         if (line === 'uci') emit('uciok');
         if (line === 'isready') emit('readyok');
-        if (line.startsWith('go')) {
-          emit('info depth 7 score cp 10 pv c7c5');
-          emit('info depth 8 score cp 30 pv e7e5 g1f3');
-          emit('bestmove e7e5');
-        }
+        if (line.startsWith('go')) lines.forEach((reply) => emit(reply));
       });
     },
     onLine: (listener) => void (emit = listener),
     onError: () => {},
-    terminate: () => void live.delete(id),
+    terminate: () => {},
   };
+}
+
+/** An engine that always finds e7e5, listed in `live` until it is stopped. */
+function fakeEngine(live: Set<number>, sent: string[] = []): UciTransport {
+  const id = Math.random();
+  live.add(id);
+  const lines = [
+    'info depth 7 score cp 10 pv c7c5',
+    'info depth 8 score cp 30 pv e7e5 g1f3',
+    'bestmove e7e5',
+  ];
+  return { ...scripted(lines, sent), terminate: () => void live.delete(id) };
 }
 
 describe('UCI parsing', () => {
@@ -81,24 +88,6 @@ describe('UCI parsing', () => {
     expect(terminalEval('4k3/8/8/8/8/8/8/R3K3 w - - 100 80')!.score).toEqual({ kind: 'cp', cp: 0 });
   });
 });
-
-/** An engine that answers with the given lines after `go`, or never if there are none. */
-function scripted(lines: string[], sent: string[] = []): UciTransport {
-  let emit: (line: string) => void = () => {};
-  return {
-    send(line) {
-      sent.push(line);
-      queueMicrotask(() => {
-        if (line === 'uci') emit('uciok');
-        if (line === 'isready') emit('readyok');
-        if (line.startsWith('go')) lines.forEach((reply) => emit(reply));
-      });
-    },
-    onLine: (listener) => void (emit = listener),
-    onError: () => {},
-    terminate: () => {},
-  };
-}
 
 describe('UciEngine', () => {
   it('sends the moves that led to the position', async () => {

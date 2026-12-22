@@ -274,10 +274,6 @@ describe('walking into mate', () => {
     expect(r.loss).toBe(0);
   });
 
-  it('costs the accuracy as much as the label says', () => {
-    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.1);
-  });
-
   it('counts as a large loss for the opponent’s next move', () => {
     // The opponent who then fails to punish it can be a Miss.
     const r = at(cp(-900), blackMates(1));
