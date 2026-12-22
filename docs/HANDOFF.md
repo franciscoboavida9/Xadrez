@@ -37,6 +37,7 @@ or merge a PR, and ask before deploying.
   "Load more", live analysis, summary, review, back, refresh, Paste PGN, username, fast/deep.
 - Live sync with chess.com was checked on the parked version, which uses the same client. Avatars and
   flags were checked live on 13 December. Screenshots use saved games, so they show the grey pawn instead.
+- Not tested in Safari or on a real phone.
 
 | Timing (laptop, production build, 40-move game) | 19 December, evening     |
 | ----------------------------------------------- | ------------------------ |
@@ -48,10 +49,9 @@ or merge a PR, and ask before deploying.
 
 The laptop slows down under long load. Measured back to back while warm, the parked version needed
 13 s for the same game.
+
 On 22 December the review took about 9 s and the Elo about 10 s, on the old and the new code alike. Why it
 was slower than on the 19th is not known.
-
-- Not tested in Safari or on a real phone.
 
 ## Next steps
 
