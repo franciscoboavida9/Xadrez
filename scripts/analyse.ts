@@ -32,7 +32,7 @@ export const BUDGETS = {
   deep: nodesFor('deep'),
   phone: nodesFor('fast', true),
 } as const;
-export type Budget = keyof typeof BUDGETS;
+type Budget = keyof typeof BUDGETS;
 
 export const EVALS_FILE = 'evals.jsonl';
 export interface SavedEvals {

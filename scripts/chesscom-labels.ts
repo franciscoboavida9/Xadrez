@@ -12,12 +12,18 @@
  * `--save` keeps today's labels in the cache; `--against` gives the gain since then, with its range.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { reviewGame, type Classification, type Color } from '../packages/core/src';
+import {
+  reviewGame,
+  type ByColor,
+  type Classification,
+  type Color,
+  type PlayerStats,
+} from '../packages/core/src';
 import { savedEvals } from './analyse';
 import { book, CACHE, COLORS, mean, reviewGames, type LoadedGame } from './calibration';
 
 /** One game's Game Review. `icons`: labels of the moves that had one, by half-move from 0. */
-export interface ChessComReview {
+interface ChessComReview {
   no: number;
   uuid: string;
   accuracy: Record<Color, number>;
@@ -28,30 +34,30 @@ export interface ChessComReview {
 export const chessComReviews = (): ChessComReview[] =>
   JSON.parse(readFileSync(`${CACHE}/chesscom-labels.json`, 'utf8')) as ChessComReview[];
 
-export interface Compared {
+interface Compared {
   game: LoadedGame;
   theirs: ChessComReview;
+  /** The app's own labels. */
   ours: Classification[];
+  /** As the app shows them: without forced moves, which chess.com leaves out too. */
+  stats: ByColor<PlayerStats>;
 }
-export type Labeller = (game: LoadedGame) => Classification[];
 
-/** The app's own labels. */
-export function appLabels(): Labeller {
+function compareAll(): Compared[] {
   const saved = savedEvals('fast');
-  return (g) =>
-    reviewGame(g.parsed, saved.get(g.uuid)!.evals, book).moves.map((m) => m.classification);
-}
-
-export function compareAll(label: Labeller): Compared[] {
   const theirs = new Map(chessComReviews().map((r) => [r.uuid, r]));
-  return [...reviewGames(), ...reviewGames(2)].map((game) => ({
-    game,
-    theirs: theirs.get(game.uuid)!,
-    ours: label(game),
-  }));
+  return [...reviewGames(), ...reviewGames(2)].map((game) => {
+    const { moves, stats } = reviewGame(game.parsed, saved.get(game.uuid)!.evals, book);
+    return {
+      game,
+      theirs: theirs.get(game.uuid)!,
+      ours: moves.map((m) => m.classification),
+      stats,
+    };
+  });
 }
 
-export const LOCATED = ['brilliant', 'great', 'mistake', 'blunder'] as const;
+const LOCATED = ['brilliant', 'great', 'mistake', 'blunder'] as const;
 const strict = (label: Classification | undefined) =>
   LOCATED.find((located) => located === label) ?? 'other';
 
@@ -62,10 +68,10 @@ const agreeing = ({ ours, theirs }: Compared): [number, number] => [
 ];
 const share = (pairs: [number, number][]) =>
   (100 * pairs.reduce((sum, [n]) => sum + n, 0)) / pairs.reduce((sum, [, n]) => sum + n, 0);
-export const strictAgreement = (games: Compared[]) => share(games.map(agreeing));
+const strictAgreement = (games: Compared[]) => share(games.map(agreeing));
 
 /** Gain in strict agreement from `before` to `after` in points, with its 95% range by game. */
-export function strictGain(before: Compared[], after: Compared[]) {
+function strictGain(before: Compared[], after: Compared[]) {
   const a = before.map(agreeing);
   const b = after.map(agreeing);
   let seed = 7;
@@ -78,7 +84,7 @@ export function strictGain(before: Compared[], after: Compared[]) {
 }
 
 /** Precision, recall and F1 of one label on the moves with icons. Misses: a lower bound. */
-export function scoreOf(label: Classification, games: Compared[]) {
+function scoreOf(label: Classification, games: Compared[]) {
   let right = 0;
   let ours = 0;
   let theirs = 0;
@@ -93,7 +99,7 @@ export function scoreOf(label: Classification, games: Compared[]) {
 }
 
 if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
-  const all = compareAll(appLabels());
+  const all = compareAll();
   const setOf = ({ game, theirs }: Compared) => (theirs.no > 63 ? 'new' : game.set);
   const SETS = ['fit', 'test', 'new', 'all'] as const;
   const inSet = (list: Compared[], set: (typeof SETS)[number]) =>
@@ -127,21 +133,10 @@ if (process.argv[1]?.endsWith('chesscom-labels.ts')) {
     }
   }
   console.log('\nTotals per player: ours against chess.com (average difference)');
-  // As the app shows them: without forced moves, which chess.com leaves out too.
-  const saved = savedEvals('fast');
-  const counts = new Map(
-    all.map(({ game: { uuid, parsed } }) => [
-      uuid,
-      reviewGame(parsed, saved.get(uuid)!.evals, book).stats,
-    ]),
-  );
   const labels = Object.keys(all[0]!.theirs.counts.white) as Classification[];
   for (const label of labels) {
-    const pairs = all.flatMap(({ game, theirs }) =>
-      COLORS.map((color) => [
-        counts.get(game.uuid)![color].counts[label],
-        theirs.counts[color][label],
-      ]),
+    const pairs = all.flatMap(({ stats, theirs }) =>
+      COLORS.map((color) => [stats[color].counts[label], theirs.counts[color][label]]),
     );
     const total = (k: 0 | 1) => pairs.reduce((sum, p) => sum + p[k]!, 0);
     const off = mean(pairs.map(([a, b]) => Math.abs(a! - b!)));
