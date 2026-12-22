@@ -3,19 +3,15 @@
  * 40-move blitz game, and opening it again. Usage: npm run perf [-- <app url> <runs> <deep>]
  * Run it against a production build (npm run build, then npm run preview).
  */
-import { parsePgn } from '../packages/core/src';
-import { openApp } from './browser';
-import { allGames, PLAYER } from './games';
+import { linkTo, openApp, timedGame } from './browser';
+import { PLAYER } from './games';
 
 const url = process.argv[2] ?? 'http://localhost:4173';
 const runs = Number(process.argv[3] ?? 3);
 const strength = process.argv[4] === 'deep' ? 'deep' : 'fast';
 const DONE = '[data-analysis="done"]';
 
-const sample = (await allGames()).find(
-  (g) =>
-    g.time_class === 'blitz' && g.end_time > 1_790_000_000 && parsePgn(g.pgn!).moves.length === 80,
-)!;
+const sample = await timedGame();
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1]!;
 const show = (label: string, values: number[]) =>
   console.log(
@@ -38,22 +34,15 @@ for (let run = 0; run < runs; run++) {
     (value) => localStorage.setItem('chess-review-settings', value),
     JSON.stringify({ username: PLAYER, strength }),
   );
-  const link = `a[href="/game/${sample.uuid}"]`;
   await page.goto(url);
   // Save every month up to the sample game.
   await page.getByText(/checked at/).waitFor();
-  while (!(await page.locator(link).count())) {
-    await page.getByRole('button', { name: 'Load more' }).click();
-    await page.waitForTimeout(300);
-  }
+  await linkTo(page, sample.uuid);
   // With an empty page and a warm engine, as when a person opens the app and picks a game.
   lists.push(await time(() => page.goto(url), '[data-testid="game-list"] a'));
   await page.waitForTimeout(4000);
-  while (!(await page.locator(link).count())) {
-    await page.getByRole('button', { name: 'Load more' }).click();
-    await page.waitForTimeout(300);
-  }
-  analyses.push(await time(() => page.locator(link).click(), DONE));
+  const link = await linkTo(page, sample.uuid);
+  analyses.push(await time(() => link.click(), DONE));
   reopened.push(await time(() => page.reload(), DONE));
   await close();
 }
