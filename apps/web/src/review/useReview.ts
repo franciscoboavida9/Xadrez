@@ -38,7 +38,7 @@ const AUTOPLAY_MS = 1100;
  * Everything the review needs: where we are in the game, and how to move around.
  */
 export function useReview(data: ReviewData) {
-  const { game, review, me } = data;
+  const { record, game, review, me } = data;
   const last = game.moves.length;
   const [screen, setScreen] = useState<'summary' | 'review'>('summary');
   const [ply, setPly] = useState(0);
@@ -127,6 +127,8 @@ export function useReview(data: ReviewData) {
     /** My colour, or White when I did not play: the side shown on the left of the summary. */
     left: base,
     right: otherColor(base),
+    /** Whether chess.com may know the players' pictures and countries. */
+    lookUp: record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/')),
     screen,
     startReview,
     showSummary,

@@ -182,7 +182,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
   const { name } = ctl.record[color];
   const won = ctl.record.result === (color === 'white' ? '1-0' : '0-1');
-  const profile = useProfile(name, ctl.record.source === 'chesscom');
+  const profile = useProfile(name, ctl.lookUp);
   return (
     <div className="cl-player">
       <strong title={name}>{name}</strong>
