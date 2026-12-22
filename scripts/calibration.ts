@@ -203,7 +203,7 @@ export const OWN = process.argv.includes('--own');
 export const BROAD = process.argv.includes('--broad');
 /** The command line without flags. */
 export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
-/** The broad-set games picked for chess.com's Game Review (scripts/review-sample.ts). */
+/** The broad-set games whose Game Review was looked up on chess.com. */
 export const REVIEW = process.argv.includes('--review');
 /** `list` 2 is the 21 later games: a test for label rules that were chosen on the first 63. */
 export function reviewGames(list: 1 | 2 = 1): LoadedGame[] {
@@ -219,8 +219,3 @@ export const calibrationGames = async () => {
   if (ACCURACIES) return broadWithAccuracies();
   return BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
 };
-
-/** The games for judging labels. From the fit side, so the test games stay unseen. */
-export const REFERENCE_GAMES = 19;
-export const referenceGames = async () =>
-  (await sampleGames()).filter((g) => g.set === 'fit').slice(0, REFERENCE_GAMES);

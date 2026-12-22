@@ -1,7 +1,7 @@
 /**
- * Our labels against chess.com's own, on the 84 games of scripts/review-sample.ts whose Game Review
- * was read from screenshots into scripts/.cache/chesscom-labels.json. Games 1-63 are split into fit
- * and test; games 64-84 are "new": they came after the label rules were chosen.
+ * Our labels against chess.com's own, on 84 games of the broad set whose Game Review was read from
+ * screenshots into scripts/.cache/chesscom-labels.json. Games 1-63 are split into fit and
+ * test; games 64-84 are "new": they came after the label rules were chosen.
  *
  * In the move lists, every Brilliant, Great, Mistake and Blunder has an icon (they add up to the
  * totals for all 168 players), so each move is one of those four or "other": the strict metric.
