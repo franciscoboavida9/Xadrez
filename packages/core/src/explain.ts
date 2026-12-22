@@ -68,6 +68,11 @@ const standing = (win: number): string =>
 export function explain(input: ExplainInput): string {
   const { move, after, bestMove, classification, winBefore, winAfter } = input;
   const better = bestMove ? ` ${bestMove.san} was best.` : '';
+  /** The problem and the best move, which some problems already start with. */
+  const reason = () => {
+    const why = problem(input);
+    return why && `${why}.${bestMove && why.startsWith(bestMove.san) ? '' : better}`;
+  };
   switch (classification) {
     case 'book':
       return 'Book move.';
@@ -91,18 +96,14 @@ export function explain(input: ExplainInput): string {
       return `Excellent: almost as good as ${bestMove?.san ?? 'the best move'}.`;
     case 'good':
       return `Good, but ${bestMove?.san ?? 'another move'} was a little stronger.`;
-    case 'miss': {
-      const why = problem(input);
-      return why
-        ? `Miss: ${why}.${why.includes(bestMove?.san ?? '\0') ? '' : better}`
-        : `Miss: a chance to punish the last move.${better}`;
-    }
+    case 'miss':
+      return `Miss: ${reason() ?? `a chance to punish the last move.${better}`}`;
     default: {
       const label = { inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' }[
         classification
       ];
-      const why = problem(input);
-      if (why) return `${label}: ${why}.${bestMove && why.includes(bestMove.san) ? '' : better}`;
+      const why = reason();
+      if (why) return `${label}: ${why}`;
       const [from, to] = [standing(winBefore), standing(winAfter)];
       return from === to
         ? `${label}: this gives up ${winBefore >= 50 ? 'part of the advantage' : 'more ground'}.${better}`

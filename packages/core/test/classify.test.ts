@@ -420,6 +420,13 @@ describe('explanations', () => {
       'Blunder: this leaves the knight on e5 to be won after taking the pawn. Bb5 was best.',
     );
   });
+  it('names the best move even when the piece hangs on the same square', () => {
+    const fen = '4k3/8/3p4/8/4P3/5N2/8/4K3 w - - 0 1';
+    const r = play(fen, 'Ne5', [[cp(400), 'e4e5']], [cp(0), 'd6e5']);
+    expect(explain({ ...r, bestMove: { uci: 'e4e5', san: 'e5' } })).toBe(
+      'Blunder: this leaves the knight on e5 to be won. e5 was best.',
+    );
+  });
   it('reports mates that were allowed or missed', () => {
     const allowed = play(
       QUIET,
