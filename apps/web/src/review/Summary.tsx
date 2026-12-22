@@ -113,7 +113,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
             <Elo value={elo?.[right]} />
           </Box>
         </Row>
-        <p className="cl-note" data-warning={elo?.confidence === 'low'}>
+        <p className="cl-note" data-warning={elo?.tooShort ?? false}>
           {eloNote(elo, analysis.done)}
         </p>
       </div>
@@ -155,7 +155,7 @@ function Accuracy({ stats }: { stats: PlayerStats }) {
 
 function eloNote(elo: EloEstimate | null, analysed: boolean): string {
   if (!elo) return analysed ? 'Estimating from the moves…' : 'Ready when the analysis is done.';
-  if (elo.confidence === 'low') return 'This game is too short for a reliable estimate.';
+  if (elo.tooShort) return 'This game is too short for a reliable estimate.';
   return 'Rough estimate from the moves of this game only.';
 }
 

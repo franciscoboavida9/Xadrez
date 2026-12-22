@@ -2,7 +2,6 @@ import { CONFIG } from '../config';
 import {
   type ByColor,
   type Color,
-  type Confidence,
   type EloEstimate,
   type ParsedGame,
   type PlayerStats,
@@ -69,11 +68,6 @@ export function roundElo(rating: number): number {
   return Math.max(min, Math.min(max, Math.round(rating / step) * step));
 }
 
-function confidenceFor(stats: ByColor<PlayerStats>): Confidence {
-  const moves = Math.min(stats.white.moves, stats.black.moves);
-  return moves < CONFIG.elo.shortGameMoves ? 'low' : moves < 30 ? 'medium' : 'high';
-}
-
 /**
  * The chess.com rating at which players typically make moves like these. The players' real ratings
  * are not used. In a paired game the opponent's moves count too. The coefficients come from
@@ -90,5 +84,6 @@ export function estimateElo({ stats, maia, timeClass, game, paired }: EloInput):
         : predict(model.alone, features.values, timeClass),
     );
   };
-  return { white: rating('white'), black: rating('black'), confidence: confidenceFor(stats) };
+  const tooShort = Math.min(stats.white.moves, stats.black.moves) < CONFIG.elo.shortGameMoves;
+  return { white: rating('white'), black: rating('black'), tooShort };
 }

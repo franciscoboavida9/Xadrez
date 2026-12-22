@@ -114,8 +114,7 @@ export interface GameReview {
   opening: Opening | null;
 }
 
-export type Confidence = 'low' | 'medium' | 'high';
-
 export interface EloEstimate extends ByColor<number | null> {
-  confidence: Confidence;
+  /** One side has too few moves for a reliable estimate. */
+  tooShort: boolean;
 }

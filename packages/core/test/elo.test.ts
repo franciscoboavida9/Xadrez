@@ -180,16 +180,17 @@ describe('Elo estimate', () => {
     }
   });
 
-  it('is only as sure as the shorter side allows', () => {
-    const confidence = (white: number, black: number) =>
+  it('calls a game too short when either side has too few moves', () => {
+    const tooShort = (white: number, black: number) =>
       estimate({
         stats: { white: player(80, 50, {}, white), black: player(80, 50, {}, black) },
         maia: null,
         timeClass: 'blitz',
-      }).confidence;
-    expect(confidence(40, CONFIG.elo.shortGameMoves - 1)).toBe('low');
-    expect(confidence(29, 40)).toBe('medium');
-    expect(confidence(30, 30)).toBe('high');
+      }).tooShort;
+    const { shortGameMoves } = CONFIG.elo;
+    expect(tooShort(40, shortGameMoves - 1)).toBe(true);
+    expect(tooShort(shortGameMoves - 1, 40)).toBe(true);
+    expect(tooShort(shortGameMoves, shortGameMoves)).toBe(false);
   });
 
   it('treats daily and unknown games like rapid', () => {
