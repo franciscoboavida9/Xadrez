@@ -1,30 +1,29 @@
-# Handoff, 13 December 2026 (updated 20 December)
+# Handoff, 13 December 2026 (updated 22 December)
 
 **Start here in a new session.** Then `DESIGN_BRIEF.md` (how it should look) and `SPEC.md` (the
 original request, with corrections at the top).
 
-**What this is:** a simple MVP, on `main`. One page: board on the left, one panel on the right with
+**What this is:** Xadrez, a simple MVP, on `main`. One page: board on the left, one panel on the right with
 three steps (my games, summary, review). Everything else is on `parked/extra-features` and listed in
 `BACKLOG.md`. It is live on
 https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `main`.
 
-**Merged by 19 December:** better labels, accuracy close to chess.com's (average gap 3.2 on recent games), an Elo from
-Maia-3 that does not use the real ratings, and the whole engineering audit in `AUDIT.md` (phases 1-3,
-and 4.1 done differently). Allowing mate in 3 or fewer is at least a Mistake, and the review shows as soon as
-the engine is done, with the Elo following. `CALIBRATION.md` has every measurement.
-`.claude/agents/reviewer.md` reviews a branch before it is pushed.
+**What is in it,** all merged:
 
-**Merged in the evening of 19 December:** labels and accuracy compared with chess.com's own Game Review of
-63 games, an Elo for strong players, a first look at the whole game after about 2 seconds, up to 11
-engines and a smaller rating model.
+- Labels and accuracy compared with chess.com's own Game Review of 63 games, and an Elo that does not use
+  the real ratings; `CALIBRATION.md` has every measurement.
+- A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo follows.
+- The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
+  where it is known (21 December).
+- The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
+  the username are in the settings, with one Save button.
+- A home-screen icon for phones (`scripts/icons.ts` makes the PNGs from `icon.svg`).
+
+`.claude/agents/reviewer.md` reviews a branch before it is pushed.
 
 **Don't merge** `labels/great-miss` (pushed): Great for the best answer to a mistake, and Miss from any
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
 `CALIBRATION.md`). Those 21 are used up as a test now: a new label rule needs other games.
-
-**Merged on 20 December:** the summary with names, avatars and accuracy together, a green edge for the
-winner and coloured zeros; and a home-screen icon and manifest for phones (`scripts/icons.ts` makes the
-PNGs from `icon.svg`).
 
 The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
 Lichess.
@@ -70,8 +69,13 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   (`collect.ts`); see "Estimated Elo" in `CALIBRATION.md` for the trade-off behind `FIRST_WEIGHT`.
 - **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Forced moves count in
   neither the accuracy nor the label totals. Changing the labels' search means fitting the accuracy
-  and the Elo fallback again: `fit-accuracy.ts` prints the constants of several formulas (the app uses
-  "the same on the labels' curve"), then `fit-elo.ts` writes `model.json`.
+  and the Elo fallback again: `fit-accuracy.ts` prints the three constants, then `fit-elo.ts` writes
+  `model.json`.
+- **Running the fits today does not give exactly the shipped numbers.** `fit-elo.ts` changes the fallback in
+  `model.json` (weight -274.85 instead of -273.37), because 17 games were analysed after it was fitted; the
+  Maia formulas come out the same. `fit-accuracy.ts` prints 56.45, 0.425 and 1.664 instead of 56.94, 0.424
+  and 1.6676. Why is not known, but the test errors agree within 0.02 points. Restore `model.json` after a run
+  unless the new numbers are wanted.
 - **First look:** every position is first searched with 20k nodes, so the whole review shows after
   about 2 seconds ("Refining"). Those results are replaced by the real ones and never saved.
 - `scripts/.cache/evals.jsonl` has every position of the calibration games, so new formulas can be tried
@@ -83,14 +87,14 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   and `analyse.ts` redoes the calibration games that no longer match.
 - Maia-3's results are saved apart from the engine's, keyed by the model and its settings
   (`MAIA_KEY`), so Fast/Deep share them.
-- `scripts/before.ts` and `scripts/timing.ts` need the old code:
-  `git worktree add --detach scripts/.cache/before 22b8aab`.
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
 - Pasted games open directly but are not in the list.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the
   browser; test live sync in a visible window.
 - `scripts/.cache/` (downloaded games, calibration data) is not in git and exists only on this laptop.
-  The scripts download the games again when needed.
+  Most of it can be made again, some of it only with hours of engine time. Two files cannot:
+  `chesscom-labels.json` (read by hand from screenshots) and `analysed.jsonl` (needed to rebuild
+  `split.json`).
 - **Licence:** AGPL-3.0-or-later, because of Stockfish, Merida, the board and Maia (credits in
   `README.md`). The settings link to the GitHub repo, which stays private: the app is only for
   friends, so give them access to the repo, or the code when they ask.
