@@ -23,7 +23,7 @@ Check, in this order:
    work moved onto the render path, and lost parallelism. Ignore savings under about 0.1 s per game.
    Timing tools exist (`scripts/perf.ts`, `scripts/compare-builds.ts`) but take minutes: suggest them, do
    not run them.
-4. **Docs match.** Numbers changed in `CALIBRATION.md`, `README.md` or `HANDOFF.md` must match the
+4. **Docs match.** Numbers changed in `README.md` or the files in `docs/` must match the
    code and the scripts' output.
 
 Report at most 10 findings, most severe first: file:line, the problem, a concrete case where it

@@ -1,4 +1,4 @@
-# Review screen design brief
+# Design
 
 > The look follows chess.com: dark greys, its move signs, and a white bubble for the verdict, with a Lichess
 > wood board and Merida pieces. This brief was written for three designs, of which none was kept; what is
@@ -22,9 +22,9 @@ picture (green edge for the winner) and accuracy, without the rating.
 > - large, readable classification icons and counts.
 >
 > Use chess.com as inspiration only, not something to copy. We still use our own colours, icons and
-> piece set, as in SPEC.md.
+> piece set.
 >
-> Minimum readability rules for all three:
+> Minimum readability rules:
 >
 > - accuracy and Elo numbers at least ~32px on desktop and ~28px on mobile;
 > - body text at least 14px;
