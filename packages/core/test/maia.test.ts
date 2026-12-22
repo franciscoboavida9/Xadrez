@@ -19,7 +19,8 @@ const MODEL = `apps/web/public/models/${MAIA_MODEL_FILE}`;
 describe('Maia-3', () => {
   let session: InferenceSession;
   beforeAll(async () => {
-    session = await InferenceSession.create(MODEL);
+    // With a thread per core it gets very slow when other programs use some of them.
+    session = await InferenceSession.create(MODEL, { intraOpNumThreads: 4 });
   });
   const run = async (tokens: Float32Array, elos: Float32Array, size: number) => {
     const elo = new Tensor('float32', elos, [size]);
