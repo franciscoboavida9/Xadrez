@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { store, type ProfileRecord } from '../storage';
 import { chesscom } from './client';
 
-const running = new Map<string, Promise<ProfileRecord | null>>();
+/** By username, for as long as the page is open. A request that failed is made again next time. */
+const requests = new Map<string, Promise<ProfileRecord | null>>();
 
 async function load(username: string): Promise<ProfileRecord | null> {
   const saved = await store.getProfile(username);
@@ -23,11 +24,11 @@ export function useProfile(name: string, enabled: boolean): ProfileRecord | null
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    const request = running.get(username) ?? load(username);
-    running.set(username, request);
+    const request = requests.get(username) ?? load(username);
+    requests.set(username, request);
     request.then(
       (result) => active && setProfile(result),
-      () => running.delete(username),
+      () => requests.delete(username),
     );
     return () => {
       active = false;

@@ -1,10 +1,4 @@
-import {
-  ChessComError,
-  parsePgn,
-  timeClassOf,
-  type ChessComGame,
-  type GameResult,
-} from '@chess-review/core';
+import { ChessComError, parsePgn, type ChessComGame, type GameResult } from '@chess-review/core';
 import { store, type GameRecord, type MonthRecord } from '../storage';
 import { chesscom } from './client';
 
@@ -134,7 +128,7 @@ export async function olderMonth(username: string, month: string | null): Promis
   const found = await savedMonth(user, last);
   if (found) return found;
   const saved = await savedMonths(user);
-  for (const older of (await chesscom.listMonths(user)).sort().reverse()) {
+  for (const older of (await chesscom.listMonths(user)).reverse()) {
     if (older > last || saved.has(older)) continue;
     await fetchMonth(user, older);
     if ((await savedMonth(user, older)) === older) return older;
@@ -166,7 +160,7 @@ export async function addPgn(pgn: string): Promise<string> {
       black: game.black,
       result: game.result,
       ending: null,
-      timeClass: timeClassOf(game.timeControl),
+      timeClass: game.timeClass,
       timeControl: game.timeControl,
       rated: false,
       chesscomAccuracy: null,

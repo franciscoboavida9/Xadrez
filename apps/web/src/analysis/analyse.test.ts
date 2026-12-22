@@ -156,12 +156,11 @@ describe('analyseGame', () => {
     expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined();
   });
 
-  it('saves no engine results when the engine fails or the game is left', async () => {
+  it('saves no engine results when the engine fails', async () => {
     const broken = await newGame();
     engine.fail = true;
     await expect(analyse(broken)).rejects.toThrow('engine broke');
     expect(await store.getAnalysis(analysisKey(broken, 'fast'))).toBeUndefined();
-    engine.fail = false;
   });
 
   it('carries on where it stopped when the game is left halfway, and keeps the rating', async () => {
