@@ -1,6 +1,7 @@
 import {
   evaluateGame,
   findOpening,
+  needsMaia,
   parsePgn,
   searchKey,
   STOCKFISH_BUILD,
@@ -11,7 +12,7 @@ import {
   type Strength,
 } from '@chess-review/core';
 import { deviceNodes, engine, QUICK_NODES } from '../engine/stockfish';
-import { loadMaia, runMaia } from '../elo/maia';
+import { runMaia } from '../elo/maia';
 import { store } from '../storage';
 
 /** The search on this device, as part of the key of saved engine results. */
@@ -31,7 +32,6 @@ export function warmUp(): void {
   void loadBook();
   // A failure here shows up again, with a message, when a game is analysed.
   engine.warmUp().catch(() => undefined);
-  loadMaia();
   // Positions of analyses that can never be finished any more: the settings changed since.
   store.dropPartialsExcept(STRENGTHS.map(searchOf)).catch(() => undefined);
 }
@@ -45,8 +45,8 @@ export interface LiveAnalysis {
 }
 
 /**
- * Runs the engine and the rating model over one saved game, as far as their results are not saved
- * yet, and saves them. Each is saved as soon as it is done, so the review shows without waiting for
+ * Runs the engine and, if no player has a rating, the rating model over one saved game, as far as
+ * their results are not saved yet, and saves them. Each is saved as soon as it is done, so the review shows without waiting for
  * the rating model, which can take long to download. The rating is saved even if the game is left
  * just as it finishes, since it is right either way. A rating model that fails saves nothing, and is
  * tried again next time. Engine results are saved one position at a time, so leaving a game, or an
@@ -72,16 +72,17 @@ export async function analyseGame(
     store.getPartial(key),
   ]);
   // Never rejects, so it cannot go unhandled when the engine fails first.
-  const rating = savedRating
-    ? null
-    : runMaia(game, signal)
-        .catch((error: unknown) => {
-          // The review works without it, and the Elo falls back to a simpler formula.
-          if (!signal.aborted) console.warn('Rating model unavailable:', error);
-          return null;
-        })
-        .then((maia) => maia && store.putRating(id, maia))
-        .catch((error: unknown) => console.warn('The rating could not be saved:', error));
+  const rating =
+    savedRating || !needsMaia(game)
+      ? null
+      : runMaia(game, signal)
+          .catch((error: unknown) => {
+            // The review works without it, and the Elo falls back to a simpler formula.
+            if (!signal.aborted) console.warn('Rating model unavailable:', error);
+            return null;
+          })
+          .then((maia) => maia && store.putRating(id, maia))
+          .catch((error: unknown) => console.warn('The rating could not be saved:', error));
   if (saved) return void (await rating);
   // Positions searched on an earlier visit are kept, so a game that was left carries on.
   let warned = false;

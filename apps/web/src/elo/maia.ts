@@ -78,7 +78,7 @@ function discard(failed: Pool, failure: Error): void {
  * Loads the rating model. The model and its runtime are downloaded once for all workers, and the
  * workers stay loaded for the next game.
  */
-export function loadMaia(): Pool {
+function loadMaia(): Pool {
   if (pool) return pool;
   const current: Pool = { workers: [], ready: Promise.resolve() };
   const crashed = (failure: Error) => discard(current, failure);

@@ -104,6 +104,8 @@ export interface PlayerStats {
   /** Average centipawn loss, evals capped at +-1000. */
   acpl: number;
   accuracy: number;
+  /** Average win chance (0-100) after the player's own moves: how good their positions were. */
+  winChance: number;
   counts: Record<Classification, number>;
 }
 

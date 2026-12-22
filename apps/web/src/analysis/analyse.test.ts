@@ -29,7 +29,6 @@ vi.mock('../engine/stockfish', () => ({
   },
 }));
 vi.mock('../elo/maia', () => ({
-  loadMaia: () => [],
   runMaia: async (): Promise<MaiaResult> => {
     maia.runs++;
     await maia.before();
@@ -44,13 +43,13 @@ vi.mock('../elo/maia', () => ({
 const { analyseGame, analysisKey } = await import('./analyse');
 
 let count = 0;
-async function newGame(): Promise<string> {
+async function newGame(headers = ''): Promise<string> {
   const id = `game-${count++}`;
   const record: GameRecord = {
     id,
     source: 'pgn',
     url: null,
-    pgn: '1. a3 h6 2. b3 g6 *',
+    pgn: `${headers}1. a3 h6 2. b3 g6 *`,
     playedAt: 1,
     white: { name: 'a', rating: null },
     black: { name: 'b', rating: null },
@@ -150,6 +149,13 @@ describe('analyseGame', () => {
       curves: { white: [-2, -1.5, -1.8], black: null },
       moves: { white: 2, black: 0 },
     });
+    await analyse(id);
+    expect(maia.runs).toBe(0);
+    expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined();
+  });
+
+  it('leaves the rating model out when a player has a rating', async () => {
+    const id = await newGame('[WhiteElo "1200"]\n\n');
     await analyse(id);
     expect(maia.runs).toBe(0);
     expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined();

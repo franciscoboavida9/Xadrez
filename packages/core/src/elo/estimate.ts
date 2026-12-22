@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import {
+  otherColor,
   type ByColor,
   type Color,
   type EloEstimate,
@@ -13,33 +14,15 @@ import model from './model.json';
 
 export interface EloInput {
   stats: ByColor<PlayerStats>;
-  /** Null when the rating model could not run. */
+  /** Only used when `needsMaia`. Null when it did not run or failed. */
   maia: MaiaResult | null;
-  timeClass: TimeClass;
-  /** The game, for its time control and clock readings. */
   game: ParsedGame;
-  /**
-   * A rated game from chess.com's pool, where players meet others of about their own rating. Each
-   * player's moves then also say something about the other's rating.
-   */
-  paired: boolean;
 }
 
 /** Ratings differ per time control, so each has its own starting point. */
-export const TIME_CLASSES = ['bullet', 'blitz', 'rapid'] as const;
 export interface LinearModel {
-  base: Record<(typeof TIME_CLASSES)[number], number>;
+  base: Record<'bullet' | 'blitz' | 'rapid', number>;
   weights: number[];
-}
-
-/**
- * Two formulas with the same inputs, for paired games. `main` was fitted mostly on players under 1300, as the app's
- * users are, and is too low for strong ones; `strong` leans on them less. CONFIG.elo.blend says
- * where one takes over from the other.
- */
-export interface BlendedModel {
-  main: LinearModel;
-  strong: LinearModel;
 }
 
 /**
@@ -53,37 +36,46 @@ export function predict({ base, weights }: LinearModel, features: number[], time
   return features.reduce((sum, value, i) => sum + value * weights[i]!, start);
 }
 
-/** `main` for weaker players, `strong` for stronger ones by its own estimate, a mix in between. */
-export function predictBlended(model: BlendedModel, features: number[], time: TimeClass) {
-  const main = predict(model.main, features, time);
-  const strong = predict(model.strong, features, time);
-  const { from, to } = CONFIG.elo.blend;
-  const share = Math.max(0, Math.min(1, (strong - from) / (to - from)));
-  return main + share * (strong - main);
-}
-
 /** To the nearest multiple of 50: 1124 becomes 1100, 1125 becomes 1150. */
 export function roundElo(rating: number): number {
   const { min, max, step } = CONFIG.elo;
   return Math.max(min, Math.min(max, Math.round(rating / step) * step));
 }
 
+/** Neither player has a rating, so Maia has to estimate where to start from. */
+export const needsMaia = ({ white, black }: ParsedGame): boolean => !white.rating && !black.rating;
+
+/** The rating a player of this strength usually has, from the moves alone. */
+function usualRating({ stats, maia, game }: EloInput, color: Color): number {
+  const features = maia && eloFeatures(maia, game, color);
+  return features
+    ? predict(model.maia, features, game.timeClass)
+    : predict(model.stats, statsFeatures(stats[color]), game.timeClass);
+}
+
 /**
- * The chess.com rating at which players typically make moves like these. The players' real ratings
- * are not used. In a paired game the opponent's moves count too. The coefficients come from
- * scripts/fit-elo.ts, see CALIBRATION.md.
+ * How well someone with this rating played: their rating, plus or minus what the accuracy says. A
+ * lost position is easy to play accurately, so there the accuracy counts for less.
  */
-export function estimateElo({ stats, maia, timeClass, game, paired }: EloInput): EloEstimate {
-  const rating = (color: Color) => {
+export function gameElo(rating: number, { accuracy, winChance }: PlayerStats): number {
+  const { reach, middle, width, losing } = CONFIG.elo.game;
+  const at = ([start, perPoint]: readonly [number, number]) => start + perPoint * rating;
+  const corrected = accuracy + losing * Math.min(0, winChance - 50);
+  return rating + at(reach) * Math.tanh((corrected - at(middle)) / width);
+}
+
+/**
+ * How well each player played in this game, as a rating. It resembles chess.com's Game Rating,
+ * whose formula is secret: see CALIBRATION.md. A player without a rating counts as their opponent,
+ * whom they were probably paired with.
+ */
+export function estimateElo(input: EloInput): EloEstimate {
+  const { stats, game } = input;
+  const elo = (color: Color) => {
     if (stats[color].moves === 0) return null;
-    const features = maia && eloFeatures(maia, game, color, paired);
-    if (!features) return roundElo(predict(model.stats, statsFeatures(stats[color]), timeClass));
-    return roundElo(
-      features.kind === 'paired'
-        ? predictBlended(model.paired, features.values, timeClass)
-        : predict(model.alone, features.values, timeClass),
-    );
+    const known = game[color].rating || game[otherColor(color)].rating;
+    return roundElo(gameElo(known || usualRating(input, color), stats[color]));
   };
   const tooShort = Math.min(stats.white.moves, stats.black.moves) < CONFIG.elo.shortGameMoves;
-  return { white: rating('white'), black: rating('black'), tooShort };
+  return { white: elo('white'), black: elo('black'), tooShort };
 }

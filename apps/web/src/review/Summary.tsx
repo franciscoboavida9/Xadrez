@@ -156,7 +156,7 @@ function Accuracy({ stats }: { stats: PlayerStats }) {
 function eloNote(elo: EloEstimate | null, analysed: boolean): string {
   if (!elo) return analysed ? 'Estimating from the moves…' : 'Ready when the analysis is done.';
   if (elo.tooShort) return 'This game is too short for a reliable estimate.';
-  return 'Rough estimate from the moves of this game only.';
+  return 'From the player’s rating and how well they played this game.';
 }
 
 /** `undefined` while the analysis runs, null when there is no estimate. */
