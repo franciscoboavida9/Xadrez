@@ -66,18 +66,17 @@ PGN" for any other game.
   have extra rules, because chess.com's are secret.
 - **Best** is the engine's choice, or a move that gives up less than 0.5% win chance, which is less than
   the noise of a search. Analysing a game again gives exactly the same result.
-- **Estimated Elo** is the chess.com rating at which people typically play moves like these. Maia-3, a
-  model trained on human games, tells which ratings explain the moves best. In a rated chess.com
-  game, where players meet others of about their rating, the opponent's moves count too. The
-  players' real ratings are not used. If Maia-3 cannot load, a simpler formula on the engine's
-  numbers takes over. The result is rounded to the nearest multiple of 50.
+- **Estimated Elo** says how well someone played in this game. It starts from their real rating and goes up or down with
+  the accuracy, which counts for less in a lost position. It is fitted to resemble chess.com's Game Rating, whose formula
+  is secret. In a pasted game without ratings, Maia-3, a model trained on human games, first estimates a rating from the
+  moves. The result is rounded to the nearest multiple of 50.
 
 `docs/CALIBRATION.md` has the measurements behind these choices.
 
 ## Known limits
 
-- One game says little about a rating: the estimated Elo is off by about 170 points on average. Games with
-  fewer than 15 moves per side are marked as unreliable.
+- The estimated Elo is about 150 points away from chess.com's Game Rating on average, and about 280 in a pasted game
+  without ratings. Games with fewer than 15 moves per side are marked as unreliable.
 - Games opened with "Paste PGN" are not added to the list.
 - Clearing the browser's data deletes the saved analyses. They can be made again.
 

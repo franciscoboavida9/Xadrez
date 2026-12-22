@@ -45,12 +45,13 @@ export interface LiveAnalysis {
 }
 
 /**
- * Runs the engine and, if no player has a rating, the rating model over one saved game, as far as
- * their results are not saved yet, and saves them. Each is saved as soon as it is done, so the review shows without waiting for
- * the rating model, which can take long to download. The rating is saved even if the game is left
- * just as it finishes, since it is right either way. A rating model that fails saves nothing, and is
- * tried again next time. Engine results are saved one position at a time, so leaving a game, or an
- * engine failure, loses only the positions that were being searched. Resolves when both are done.
+ * Runs the engine over one saved game, and the rating model if no player has a rating, as far as
+ * their results are not saved yet, and saves them. Each is saved as soon as it is done, so the
+ * review shows without waiting for the rating model, which can take long to download. The rating is
+ * saved even if the game is left just as it finishes, since it is right either way. A rating model
+ * that fails saves nothing, and is tried again next time. Engine results are saved one position at a
+ * time, so leaving a game, or an engine failure, loses only the positions that were being searched.
+ * Resolves when both are done.
  *
  * A first look at every position runs ahead of the real searches, so there is a whole review to show
  * after a moment. It is only shown, never saved, and does not touch the final results.

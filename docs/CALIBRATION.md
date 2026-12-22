@@ -282,10 +282,51 @@ test games, was 9.5 off.
 - Fast, Deep and phones differ by about 1.5-2 points (24 players): phone against Fast 1.9, Deep
   against Fast 1.4.
 
-## Estimated Elo (19 December 2026, `elo/opponent`)
+## Estimated Elo (22 December 2026, `elo/game-rating`)
 
-Average distance from the real chess.com rating, in points, on **test games only**. The real ratings
-are never an input. Numbers come from `npx tsx scripts/fit-elo.ts`.
+The Elo says how well a player played **in this game**: their real rating, moved up or down by the accuracy. Until
+22 December it guessed a player's usual rating from the moves alone, which is another question: a 1300 player with 97.7%
+accuracy got 1150, where chess.com said about 2000.
+
+chess.com's formula is secret. Its [help page](https://support.chess.com/en/articles/10773754-how-is-game-rating-calculated-in-game-review)
+says it compares the moves "to what is expected from a player at your rating level", and the 84 reviewed games
+(168 players) agree. At the same real rating, 10 points of accuracy are worth:
+
+|                                                        | chess.com | The app before |
+| ------------------------------------------------------ | --------- | -------------- |
+| Change per 10 points of accuracy                       | +243      | +34            |
+| Average gap between the two players                    | 449       | 24             |
+| Accuracy 10 or more apart: the better player gets more | 100%      | 32%            |
+
+The formula is `gameElo` in `packages/core/src/elo/estimate.ts`, with its constants in `CONFIG.elo.game`. The effect of
+accuracy is an S-curve, smaller for strong players. Accuracy counts for less when the positions were lost, where it is
+easy to play accurately: nearly all of chess.com's odd ratings (87% accuracy, rated 100) are games lost early.
+
+Average distance from chess.com's Game Rating, in points (`npx tsx scripts/fit-elo.ts`):
+
+|                                               | Mean    | Bias |
+| --------------------------------------------- | ------- | ---- |
+| The app before                                | 352     | −1   |
+| The real rating, unchanged                    | 344     | +15  |
+| Chesskit's formula (open source), fitted      | 238     | +25  |
+| This formula without the win chance           | 188     | +33  |
+| **This formula, cross-validated by game**     | **147** | −5   |
+| Fitted on games 1-63, tested on 64-84         | 160     | −43  |
+| Nobody has a rating (starts from Maia, below) | 278     | −96  |
+
+- About 45 variants were tried on these 84 games, so new games should come out somewhat worse than 147.
+- No gain: time class, game length, label counts, the opponent's rating. That last one is an open question: the two
+  players were never more than 200 points apart, and an experiment on chess.com's forum suggests that it counts.
+- With chess.com's own accuracy in place of ours the error is about 40 points lower.
+- Without a rating a player counts as their opponent. If neither has one, the estimate below is the starting point.
+
+## When nobody has a rating (19 December 2026, `elo/opponent`)
+
+For pasted games without ratings, Maia-3 estimates the usual rating that the formula above starts from. Only the "own
+moves only" and "engine's numbers only" rows below are still in the app; the rest was removed on 22 December. The script
+that made these numbers is `git show fec7e2e:scripts/fit-elo.ts`.
+
+Average distance from the real chess.com rating, in points, on **test games only**.
 
 ### Three test sets
 
@@ -487,5 +528,5 @@ npx tsx scripts/analyse.ts fast --review      # the engine on the 84 Game Review
 npx tsx scripts/analyse.ts fast --accuracies  # and on broad games with chess.com accuracies
 npx tsx scripts/chesscom-labels.ts # our labels against chess.com's own
 npx tsx scripts/fit-accuracy.ts    # accuracy against chess.com (--test for the test games)
-npx tsx scripts/fit-elo.ts         # fits and writes model.json
+npx tsx scripts/fit-elo.ts         # the Elo against chess.com's Game Rating
 ```
