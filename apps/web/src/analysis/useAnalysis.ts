@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Strength } from '@chess-review/core';
-import { store } from '../storage';
+import { store, type RatingRecord } from '../storage';
 import { analyseGame, type LiveAnalysis } from './analyse';
 
 /** The review redraws at most this often while results stream in. */
@@ -9,14 +9,14 @@ const REDRAW_MS = 200;
 /**
  * Analyses a game while it is on screen, if `wanted`. Leaving the game stops the analysis. Used by
  * a component that shows one game at one strength, so nothing here is reset for another.
- * `finished`: this visit's run is over and left no rating, so there is none to wait for. A rating
- * that is saved reaches the page through the store, a moment after the run.
+ * `finished`: this visit's run is over, with the rating that is saved now, or null if the model
+ * failed. The page's own copy from the store can be a moment behind.
  * `error`: the engine failed on this visit; gone while it is tried again.
  */
 export function useAnalysis(gameId: string, strength: Strength, wanted: boolean) {
   const [live, setLive] = useState<LiveAnalysis | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [finished, setFinished] = useState(false);
+  const [finished, setFinished] = useState<{ rating: RatingRecord | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!wanted) return;
@@ -32,7 +32,7 @@ export function useAnalysis(gameId: string, strength: Strength, wanted: boolean)
       .then(() => store.getRating(gameId))
       .then(
         (rating) => {
-          if (!signal.aborted && !rating) setFinished(true);
+          if (!signal.aborted) setFinished({ rating: rating ?? null });
         },
         (cause: unknown) => {
           if (!signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));

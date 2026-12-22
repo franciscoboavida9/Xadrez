@@ -43,7 +43,8 @@ export function GamePanels({ id }: { id: string }) {
   const game = useMemo(() => record && parsePgn(record.pgn), [record]);
   const data = useMemo((): ReviewData | null => {
     if (!loaded?.record || !game) return null;
-    const { record, analysis, rating, book } = loaded;
+    const { record, analysis, book } = loaded;
+    const rating = loaded.rating ?? finished?.rating;
     const me = colorOf(record, username);
     if (analysis) {
       const review = reviewGame(game, analysis.evals, book);
