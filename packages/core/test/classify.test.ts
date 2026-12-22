@@ -10,6 +10,7 @@ import {
   parsePgn,
   positionKey,
   reviewGame,
+  reviewStart,
   sacrificeOf,
   squareIndex,
   staticExchange,
@@ -483,6 +484,18 @@ describe('reviewGame', () => {
     expect(stats.black.moves).toBe(1);
     expect(stats.black.counts.best).toBe(0);
     expect(stats.white.counts.best).toBe(1);
+  });
+  it('reviews the part of a game that is evaluated so far', () => {
+    const none = reviewStart(game, [], {});
+    expect(none).toMatchObject({ moves: [], evals: [], opening: null });
+    const { counts, ...totals } = none.stats.white;
+    expect(totals).toEqual({ moves: 0, acpl: 0, accuracy: 100 });
+    expect(Object.values(counts).every((count) => count === 0)).toBe(true);
+    expect(none.stats.black).toEqual(none.stats.white);
+
+    const half = reviewStart(game, evals.slice(0, 4), {});
+    expect(half.moves).toEqual(reviewGame(game, evals, {}).moves.slice(0, 3));
+    expect([half.stats.white.moves, half.stats.black.moves]).toEqual([2, 1]);
   });
   it('rejects a mismatched number of evaluations', () => {
     expect(() => reviewGame(game, evals.slice(1), {})).toThrow(/evaluations/);

@@ -46,7 +46,7 @@ export interface EvaluateOptions {
 const otherMoves = (fen: string, played: string): string[] =>
   new Chess(fen)
     .moves({ verbose: true })
-    .map((move) => move.from + move.to + (move.promotion ?? ''))
+    .map((move) => move.lan)
     .filter((uci) => uci !== played);
 
 type History = SearchRequest['history'];

@@ -69,7 +69,7 @@ export function maiaPositions(game: ParsedGame, limit: number = MAIA_MOVES): Mai
     const white = move.color === 'white';
     const legal = new Chess(move.fenBefore)
       .moves({ verbose: true })
-      .map((m) => maiaMoveIndex(m.from + m.to + (m.promotion ?? ''), white));
+      .map((m) => maiaMoveIndex(m.lan, white));
     if (legal.length < 2) continue;
     taken[move.color]++;
     const tokens = new Float32Array(MAIA_INPUT_SIZE);

@@ -131,7 +131,8 @@ export class UciEngine {
     });
   }
 
-  private init(): Promise<void> {
+  /** Loads the engine. The first search does it too; calling this ahead of it saves time. */
+  warmUp(): Promise<void> {
     this.ready ??= (async () => {
       await this.waitFor(['uci'], (line) => line === 'uciok');
       await this.waitFor(
@@ -142,20 +143,15 @@ export class UciEngine {
     return this.ready;
   }
 
-  /** Loads the engine ahead of the first search. */
-  warmUp(): Promise<void> {
-    return this.init();
-  }
-
   /** Clears the hash table and everything else learnt from earlier searches. */
   async forget(): Promise<void> {
-    await this.init();
+    await this.warmUp();
     await this.waitFor(['ucinewgame', 'isready'], (line) => line === 'readyok');
   }
 
   /** One search at a time; the pool takes care of that. */
   async search({ fen, history, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
-    await this.init();
+    await this.warmUp();
     const turn = turnOf(fen);
     /** The latest line with an exact score, and the latest line at all, per MultiPV slot. */
     const exact: EngineLine[] = [];

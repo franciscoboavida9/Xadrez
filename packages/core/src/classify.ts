@@ -204,14 +204,15 @@ export const reviewStart = (
   book: OpeningBook,
 ): GameReview => {
   const moves = game.moves.slice(0, Math.max(0, evals.length - 1));
-  if (evals.length > 0) return reviewGame({ ...game, moves }, evals, book);
-  const none = (): PlayerStats => ({ moves: 0, acpl: 0, accuracy: 100, counts: emptyCounts() });
-  return { moves: [], evals: [], stats: { white: none(), black: none() }, opening: null };
+  return reviewGame({ ...game, moves }, evals, book);
 };
 
-/** Turns engine output for every position (moves + 1 entries) into a full game review. */
+/**
+ * Turns engine output for every position (moves + 1 entries) into a full game review. Without moves
+ * there may be no entries either.
+ */
 export function reviewGame(game: ParsedGame, evals: PositionEval[], book: OpeningBook): GameReview {
-  if (evals.length !== game.moves.length + 1)
+  if (game.moves.length !== Math.max(0, evals.length - 1))
     throw new Error(`Expected ${game.moves.length + 1} evaluations, got ${evals.length}`);
   const { bookPlies, opening } = findOpening(game, book);
   let previousLoss = 0;
