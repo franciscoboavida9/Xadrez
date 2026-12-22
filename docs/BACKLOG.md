@@ -35,7 +35,6 @@ most items need some rework to fit in again.
 
 ## Never built
 
-- `COMPARISON.md` with 5 recent games next to chess.com's own numbers.
 - Quietly re-checking key moments more deeply after the fast analysis.
 - Retry with the keyboard.
 

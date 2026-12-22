@@ -12,7 +12,7 @@ analysed, then step through it.
 Everything runs in the browser. Games come from chess.com's public API, Stockfish runs on your own
 computer, and results are saved in that browser only. There is no server and no account.
 
-This is a deliberately small first version. `BACKLOG.md` lists what was built and set aside.
+This is a deliberately small first version. `docs/BACKLOG.md` lists what was built and set aside.
 
 ## Run it
 
@@ -49,6 +49,11 @@ PGN" for any other game.
 - `scripts`: the calibration behind the accuracy, labels and Elo, and tools for timing, screenshots, icons
   and the opening book. Their data goes to `scripts/.cache`, which is not in git because it holds real
   games.
+- `docs`: notes for working on the app.
+  - `HANDOFF.md`: where things stand and what to know. Start here.
+  - `DESIGN.md`: how the app should look and behave.
+  - `CALIBRATION.md`: every measurement behind the numbers.
+  - `BACKLOG.md`: what was set aside, and what was rejected.
 
 ## How the numbers are made
 
@@ -67,7 +72,7 @@ PGN" for any other game.
   players' real ratings are not used. If Maia-3 cannot load, a simpler formula on the engine's
   numbers takes over. The result is rounded to the nearest multiple of 50.
 
-`CALIBRATION.md` has the measurements behind these choices.
+`docs/CALIBRATION.md` has the measurements behind these choices.
 
 ## Known limits
 
