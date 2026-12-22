@@ -40,7 +40,7 @@ PGN" for any other game.
 
 - `packages/core`: the chess logic, without any UI. PGN, engine protocol, accuracy, move labels,
   explanations and the Elo estimate. Thresholds are in `config.ts`.
-- `apps/web`: the app (Vite, React, Tailwind).
+- `apps/web`: the app (Vite, React).
   - `App.tsx`: the page.
   - `library/`: the game list and the sync with chess.com.
   - `analysis/`, `engine/`: running Stockfish over a game.
