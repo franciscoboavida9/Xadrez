@@ -50,7 +50,8 @@ function Board({ fen, orientation, shown }: BoardProps) {
     const { move, review } = shown;
     const list = [{ startSquare: move.from, endSquare: move.to, color: 'var(--arrow-played)' }];
     const best = review?.bestMove?.uci;
-    if (best && best !== move.uci && review?.classification !== 'book')
+    // Another promotion on the same squares has the same arrow, and the board needs unique ones.
+    if (best && best.slice(0, 4) !== move.uci.slice(0, 4) && review?.classification !== 'book')
       list.push({
         startSquare: best.slice(0, 2),
         endSquare: best.slice(2, 4),
