@@ -59,7 +59,7 @@ export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: numb
         flexShrink: 0,
         cursor: 'pointer',
         touchAction: 'none',
-        borderRadius: 'var(--graph-radius, 10px)',
+        borderRadius: 'var(--graph-radius)',
         background: 'var(--graph-black)',
       }}
     >

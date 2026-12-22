@@ -106,7 +106,6 @@
 .cl-games {
   flex: 1;
   min-height: 0;
-  padding: 0;
 }
 .cl-day {
   padding: 14px 16px 6px;
@@ -298,7 +297,6 @@ textarea.cl-field {
   align-items: center;
 }
 .cl-label {
-  font-size: 16px;
   font-weight: 600;
 }
 .cl-player {
@@ -314,7 +312,6 @@ textarea.cl-field {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
 }
 .cl-avatar {
   display: grid;
@@ -427,7 +424,6 @@ textarea.cl-field {
   min-height: clamp(32px, 4dvh, 44px);
   border-radius: var(--radius);
   color: var(--muted);
-  font-size: 16px;
   font-weight: 700;
 }
 .cl-more:hover {
@@ -455,7 +451,6 @@ textarea.cl-field {
   min-height: clamp(54px, 6.4dvh, 66px);
   border-radius: 10px;
   font-size: 22px;
-  font-weight: 700;
 }
 
 /* Buttons with a pressed edge */
@@ -515,7 +510,6 @@ textarea.cl-field {
   padding: 0 10px;
   border-radius: var(--radius);
   color: var(--muted);
-  font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -600,7 +594,6 @@ textarea.cl-field {
   gap: 8px;
   max-height: 22dvh;
   overflow-y: auto;
-  font-size: 16px;
   line-height: 1.45;
 }
 .cl-explanation p + p {
@@ -720,9 +713,6 @@ textarea.cl-field {
   }
   .cl-counts {
     --value-line: calc(50% + 47px);
-  }
-  .cl-label {
-    font-size: 16px;
   }
   .cl-player strong {
     font-size: 14px;
