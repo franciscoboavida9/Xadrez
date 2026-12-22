@@ -21,7 +21,7 @@ Check, in this order:
 3. **It stays fast where it matters.** The waits are the engine search per move, the Maia rating
    model and saving to IndexedDB; `reviewGame` runs on every render. Flag extra engine or Maia work,
    work moved onto the render path, and lost parallelism. Ignore savings under about 0.1 s per game.
-   Timing tools exist (`scripts/perf.ts`, `scripts/timing.ts`) but take minutes: suggest them, do
+   Timing tools exist (`scripts/perf.ts`, `scripts/compare-builds.ts`) but take minutes: suggest them, do
    not run them.
 4. **Docs match.** Numbers changed in `CALIBRATION.md`, `README.md` or `HANDOFF.md` must match the
    code and the scripts' output.

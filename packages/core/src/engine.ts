@@ -28,12 +28,9 @@ export interface SearchRequest {
   nodes: number;
   /** Only consider these moves (UCI). */
   moves?: string[];
-  /** How many of the best moves to score, all in this one search. Default 1. */
-  multiPv?: number;
 }
-/** Best line first. */
-export type Lines = [EngineLine, ...EngineLine[]];
-export type Search = (request: SearchRequest) => Promise<Lines>;
+/** Finds the best line. */
+export type Search = (request: SearchRequest) => Promise<EngineLine>;
 /** One or more searches that belong together and run on the same engine, one after the other. */
 export type Task<T> = (search: Search) => Promise<T>;
 /** Runs a task on an engine that has forgotten everything, so the result is always the same. */
@@ -45,7 +42,7 @@ const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'w
  * Parses a UCI `info` line into a White-POV engine line, and whether its score is only a bound.
  * Null if it carries no score.
  */
-function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolean } | null {
+export function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolean } | null {
   if (!line.startsWith('info ')) return null;
   const score = /\bscore (cp|mate) (-?\d+)/.exec(line);
   const pv = /\bpv (.+)$/.exec(line);
@@ -62,12 +59,6 @@ function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolea
   };
 }
 
-/** Parses a UCI `info` line with an exact score into a White-POV engine line; null otherwise. */
-export function parseInfo(line: string, turn: Color): EngineLine | null {
-  const parsed = parseLine(line, turn);
-  return parsed && !parsed.bound ? parsed.line : null;
-}
-
 /**
  * Result for positions where the game is already over, which engines cannot search. Pass a game
  * with its moves played, instead of a FEN, to also find draws by repetition and the 50-move rule.
@@ -81,32 +72,17 @@ export function terminalEval(position: string | Chess): EngineLine | null {
   return { score, pv: [], depth: 0 };
 }
 
-/** A search that has not finished after this long is taken to have hung. */
-export const SEARCH_TIMEOUT_MS = 120_000;
-
-export interface UciEngineOptions {
-  /** After this long without an answer the engine counts as hung. */
-  timeoutMs?: number;
-  /** Hash table size in MB. */
-  hashMb?: number;
-}
-
 export class UciEngine {
   private listener: ((line: string) => void) | null = null;
   private fail: ((error: Error) => void) | null = null;
   private error: Error | null = null;
   private ready: Promise<void> | null = null;
-  private multiPv = 1;
-
-  private readonly timeoutMs: number;
-  private readonly hashMb: number;
 
   constructor(
     private readonly transport: UciTransport,
-    { timeoutMs = SEARCH_TIMEOUT_MS, hashMb = 16 }: UciEngineOptions = {},
+    /** After this long without an answer the engine counts as hung. */
+    private readonly timeoutMs = 120_000,
   ) {
-    this.timeoutMs = timeoutMs;
-    this.hashMb = hashMb;
     transport.onLine((line) => this.listener?.(line));
     transport.onError((error) => {
       this.error = error;
@@ -137,76 +113,48 @@ export class UciEngine {
     });
   }
 
-  private init(): Promise<void> {
+  /** Loads the engine. The first search does it too; calling this ahead of it saves time. */
+  warmUp(): Promise<void> {
     this.ready ??= (async () => {
       await this.waitFor(['uci'], (line) => line === 'uciok');
-      await this.waitFor(
-        [`setoption name Hash value ${this.hashMb}`, 'isready'],
-        (line) => line === 'readyok',
-      );
+      await this.waitFor(['setoption name Hash value 16', 'isready'], (line) => line === 'readyok');
     })();
     return this.ready;
   }
 
-  /** Loads the engine ahead of the first search. */
-  warmUp(): Promise<void> {
-    return this.init();
-  }
-
   /** Clears the hash table and everything else learnt from earlier searches. */
   async forget(): Promise<void> {
-    await this.init();
+    await this.warmUp();
     await this.waitFor(['ucinewgame', 'isready'], (line) => line === 'readyok');
   }
 
   /** One search at a time; the pool takes care of that. */
-  async search({ fen, history, nodes, moves, multiPv = 1 }: SearchRequest): Promise<Lines> {
-    await this.init();
+  async search({ fen, history, nodes, moves }: SearchRequest): Promise<EngineLine> {
+    await this.warmUp();
     const turn = turnOf(fen);
-    /** The latest line with an exact score, and the latest line at all, per MultiPV slot. */
-    const exact: EngineLine[] = [];
-    const latest: EngineLine[] = [];
-    let chosen: string | undefined;
+    const seen: { line: EngineLine; bound: boolean }[] = [];
+    let chosen = '';
     const position =
       history && history.moves.length > 0
         ? `position fen ${history.start} moves ${history.moves.join(' ')}`
         : `position fen ${fen}`;
-    const commands = [position];
-    if (multiPv !== this.multiPv) commands.unshift(`setoption name MultiPV value ${multiPv}`);
-    this.multiPv = multiPv;
-    commands.push(`go nodes ${nodes}${moves ? ` searchmoves ${moves.join(' ')}` : ''}`);
-    await this.waitFor(commands, (raw) => {
+    const go = `go nodes ${nodes}${moves ? ` searchmoves ${moves.join(' ')}` : ''}`;
+    await this.waitFor([position, go], (raw) => {
       if (raw.startsWith('bestmove')) {
-        chosen = raw.split(/\s+/)[1];
+        chosen = raw.split(/\s+/)[1] ?? '';
         return true;
       }
-      const slot = Number(/ multipv (\d+)/.exec(raw)?.[1] ?? 1) - 1;
       const parsed = parseLine(raw, turn);
-      if (!parsed) return false;
-      latest[slot] = parsed.line;
-      if (!parsed.bound) exact[slot] = parsed.line;
+      if (parsed) seen.push(parsed);
       return false;
     });
-    /**
-     * Which move a slot holds: for the first, the one in `bestmove`, which the engine plays; for
-     * the others, the newest line's, since slots are reordered at every depth. Its score is the
-     * last exact one for that move, or else the newest, which may only be a bound.
-     */
-    const pick = (newest: EngineLine, slot: number): EngineLine => {
-      const settled = exact[slot];
-      const move = slot === 0 && chosen ? chosen : newest.pv[0];
-      if (settled && settled.pv[0] === move) return settled;
-      if (newest.pv[0] === move) return newest;
-      return settled ?? newest;
-    };
-    // `filter` skips slots that never had a line; a move is listed once, in its best place.
-    const lines = latest.map(pick).filter(Boolean);
-    const unique = lines.filter(
-      (line, i) => !lines.slice(0, i).some((o) => o.pv[0] === line.pv[0]),
-    );
-    const [best, ...rest] = unique;
+    // The move in `bestmove` is the one the engine plays. The last exact score counts if it is for
+    // that move, or else the newest score, which may only be a bound.
+    const exact = seen.findLast(({ bound }) => !bound)?.line;
+    const newest = seen.at(-1)?.line;
+    const best = [exact, newest].find((line) => line?.pv[0] === chosen) ?? exact ?? newest;
     if (!best) throw new Error(`The engine returned no evaluation for ${fen}`);
-    return [best, ...rest];
+    return best;
   }
 
   get failed(): boolean {

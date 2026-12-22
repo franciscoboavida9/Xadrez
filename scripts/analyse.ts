@@ -6,7 +6,6 @@
  *   npx tsx scripts/analyse.ts fast          all 600 games
  *   npx tsx scripts/analyse.ts deep 60       the first 60, to compare budgets (also: phone)
  *   npx tsx scripts/analyse.ts maia-fine     the rating model as the app asks it (no engine needed)
- *   npx tsx scripts/analyse.ts maia          the same at the three ratings the app used before
  *   ... --shard=0/2                           a share of the games, to run several side by side
  *   ... --broad                               the broad set of scripts/collect.ts instead
  *   ... --review                              only the games picked for chess.com's Game Review
@@ -24,7 +23,7 @@ import {
   type MaiaResult,
   type PositionEval,
 } from '../packages/core/src';
-import { appendLine, ARGS, calibrationGames, oldAnalyses, readLines } from './calibration';
+import { appendLine, ARGS, calibrationGames, readLines } from './calibration';
 import { nodeTransport } from './engine';
 
 /** The app's budgets; "phone" is Fast on a phone. */
@@ -33,7 +32,7 @@ export const BUDGETS = {
   deep: nodesFor('deep'),
   phone: nodesFor('fast', true),
 } as const;
-export type Budget = keyof typeof BUDGETS;
+type Budget = keyof typeof BUDGETS;
 
 export const EVALS_FILE = 'evals.jsonl';
 export interface SavedEvals {
@@ -62,9 +61,6 @@ export function savedEvals(budget: Budget): Map<string, SavedEvals> {
   return byGame;
 }
 
-/** The rating model at the three ratings the app asked before 19 December, for comparisons. */
-export const MAIA_FILE = 'maia.jsonl';
-export const OLD_GRID = [600, 1400, 2600];
 /** The rating model every 300 from 400 to 2800; the app asks it at some of these (MAIA_GRID). */
 export const MAIA_FINE_FILE = 'maia-fine.jsonl';
 export const FINE_GRID = [400, 700, 1000, 1300, 1600, 1900, 2200, 2500, 2800];
@@ -101,7 +97,7 @@ export async function loadMaiaModel() {
 }
 
 if (process.argv[1]?.endsWith('analyse.ts')) {
-  const what = ARGS[2] as Budget | 'maia' | 'maia-fine';
+  const what = ARGS[2] as Budget | 'maia-fine';
   const games = (await calibrationGames()).slice(0, Number(ARGS[3] ?? Infinity));
   const started = Date.now();
   let count = 0;
@@ -110,18 +106,7 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
       console.log(`${count}/${total}, ${((Date.now() - started) / 60000).toFixed(1)} min`);
   };
 
-  if (what === 'maia') {
-    // Old games keep their results, see SavedMaia.
-    const done = new Set(readLines<SavedMaia>(MAIA_FILE).map((m) => m.uuid));
-    const old = new Map(oldAnalyses().map((g) => [g.uuid, g.maia]));
-    const run = await loadMaiaModel();
-    const todo = games.filter((g) => !done.has(g.uuid));
-    for (const { uuid, parsed } of todo) {
-      const maia = old.get(uuid) ?? (await maiaCurves(parsed, run, { grid: OLD_GRID }));
-      appendLine(MAIA_FILE, { uuid, maia, model: MAIA_MODEL_FILE } satisfies SavedMaia);
-      log(todo.length);
-    }
-  } else if (what === 'maia-fine') {
+  if (what === 'maia-fine') {
     const done = new Set(readLines<SavedMaia>(MAIA_FINE_FILE).map((m) => m.uuid));
     const run = await loadMaiaModel();
     // --shard=1/2 takes every second game from the first: two runs side by side use more cores.
@@ -136,7 +121,7 @@ if (process.argv[1]?.endsWith('analyse.ts')) {
     }
   } else {
     const nodes = BUDGETS[what];
-    if (!nodes) throw new Error('Say what to run: fast, deep, phone, maia or maia-fine');
+    if (!nodes) throw new Error('Say what to run: fast, deep, phone or maia-fine');
     const pool = new EnginePool(nodeTransport, Number(ARGS[4] ?? 9));
     const search = searchFor(what);
     const done = new Set(

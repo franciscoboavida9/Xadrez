@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLASSIFICATIONS,
   CONFIG,
   ELO_FEATURES,
   MAIA_GRID,
@@ -12,7 +11,6 @@ import {
   predictBlended,
   roundElo,
   statsFeatures,
-  type Classification,
   type Color,
   type EloInput,
   type MaiaResult,
@@ -21,17 +19,10 @@ import {
 } from '../src';
 import model from '../src/elo/model.json';
 
-function player(
-  accuracy: number,
-  acpl: number,
-  counts: Partial<Record<Classification, number>> = {},
-  moves = 40,
-): PlayerStats {
-  const none = Object.fromEntries(CLASSIFICATIONS.map((c) => [c, 0])) as PlayerStats['counts'];
-  return { accuracy, acpl, moves, counts: { ...none, ...counts } };
-}
-const clean = player(95, 12, { best: 30, good: 10 });
-const sloppy = player(60, 120, { best: 14, good: 14, mistake: 5, miss: 3, blunder: 4 });
+/** The Elo looks at the average loss and the number of moves only. */
+const player = (acpl: number, moves = 40) => ({ acpl, moves }) as PlayerStats;
+const clean = player(12);
+const sloppy = player(120);
 const stats = { white: clean, black: sloppy };
 
 /** A curve with its top at the given rating, shaped like the ones of real games. */
@@ -155,7 +146,7 @@ describe('Elo estimate', () => {
 
   it('says nothing about a player without moves', () => {
     const none = estimate({
-      stats: { white: player(80, 50, {}, 1), black: player(100, 0, {}, 0) },
+      stats: { white: player(50, 1), black: player(0, 0) },
       maia: null,
       timeClass: 'blitz',
     });
@@ -180,16 +171,17 @@ describe('Elo estimate', () => {
     }
   });
 
-  it('is only as sure as the shorter side allows', () => {
-    const confidence = (white: number, black: number) =>
+  it('calls a game too short when either side has too few moves', () => {
+    const tooShort = (white: number, black: number) =>
       estimate({
-        stats: { white: player(80, 50, {}, white), black: player(80, 50, {}, black) },
+        stats: { white: player(50, white), black: player(50, black) },
         maia: null,
         timeClass: 'blitz',
-      }).confidence;
-    expect(confidence(40, CONFIG.elo.shortGameMoves - 1)).toBe('low');
-    expect(confidence(29, 40)).toBe('medium');
-    expect(confidence(30, 30)).toBe('high');
+      }).tooShort;
+    const { shortGameMoves } = CONFIG.elo;
+    expect(tooShort(40, shortGameMoves - 1)).toBe(true);
+    expect(tooShort(shortGameMoves - 1, 40)).toBe(true);
+    expect(tooShort(shortGameMoves, shortGameMoves)).toBe(false);
   });
 
   it('treats daily and unknown games like rapid', () => {

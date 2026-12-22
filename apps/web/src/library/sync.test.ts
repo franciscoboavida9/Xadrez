@@ -17,6 +17,8 @@ const raw = (uuid: string, change = {}) => ({
   ...change,
 });
 
+const aborted = { username: 'Me', rating: 900, result: 'aborted' };
+
 const requests: string[] = [];
 let store: (typeof import('../storage'))['store'];
 let sync: typeof import('./sync');
@@ -36,7 +38,7 @@ beforeEach(async () => {
       archives: {
         archives: ['a/games/2026/08', 'a/games/2026/10', 'a/games/2026/11', 'a/games/2026/12'],
       },
-      '2026/08': { games: [raw('aug')] },
+      '2026/08': { games: [raw('aug'), raw('aborted', { white: aborted, black: aborted })] },
       '2026/09': { games: [] },
       '2026/10': { games: [raw('oct')] },
       '2026/11': { games: [raw('nov'), raw('variant', { rules: 'chess960' })] },
@@ -83,6 +85,12 @@ describe('syncRecent', () => {
       timeClass: 'blitz',
     });
   });
+
+  it('gives a game that chess.com aborted no result', async () => {
+    vi.setSystemTime(new Date('2026-08-20T12:00:00Z'));
+    await sync.syncRecent('Me');
+    expect(await store.getGame('aborted')).toMatchObject({ result: '*', ending: null });
+  });
 });
 
 describe('olderMonth', () => {
@@ -121,5 +129,10 @@ describe('addPgn', () => {
     expect(await sync.addPgn('[White "B"]\n\n1. e4 e5 *')).not.toBe(id);
     expect(await store.listGames(0)).toHaveLength(2);
     await expect(sync.addPgn('nonsense')).rejects.toThrow();
+  });
+
+  it('takes an impossible date for an unknown one', async () => {
+    const id = await sync.addPgn('[Date "0000.00.00"]\n\n1. e4 e5 *');
+    expect((await store.getGame(id))!.playedAt).toBe(Date.now());
   });
 });

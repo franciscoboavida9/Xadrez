@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@chess-review/core": "^0.1.0",
-    "chess.js": "^1.4.0",
     "dexie": "^4.4.7",
     "flag-icons": "^7.5.0",
     "onnxruntime-web": "^1.31.1",
@@ -21,12 +20,10 @@
     "stockfish": "^19.0.2"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fake-indexeddb": "^6.2.9",
-    "tailwindcss": "^4.3.5",
     "vite": "^8.4.2"
   }
 }

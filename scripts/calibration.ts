@@ -3,11 +3,9 @@ import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } f
 import {
   findOpening,
   parsePgn,
-  type ByColor,
   type ChessComGame,
   type OpeningBook,
   type ParsedGame,
-  type TimeClass,
 } from '../packages/core/src';
 import openings from '../packages/core/src/openings-data.json';
 import { allGames } from './games';
@@ -16,17 +14,6 @@ export const CACHE = 'scripts/.cache';
 export const COLORS = ['white', 'black'] as const;
 export const book = openings as unknown as OpeningBook;
 export const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-
-/** The first calibration: 260 games analysed before any of the changes. Never written to. */
-export interface OldAnalysis {
-  uuid: string;
-  timeClass: TimeClass;
-  ratings: ByColor<number>;
-  chesscom: ByColor<number> | null;
-  stats: ByColor<import('../packages/core/src').PlayerStats>;
-  classes: string[];
-  maia: { moves: ByColor<number>; curves: ByColor<number[] | null> };
-}
 
 export function readLines<T>(file: string): T[] {
   const path = `${CACHE}/${file}`;
@@ -44,8 +31,9 @@ export function readLines<T>(file: string): T[] {
 export const appendLine = (file: string, value: unknown) =>
   appendFileSync(`${CACHE}/${file}`, `${JSON.stringify(value)}\n`);
 
-export function oldAnalyses(): OldAnalysis[] {
-  const games = readLines<OldAnalysis>('analysed.jsonl');
+/** The 260 games of the first calibration; `samples` starts from them. */
+function firstGames(): { uuid: string }[] {
+  const games = readLines<{ uuid: string }>('analysed.jsonl');
   if (games.length === 0)
     throw new Error('scripts/.cache/analysed.jsonl is missing. It cannot be rebuilt; stop here.');
   return games;
@@ -101,7 +89,7 @@ export async function samples(): Promise<Sample[]> {
   const games = (await allGames()).filter(usable);
   const byId = new Map(games.map((g) => [g.uuid, g]));
   const group = (g: ChessComGame) => `${g.time_class}-${Math.floor(g.white.rating / 200)}`;
-  const old = oldAnalyses().map((g) => byId.get(g.uuid)!);
+  const old = firstGames().map((g) => byId.get(g.uuid)!);
   const oldIds = new Set(old.map((g) => g.uuid));
   const extra = takeTurns(
     shuffled(
@@ -203,12 +191,15 @@ export const OWN = process.argv.includes('--own');
 export const BROAD = process.argv.includes('--broad');
 /** The command line without flags. */
 export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
-/** The broad-set games picked for chess.com's Game Review (scripts/review-sample.ts). */
+/** The broad-set games whose Game Review was looked up on chess.com. */
 export const REVIEW = process.argv.includes('--review');
 /** `list` 2 is the 21 later games: a test for label rules that were chosen on the first 63. */
 export function reviewGames(list: 1 | 2 = 1): LoadedGame[] {
-  const file = `${CACHE}/review-games${list === 2 ? '-2' : ''}.csv`;
-  const ids = new Set(readFileSync(file, 'utf8').match(/[0-9a-f-]{36}/g));
+  const reviews = JSON.parse(readFileSync(`${CACHE}/chesscom-labels.json`, 'utf8')) as {
+    no: number;
+    uuid: string;
+  }[];
+  const ids = new Set(reviews.filter((r) => r.no > 63 === (list === 2)).map((r) => r.uuid));
   return broadGames().filter((g) => ids.has(g.uuid));
 }
 /** The broad-set games that come with chess.com's accuracies. */
@@ -219,8 +210,3 @@ export const calibrationGames = async () => {
   if (ACCURACIES) return broadWithAccuracies();
   return BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
 };
-
-/** The games for judging labels. From the fit side, so the test games stay unseen. */
-export const REFERENCE_GAMES = 19;
-export const referenceGames = async () =>
-  (await sampleGames()).filter((g) => g.set === 'fit').slice(0, REFERENCE_GAMES);

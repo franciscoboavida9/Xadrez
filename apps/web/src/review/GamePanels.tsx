@@ -43,7 +43,8 @@ export function GamePanels({ id }: { id: string }) {
   const game = useMemo(() => record && parsePgn(record.pgn), [record]);
   const data = useMemo((): ReviewData | null => {
     if (!loaded?.record || !game) return null;
-    const { record, analysis, rating, book } = loaded;
+    const { record, analysis, book } = loaded;
+    const rating = loaded.rating ?? finished?.rating;
     const me = colorOf(record, username);
     if (analysis) {
       const review = reviewGame(game, analysis.evals, book);
@@ -116,7 +117,7 @@ function Loaded({
       color={color}
       name={record[color].name}
       rating={record[color].rating}
-      lookUp={record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/'))}
+      lookUp={ctl.lookUp}
       seconds={clockAt(game, ply, color)}
       toMove={toMove === color && ply < last}
     />

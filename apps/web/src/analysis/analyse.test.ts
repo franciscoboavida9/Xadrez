@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Lines, MaiaResult, Task } from '@chess-review/core';
+import type { EngineLine, MaiaResult, Task } from '@chess-review/core';
 import { store, type GameRecord } from '../storage';
 
 // The engine and the rating model run in workers, which tests do not have. These stand-ins count
@@ -10,7 +10,6 @@ const engine = vi.hoisted(() => ({ searches: 0, quick: 0, fail: false, onSearch:
 const maia = vi.hoisted(() => ({ runs: 0, fail: false, before: async () => {} }));
 
 vi.mock('../engine/stockfish', () => ({
-  ENGINE: 'test-engine',
   deviceNodes: () => 1_000,
   QUICK_NODES: 10,
   engine: {
@@ -20,12 +19,12 @@ vi.mock('../engine/stockfish', () => ({
         signal?.throwIfAborted();
         if (nodes < 100) {
           engine.quick++;
-          return [{ score: { kind: 'cp', cp: 999 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
+          return { score: { kind: 'cp', cp: 999 }, pv: ['a2a3'], depth: 1 } satisfies EngineLine;
         }
         engine.searches++;
         engine.onSearch();
         if (engine.fail) throw new Error('engine broke');
-        return [{ score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
+        return { score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 } satisfies EngineLine;
       }),
   },
 }));
@@ -156,12 +155,11 @@ describe('analyseGame', () => {
     expect(await store.getAnalysis(analysisKey(id, 'fast'))).toBeDefined();
   });
 
-  it('saves no engine results when the engine fails or the game is left', async () => {
+  it('saves no engine results when the engine fails', async () => {
     const broken = await newGame();
     engine.fail = true;
     await expect(analyse(broken)).rejects.toThrow('engine broke');
     expect(await store.getAnalysis(analysisKey(broken, 'fast'))).toBeUndefined();
-    engine.fail = false;
   });
 
   it('carries on where it stopped when the game is left halfway, and keeps the rating', async () => {

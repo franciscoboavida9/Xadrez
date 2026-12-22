@@ -84,9 +84,6 @@ export interface MoveReview {
   winAfter: number;
   /** Expected points lost, 0-1. */
   loss: number;
-  /** Move accuracy, 0-100. */
-  accuracy: number;
-  evalAfter: Score;
 }
 
 /** What the feedback card says about a move. Slow to work out, so only done for the one shown. */
@@ -117,8 +114,7 @@ export interface GameReview {
   opening: Opening | null;
 }
 
-export type Confidence = 'low' | 'medium' | 'high';
-
 export interface EloEstimate extends ByColor<number | null> {
-  confidence: Confidence;
+  /** One side has too few moves for a reliable estimate. */
+  tooShort: boolean;
 }

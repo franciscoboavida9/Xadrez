@@ -36,13 +36,13 @@ type Job = () => Promise<void>;
 
 export interface ChessComClientOptions {
   fetch?: typeof fetch;
-  maxRetries?: number;
   sleep?: (ms: number) => Promise<void>;
   /** Longest wait for one answer, body included. */
   timeoutMs?: number;
 }
 
 const BASE = 'https://api.chess.com/pub/player';
+const MAX_RETRIES = 4;
 const player = (username: string) => `${BASE}/${encodeURIComponent(username.trim().toLowerCase())}`;
 
 /** What a player's public profile says about them, as far as the app uses it. */
@@ -61,13 +61,11 @@ export class ChessComClient {
   private readonly waiting: { games: Job[]; profiles: Job[] } = { games: [], profiles: [] };
   private busy = false;
   private readonly fetchFn: typeof fetch;
-  private readonly maxRetries: number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly timeoutMs: number;
 
   constructor(options: ChessComClientOptions = {}) {
     this.fetchFn = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
-    this.maxRetries = options.maxRetries ?? 4;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.timeoutMs = options.timeoutMs ?? 120_000;
   }
@@ -126,7 +124,7 @@ export class ChessComClient {
       const response = await this.fetchFn(url, { cache: 'no-cache', signal }).catch(timedOut);
       if (response.ok) return (await response.json().catch(timedOut)) as T;
       const retryable = response.status === 429 || response.status >= 500;
-      if (!retryable || attempt >= this.maxRetries) {
+      if (!retryable || attempt >= MAX_RETRIES) {
         throw new ChessComError(
           response.status === 404
             ? 'chess.com does not know this player or month.'

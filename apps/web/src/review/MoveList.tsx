@@ -6,11 +6,10 @@ import type { ReviewController } from './useReview';
 /** Only moves worth noticing get a colour and an icon; the rest stay plain. */
 const MARKED = new Set(['brilliant', 'great', 'best', 'inaccuracy', 'mistake', 'miss', 'blunder']);
 
-/**
- * Two-column move list: number, White, Black. Never put text or engine lines between the moves.
- * Styled by the `.moves` rules in index.css and the CSS variables they use.
- */
-export function MoveList({ ctl, iconSize = 20 }: { ctl: ReviewController; iconSize?: number }) {
+const ICON_SIZE = 22;
+
+/** Two-column move list: number, White, Black. Never put text or engine lines between the moves. */
+export function MoveList({ ctl }: { ctl: ReviewController }) {
   const { game, review, ply, jump } = ctl;
   const box = useRef<HTMLDivElement>(null);
 
@@ -62,7 +61,6 @@ export function MoveList({ ctl, iconSize = 20 }: { ctl: ReviewController; iconSi
         review={review.moves[index] ?? null}
         active={ply === index + 1}
         slowest={slowest}
-        iconSize={iconSize}
         onClick={() => jump(index + 1)}
       />
     );
@@ -84,7 +82,6 @@ function MoveCell({
   review,
   active,
   slowest,
-  iconSize,
   onClick,
 }: {
   move: ParsedMove;
@@ -92,7 +89,6 @@ function MoveCell({
   review: MoveReview | null;
   active: boolean;
   slowest: number;
-  iconSize: number;
   onClick: () => void;
 }) {
   const type = review?.classification;
@@ -108,8 +104,8 @@ function MoveCell({
       onClick={onClick}
       style={marked ? { color: classColor(type) } : undefined}
     >
-      <span className="move-icon" style={{ width: iconSize }}>
-        {marked && <ClassIcon type={type} size={iconSize} />}
+      <span className="move-icon" style={{ width: ICON_SIZE }}>
+        {marked && <ClassIcon type={type} size={ICON_SIZE} />}
       </span>
       <span className="move-san">{move.san}</span>
       {move.timeSpent !== null && (

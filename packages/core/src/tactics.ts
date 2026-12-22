@@ -1,17 +1,13 @@
-import { Chess, type Move } from 'chess.js';
+import { Chess } from 'chess.js';
 import { PIECE_VALUE, boardFromFen, squareIndex, staticExchange } from './board';
 import type { ParsedMove, PieceLetter } from './types';
 
 export interface Capture {
-  uci: string;
-  san: string;
   square: string;
   piece: PieceLetter;
   /** Material won in pawns once all recaptures on the square are done. */
   gain: number;
 }
-
-const toUci = (move: Move) => move.from + move.to + (move.promotion ?? '');
 
 /** The legal capture that wins the most material for the side to move, if any wins something. */
 export function bestCapture(fen: string, ignorePawns = false): Capture | null {
@@ -21,7 +17,7 @@ export function bestCapture(fen: string, ignorePawns = false): Capture | null {
     if (!move.captured || move.isEnPassant() || (ignorePawns && move.captured === 'p')) continue;
     const gain = staticExchange(board, squareIndex(move.from), squareIndex(move.to));
     if (gain > 0 && (!best || gain > best.gain))
-      best = { uci: toUci(move), san: move.san, square: move.to, piece: move.captured, gain };
+      best = { square: move.to, piece: move.captured, gain };
   }
   return best;
 }

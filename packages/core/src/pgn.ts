@@ -74,7 +74,7 @@ export function parsePgn(pgn: string): ParsedGame {
       moveNumber: Number(move.before.split(' ')[5]),
       color: move.color === 'w' ? 'white' : 'black',
       san: move.san,
-      uci: move.from + move.to + (move.promotion ?? ''),
+      uci: move.lan,
       from: move.from,
       to: move.to,
       piece: move.piece,

@@ -5,20 +5,16 @@
  *   npx tsx scripts/compare-builds.ts <rounds> <name>=<app url>[,engines=n] ...
  * Engine counts are set by what the browser says about its cores, so the app's own limits apply.
  */
-import { parsePgn } from '../packages/core/src';
-import { openApp } from './browser';
+import { linkTo, openApp, timedGame } from './browser';
 import { mean } from './calibration';
-import { allGames, PLAYER } from './games';
+import { PLAYER } from './games';
 
 const rounds = Number(process.argv[2]);
 const variants = process.argv.slice(3).map((text) => {
   const [, name, url, engines] = /^([^=]+)=([^,]+)(?:,engines=(\d+))?$/.exec(text)!;
   return { name: name!, url: url!, engines: engines ? Number(engines) : null };
 });
-const sample = (await allGames()).find(
-  (g) =>
-    g.time_class === 'blitz' && g.end_time > 1_790_000_000 && parsePgn(g.pgn!).moves.length === 80,
-)!;
+const sample = await timedGame();
 
 interface Times {
   /** A label and an accuracy for every move on screen, final or not. */
@@ -37,13 +33,9 @@ async function run({ url, engines }: (typeof variants)[number]): Promise<Times> 
     (value) => localStorage.setItem('chess-review-settings', value),
     JSON.stringify({ username: PLAYER, strength: 'fast' }),
   );
-  const link = page.locator(`a[href="/game/${sample.uuid}"]`);
   await page.goto(url);
   await page.getByText(/checked at/).waitFor();
-  while (!(await link.count())) {
-    await page.getByRole('button', { name: 'Load more' }).click();
-    await page.waitForTimeout(200);
-  }
+  const link = await linkTo(page, sample.uuid);
   // The engines and the rating model are ready by then, as when a person looks at the list first.
   await page.waitForTimeout(4000);
   const start = Date.now();

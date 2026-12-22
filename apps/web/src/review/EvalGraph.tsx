@@ -1,7 +1,7 @@
 import { useMemo, useState, type PointerEvent } from 'react';
-import { formatScore, toCappedCp, winPercentFromCp } from '@chess-review/core';
+import { formatScore } from '@chess-review/core';
 import { classColor, KEY_CLASSES } from './classes';
-import type { ReviewController } from './useReview';
+import { numbered, whiteShare, type ReviewController } from './useReview';
 
 const W = 1000;
 const H = 100;
@@ -10,21 +10,15 @@ const H = 100;
  * Clickable area chart of White's chances, with dots on key moments and a marker for "now". It
  * grows from left to right while the analysis runs.
  */
-export function EvalGraph({ ctl, height = 96 }: { ctl: ReviewController; height?: number }) {
+export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: number }) {
   const { game, review, ply, last, jump } = ctl;
   const [hover, setHover] = useState<number | null>(null);
   const points = useMemo(
     () =>
-      review.evals.map((position, i) => {
-        const score = position.lines[0].score;
-        const white =
-          score.kind === 'mate'
-            ? score.winner === 'white'
-              ? 100
-              : 0
-            : winPercentFromCp(toCappedCp(score));
-        return { x: last ? (i / last) * W : 0, y: H - (white / 100) * H };
-      }),
+      review.evals.map((position, i) => ({
+        x: last ? (i / last) * W : 0,
+        y: H - (whiteShare(position.lines[0].score) / 100) * H,
+      })),
     [review, last],
   );
   const line = points.map((p) => `L${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -65,7 +59,7 @@ export function EvalGraph({ ctl, height = 96 }: { ctl: ReviewController; height?
         flexShrink: 0,
         cursor: 'pointer',
         touchAction: 'none',
-        borderRadius: 'var(--graph-radius, 10px)',
+        borderRadius: 'var(--graph-radius)',
         background: 'var(--graph-black)',
       }}
     >
@@ -139,9 +133,7 @@ export function EvalGraph({ ctl, height = 96 }: { ctl: ReviewController; height?
             zIndex: 10,
           }}
         >
-          {hovered
-            ? `${hovered.moveNumber}${hovered.color === 'white' ? '.' : '…'} ${hovered.san}`
-            : 'Start'}{' '}
+          {hovered ? numbered(hovered) : 'Start'}{' '}
           {hoveredEval && formatScore(hoveredEval.lines[0].score)}
         </span>
       )}

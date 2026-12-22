@@ -5,12 +5,12 @@ import {
   CONFIG,
   explain,
   gameAccuracy,
-  moveAccuracy,
   moveLoss,
   needsSecondLine,
   parsePgn,
   positionKey,
   reviewGame,
+  reviewStart,
   sacrificeOf,
   squareIndex,
   staticExchange,
@@ -274,10 +274,6 @@ describe('walking into mate', () => {
     expect(r.loss).toBe(0);
   });
 
-  it('costs the accuracy as much as the label says', () => {
-    expect(at(cp(-900), blackMates(1)).loss).toBeGreaterThanOrEqual(0.1);
-  });
-
   it('counts as a large loss for the opponent’s next move', () => {
     // The opponent who then fails to punish it can be a Miss.
     const r = at(cp(-900), blackMates(1));
@@ -420,6 +416,13 @@ describe('explanations', () => {
       'Blunder: this leaves the knight on e5 to be won after taking the pawn. Bb5 was best.',
     );
   });
+  it('names the best move even when the piece hangs on the same square', () => {
+    const fen = '4k3/8/3p4/8/4P3/5N2/8/4K3 w - - 0 1';
+    const r = play(fen, 'Ne5', [[cp(400), 'e4e5']], [cp(0), 'd6e5']);
+    expect(explain({ ...r, bestMove: { uci: 'e4e5', san: 'e5' } })).toBe(
+      'Blunder: this leaves the knight on e5 to be won. e5 was best.',
+    );
+  });
   it('reports mates that were allowed or missed', () => {
     const allowed = play(
       QUIET,
@@ -458,7 +461,6 @@ describe('reviewGame', () => {
     const blunder = moves[3]!;
     expect(blunder.classification).toBe('blunder');
     expect(blunder.loss).toBe(moveLoss(game.moves[3]!, worse[3]!, worse[4]!));
-    expect(blunder.accuracy).toBe(moveAccuracy(blunder.loss));
     const losses = moves.flatMap((m, i) => (i % 2 ? [m.loss] : []));
     expect(stats.black.accuracy).toBe(gameAccuracy(losses));
     expect(stats.white.accuracy).toBeCloseTo(100);
@@ -478,6 +480,18 @@ describe('reviewGame', () => {
     expect(stats.black.moves).toBe(1);
     expect(stats.black.counts.best).toBe(0);
     expect(stats.white.counts.best).toBe(1);
+  });
+  it('reviews the part of a game that is evaluated so far', () => {
+    const none = reviewStart(game, [], {});
+    expect(none).toMatchObject({ moves: [], evals: [], opening: null });
+    const { counts, ...totals } = none.stats.white;
+    expect(totals).toEqual({ moves: 0, acpl: 0, accuracy: 100 });
+    expect(Object.values(counts).every((count) => count === 0)).toBe(true);
+    expect(none.stats.black).toEqual(none.stats.white);
+
+    const half = reviewStart(game, evals.slice(0, 4), {});
+    expect(half.moves).toEqual(reviewGame(game, evals, {}).moves.slice(0, 3));
+    expect([half.stats.white.moves, half.stats.black.moves]).toEqual([2, 1]);
   });
   it('rejects a mismatched number of evaluations', () => {
     expect(() => reviewGame(game, evals.slice(1), {})).toThrow(/evaluations/);

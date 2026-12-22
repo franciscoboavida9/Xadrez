@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
 import { Avatar, Flag } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
-import { STRENGTHS, type ByColor, type Strength } from '@chess-review/core';
-import { updateSettings, useSettings } from '../settings';
+import type { ByColor } from '@chess-review/core';
+import { useSettings } from '../settings';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
 import { ownAccuracies } from './accuracy';
+import { PgnForm, SettingsForm } from './forms';
 import { colorOf, formatTimeControl, outcomeFor } from './games';
 import { Glyph } from './glyphs';
 import { useProfile } from './profiles';
-import { addPgn, olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
+import { olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
 
 /** Where the list was left, so coming back from a game shows the same place. */
 const left = { username: '', oldest: null as string | null, scroll: 0 };
@@ -293,101 +294,5 @@ function GameRow({
         )}
       </Link>
     </li>
-  );
-}
-
-/** The licence (AGPL-3.0) asks that everyone using the app can get its code. */
-const SOURCE = 'https://github.com/franciscoboavida9/chess-review';
-
-const STRENGTH_LABEL: Record<Strength, string> = {
-  fast: 'Fast',
-  deep: 'Deep (about 3 times slower)',
-};
-
-export function SettingsForm() {
-  const settings = useSettings();
-  const [username, setUsername] = useState(settings.username);
-  const [strength, setStrength] = useState(settings.strength);
-  const [saved, setSaved] = useState(false);
-  const changed = username.trim() !== settings.username || strength !== settings.strength;
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    updateSettings({ username: username.trim(), strength });
-    setSaved(true);
-  };
-  return (
-    <form className="cl-form" onSubmit={submit}>
-      <label>
-        chess.com username
-        <span className="cl-form-row">
-          <input
-            className="cl-field"
-            autoFocus={!settings.username}
-            value={username}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => setUsername(event.target.value)}
-          />
-        </span>
-      </label>
-      <fieldset>
-        <legend>Analysis</legend>
-        <span className="cl-form-row">
-          {STRENGTHS.map((option) => (
-            <label key={option} className="cl-choice">
-              <input
-                type="radio"
-                name="strength"
-                checked={strength === option}
-                onChange={() => setStrength(option)}
-              />
-              {STRENGTH_LABEL[option]}
-            </label>
-          ))}
-        </span>
-      </fieldset>
-      <button
-        type="submit"
-        className="cl-btn cl-btn-primary"
-        disabled={!username.trim() || !changed}
-      >
-        {saved && !changed ? 'Saved' : 'Save'}
-      </button>
-      <a className="cl-link cl-source" href={SOURCE} target="_blank" rel="noreferrer">
-        Source code (AGPL-3.0)
-      </a>
-    </form>
-  );
-}
-
-export function PgnForm() {
-  const navigate = useNavigate();
-  const [pgn, setPgn] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    try {
-      await navigate(`/game/${await addPgn(pgn)}`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
-  };
-  return (
-    <form className="cl-form" onSubmit={(event) => void submit(event)}>
-      <label>
-        PGN
-        <textarea
-          autoFocus
-          rows={6}
-          className="cl-field"
-          value={pgn}
-          onChange={(event) => setPgn(event.target.value)}
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" className="cl-btn cl-btn-primary" disabled={!pgn.trim()}>
-        Analyse this game
-      </button>
-    </form>
   );
 }

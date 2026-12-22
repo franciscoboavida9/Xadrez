@@ -1,16 +1,14 @@
 # Review screen design brief
 
-> None of the three designs below was kept. The current look follows chess.com: dark greys, its move
-> signs, and a white bubble for the verdict, with a Lichess wood board and Merida pieces. The readability rules, the screen flow
-> and the player bars below still apply.
+> The look follows chess.com: dark greys, its move signs, and a white bubble for the verdict, with a Lichess
+> wood board and Merida pieces. This brief was written for three designs, of which none was kept; what is
+> left here still applies.
 
 **Locked on 13 December 2026:** the Merida pieces and the `wood4` board. Francisco is happy with them, so
-do not change them unless asked. The rest of the look is still open.
+do not change them unless asked.
 
 In the summary: counts keep their class colour when they are 0, and each player is a column of name,
 picture (green edge for the winner) and accuracy, without the rating.
-
-It was written for three review designs and refines section 3.4 of `SPEC.md`.
 
 ## Guidance from Francisco
 
@@ -26,29 +24,13 @@ It was written for three review designs and refines section 3.4 of `SPEC.md`.
 > Use chess.com as inspiration only, not something to copy. We still use our own colours, icons and
 > piece set, as in SPEC.md.
 >
-> Each prototype should have its own variation of that style, so they don't all look the same:
->
-> - **A (classic):** closest in spirit to chess.com. A dark theme, a big summary card with the two
->   accuracies side by side, and a large "Start Review" button.
-> - **B (library):** a lighter, dashboard-like look. Card-based, with the accuracy shown as a large
->   circular gauge or progress ring, and the same big-number readability.
-> - **C (maia):** a bolder, more modern take. Glassy or gradient cards, a big estimated Elo as the
->   hero number, and accuracy secondary but still large.
->
 > Minimum readability rules for all three:
 >
 > - accuracy and Elo numbers at least ~32px on desktop and ~28px on mobile;
 > - body text at least 14px;
 > - no dense tables in the summary.
->
-> Include screenshots so I can compare.
 
-## How it maps to the app
-
-The three prototypes are now three designs inside one app: `classic`, `library` and `maia`. They
-share the engine, storage, Elo estimate, board and icons. Only layout, styling and flow differ.
-
-## Screen flow (second message, same for all three designs)
+## Screen flow (second message)
 
 > The Lichess move list is what I DON'T want. It is cluttered: every mistake inserts a block of text
 > ("Blunder. h4 was best.") plus a full engine line between the moves.
@@ -81,9 +63,6 @@ share the engine, storage, Elo estimate, board and icons. Only layout, styling a
 >   coloured dots for key moments (brilliant, great, mistake, miss, blunder), plus a vertical marker
 >   for the current move. The graph is clickable.
 > - Big navigation buttons at the very bottom: first, previous, play/autoplay, next, last.
->
-> Each prototype keeps its own visual variation of this, but they all use this same two-screen flow
-> and the clean move list. Please send updated screenshots of both screens when done.
 
 ### What the chess.com screenshots show (structure only)
 
@@ -96,13 +75,10 @@ share the engine, storage, Elo estimate, board and icons. Only layout, styling a
 ### Decisions where the messages meet
 
 - The counts table replaces the earlier "no dense tables" rule. Its rows stay large and spaced.
-- `maia` keeps the estimated Elo as its hero at the top of the summary, then accuracy, then the
-  table. `classic` and `library` put the Elo boxes below the table.
 - "My" side is always on the left, whichever colour I played.
 - Brilliant also stays visible whenever either player has one.
-- The eval graph, marker, dots and move list behaviour are shared components with per-design styling.
 
-## Player bars (third message, same for all three designs)
+## Player bars (third message)
 
 > Add a player bar above and below the board. Opponent on top, me (franciscoboavida) at the bottom.
 > Default the board orientation so my pieces are at the bottom. When the board is flipped, the bars
@@ -135,6 +111,5 @@ share the engine, storage, Elo estimate, board and icons. Only layout, styling a
 ### Decisions
 
 - Flags use `flag-icons` (MIT). Windows has no emoji flags and would show two letters instead.
-- The player bar, clocks and time bars are shared components; designs style them through CSS
-  variables. Daily games have no running clock, so their clock is hidden.
+- Daily games have no running clock, so their clock is hidden.
 - The time bars are included. They carry no text, so the move list stays clean.

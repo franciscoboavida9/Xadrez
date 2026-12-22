@@ -1,21 +1,7 @@
-import {
-  ChessComError,
-  parsePgn,
-  timeClassOf,
-  type ChessComGame,
-  type GameResult,
-} from '@chess-review/core';
+import { ChessComError, parsePgn, type ChessComGame, type GameResult } from '@chess-review/core';
 import { store, type GameRecord, type MonthRecord } from '../storage';
 import { chesscom } from './client';
 
-const DRAWS = new Set([
-  'agreed',
-  'repetition',
-  'stalemate',
-  'insufficient',
-  '50move',
-  'timevsinsufficient',
-]);
 const ENDINGS: Record<string, string> = {
   checkmated: 'checkmate',
   resigned: 'resignation',
@@ -40,10 +26,13 @@ function openingFromUrl(url: string | undefined): string | null {
 }
 
 export function fromChessCom(game: ChessComGame): GameRecord {
-  const result: GameResult =
-    game.white.result === 'win' ? '1-0' : game.black.result === 'win' ? '0-1' : '1/2-1/2';
+  let result: GameResult = '1/2-1/2';
+  if (game.white.result === 'win') result = '1-0';
+  else if (game.black.result === 'win') result = '0-1';
+  // Cancelled by chess.com, often after many moves. Nobody won, and it is no draw either.
+  else if (game.white.result === 'aborted') result = '*';
+  // In a draw both players have the same reason.
   const loser = result === '1-0' ? game.black : game.white;
-  const reason = DRAWS.has(game.white.result) ? game.white.result : loser.result;
   return {
     id: game.uuid,
     source: 'chesscom',
@@ -53,7 +42,7 @@ export function fromChessCom(game: ChessComGame): GameRecord {
     white: { name: game.white.username, rating: game.white.rating },
     black: { name: game.black.username, rating: game.black.rating },
     result,
-    ending: ENDINGS[reason] ?? null,
+    ending: ENDINGS[loser.result] ?? null,
     timeClass: game.time_class,
     timeControl: game.time_control,
     rated: game.rated,
@@ -139,7 +128,7 @@ export async function olderMonth(username: string, month: string | null): Promis
   const found = await savedMonth(user, last);
   if (found) return found;
   const saved = await savedMonths(user);
-  for (const older of (await chesscom.listMonths(user)).sort().reverse()) {
+  for (const older of (await chesscom.listMonths(user)).reverse()) {
     if (older > last || saved.has(older)) continue;
     await fetchMonth(user, older);
     if ((await savedMonth(user, older)) === older) return older;
@@ -165,12 +154,13 @@ export async function addPgn(pgn: string): Promise<string> {
       source: 'pgn',
       url: game.headers['Link'] ?? null,
       pgn: pgn.trim(),
-      playedAt: game.date ? Date.parse(game.date) : Date.now(),
+      // Some databases write an unknown date as 0000.00.00, which is no date at all.
+      playedAt: Date.parse(game.date ?? '') || Date.now(),
       white: game.white,
       black: game.black,
       result: game.result,
       ending: null,
-      timeClass: timeClassOf(game.timeControl),
+      timeClass: game.timeClass,
       timeControl: game.timeControl,
       rated: false,
       chesscomAccuracy: null,

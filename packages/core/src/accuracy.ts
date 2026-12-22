@@ -3,7 +3,7 @@ import { CONFIG } from './config';
 /**
  * Accuracy close to chess.com's, which is secret. `loss` is the share of winning chances (0-1) a move
  * gives up, as for its label. The constants are fitted on games from 2026 with chess.com's
- * accuracies (scripts/fit-accuracy.ts). For Lichess's own formula, see lichess.ts.
+ * accuracies (scripts/fit-accuracy.ts).
  */
 export const moveAccuracy = (loss: number): number =>
   100 * Math.exp(-CONFIG.accuracy.decay * Math.max(0, loss) ** CONFIG.accuracy.shape);

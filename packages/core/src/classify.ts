@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { gameAccuracy, moveAccuracy } from './accuracy';
+import { gameAccuracy } from './accuracy';
 import { boardFromFen, squareIndex, staticExchange } from './board';
 import { CONFIG } from './config';
 import { findOpening, type OpeningBook } from './openings';
@@ -29,8 +29,6 @@ export interface ClassifyInput {
   before: PositionEval;
   after: PositionEval;
   isBook: boolean;
-  /** Only scripts/labels.ts changes this. */
-  bestMargin?: number;
 }
 
 const zone = (win: number): number =>
@@ -132,14 +130,8 @@ export function needsSecondLine(
   return !isObvious(move) || (win >= CONFIG.brilliant.minWinAfter && offersMaterial(move));
 }
 
-export function classifyMove(input: ClassifyInput): {
-  classification: Classification;
-  loss: number;
-  winBefore: number;
-  winAfter: number;
-} {
+export function classifyMove(input: ClassifyInput): Omit<MoveReview, 'ply'> {
   const { move, previous, previousLoss, before, after, isBook } = input;
-  const { bestMargin = CONFIG.best.margin } = input;
   const pov = move.color;
   const [best, second] = before.lines;
   /** The engine's own choice, as opposed to a move that is just as good. */
@@ -180,7 +172,7 @@ export function classifyMove(input: ClassifyInput): {
     )
       return result('great');
   }
-  if (isBest || loss <= bestMargin) return result('best');
+  if (isBest || loss <= CONFIG.best.margin) return result('best');
 
   const { miss } = CONFIG;
   if (
@@ -209,14 +201,15 @@ export const reviewStart = (
   book: OpeningBook,
 ): GameReview => {
   const moves = game.moves.slice(0, Math.max(0, evals.length - 1));
-  if (evals.length > 0) return reviewGame({ ...game, moves }, evals, book);
-  const none = (): PlayerStats => ({ moves: 0, acpl: 0, accuracy: 100, counts: emptyCounts() });
-  return { moves: [], evals: [], stats: { white: none(), black: none() }, opening: null };
+  return reviewGame({ ...game, moves }, evals, book);
 };
 
-/** Turns engine output for every position (moves + 1 entries) into a full game review. */
+/**
+ * Turns engine output for every position (moves + 1 entries) into a full game review. Without moves
+ * there may be no entries either.
+ */
 export function reviewGame(game: ParsedGame, evals: PositionEval[], book: OpeningBook): GameReview {
-  if (evals.length !== game.moves.length + 1)
+  if (game.moves.length !== Math.max(0, evals.length - 1))
     throw new Error(`Expected ${game.moves.length + 1} evaluations, got ${evals.length}`);
   const { bookPlies, opening } = findOpening(game, book);
   let previousLoss = 0;
@@ -235,12 +228,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     });
     // A book move loses nothing, so it cannot make the next move a Miss.
     previousLoss = verdict.loss;
-    return {
-      ply: move.ply,
-      ...verdict,
-      accuracy: moveAccuracy(verdict.loss),
-      evalAfter: after.lines[0].score,
-    };
+    return { ply: move.ply, ...verdict };
   });
 
   const cps = evals.map((e) => toCappedCp(e.lines[0].score));
