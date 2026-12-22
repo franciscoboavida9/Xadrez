@@ -29,8 +29,6 @@ export interface ClassifyInput {
   before: PositionEval;
   after: PositionEval;
   isBook: boolean;
-  /** Only scripts/labels.ts changes this. */
-  bestMargin?: number;
 }
 
 const zone = (win: number): number =>
@@ -134,7 +132,6 @@ export function needsSecondLine(
 
 export function classifyMove(input: ClassifyInput): Omit<MoveReview, 'ply'> {
   const { move, previous, previousLoss, before, after, isBook } = input;
-  const { bestMargin = CONFIG.best.margin } = input;
   const pov = move.color;
   const [best, second] = before.lines;
   /** The engine's own choice, as opposed to a move that is just as good. */
@@ -175,7 +172,7 @@ export function classifyMove(input: ClassifyInput): Omit<MoveReview, 'ply'> {
     )
       return result('great');
   }
-  if (isBest || loss <= bestMargin) return result('best');
+  if (isBest || loss <= CONFIG.best.margin) return result('best');
 
   const { miss } = CONFIG;
   if (
