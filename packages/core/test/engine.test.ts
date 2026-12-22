@@ -109,59 +109,33 @@ describe('UciEngine', () => {
         'bestmove e7e5',
       ]),
     );
-    const [best] = await engine.search({ fen: BLACK, nodes: 1 });
+    const best = await engine.search({ fen: BLACK, nodes: 1 });
     expect(best.pv[0]).toBe('e7e5');
     expect(best.score).toEqual({ kind: 'cp', cp: -30 });
-  });
-
-  it('lists each move once when a later depth reorders the lines', async () => {
-    const engine = new UciEngine(
-      scripted([
-        'info depth 13 multipv 1 score cp 38 pv f1b5',
-        'info depth 13 multipv 2 score cp 35 pv d2d4',
-        'info depth 13 multipv 3 score cp 30 pv f1c4',
-        'info depth 14 multipv 1 score cp 42 pv f1b5',
-        'info depth 14 multipv 2 score cp 30 pv f1c4',
-        'info depth 14 multipv 3 score cp 19 upperbound pv d2d4',
-        'bestmove f1b5',
-      ]),
-    );
-    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 3 });
-    expect(lines.map((line) => line.pv[0])).toEqual(['f1b5', 'f1c4', 'd2d4']);
   });
 
   it('keeps the exact score of a move over a later bound for the same move', async () => {
     const engine = new UciEngine(
       scripted([
-        'info depth 13 multipv 1 score cp 40 pv e2e4',
-        'info depth 13 multipv 2 score cp 30 pv d2d4',
-        'info depth 14 multipv 1 score cp 42 pv e2e4',
-        'info depth 14 multipv 2 score cp -200 upperbound pv d2d4',
+        'info depth 13 score cp 40 pv e2e4',
+        'info depth 14 score cp -200 upperbound pv e2e4',
         'bestmove e2e4',
       ]),
     );
-    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 2 });
-    expect(lines.map((line) => line.score)).toEqual([
-      { kind: 'cp', cp: 42 },
-      { kind: 'cp', cp: 30 },
-    ]);
+    const best = await engine.search({ fen: START, nodes: 1 });
+    expect(best.score).toEqual({ kind: 'cp', cp: 40 });
   });
 
-  it('keeps a line that only ever had a bound, in its place', async () => {
+  it('takes a bound when there never was an exact score', async () => {
     const engine = new UciEngine(
-      scripted([
-        'info depth 9 multipv 1 score cp 40 pv e2e4',
-        'info depth 9 multipv 2 score cp 25 lowerbound pv d2d4',
-        'info depth 9 multipv 3 score cp 20 pv g1f3',
-        'bestmove e2e4',
-      ]),
+      scripted(['info depth 9 score cp 25 lowerbound pv d2d4', 'bestmove d2d4']),
     );
-    const lines = await engine.search({ fen: START, nodes: 1, multiPv: 3 });
-    expect(lines.map((line) => line.pv[0])).toEqual(['e2e4', 'd2d4', 'g1f3']);
+    const best = await engine.search({ fen: START, nodes: 1 });
+    expect(best).toEqual({ score: { kind: 'cp', cp: 25 }, pv: ['d2d4'], depth: 9 });
   });
 
   it('gives up on an engine that stops answering', async () => {
-    const engine = new UciEngine(scripted([]), { timeoutMs: 50 });
+    const engine = new UciEngine(scripted([]), 50);
     await expect(engine.search({ fen: START, nodes: 1 })).rejects.toThrow('stopped responding');
     expect(engine.failed).toBe(true);
   });
@@ -182,7 +156,7 @@ describe('EnginePool', () => {
         engines.run((search) => search({ fen, nodes: 100 })),
       ),
     );
-    expect(results.map(([line]) => line.score)).toEqual(
+    expect(results.map((line) => line.score)).toEqual(
       [30, -30, 30, -30].map((cp) => ({ kind: 'cp', cp })),
     );
     await engines.run((search) => search({ fen: START, nodes: 50, moves: ['a2a3', 'a2a4'] }));
@@ -197,16 +171,14 @@ describe('EnginePool', () => {
     const engines = pool(1, new Set(), sent);
     await engines.run(async (search) => {
       await search({ fen: START, nodes: 1 });
-      await search({ fen: START, nodes: 2, multiPv: 2 });
+      await search({ fen: START, nodes: 2 });
     });
     await engines.run((search) => search({ fen: START, nodes: 3 }));
-    expect(sent.filter((line) => /^(ucinewgame|go|setoption name Multi)/.test(line))).toEqual([
+    expect(sent.filter((line) => /^(ucinewgame|go)/.test(line))).toEqual([
       'ucinewgame',
       'go nodes 1',
-      'setoption name MultiPV value 2',
       'go nodes 2',
       'ucinewgame',
-      'setoption name MultiPV value 1',
       'go nodes 3',
     ]);
   });
@@ -262,7 +234,7 @@ describe('EnginePool when an engine crashes', () => {
     await expect(engines.run((search) => search({ fen: START, nodes: 1 }))).rejects.toThrow(
       'crashed',
     );
-    const [line] = await engines.run((search) => search({ fen: START, nodes: 1 }));
+    const line = await engines.run((search) => search({ fen: START, nodes: 1 }));
     expect(line.pv[0]).toBe('e7e5');
     expect(created).toBe(2);
     expect(live.size).toBe(1);
@@ -284,7 +256,7 @@ describe('evaluateGame', () => {
     const run: RunTask = (task) =>
       task(async (request) => {
         searches.push(request);
-        return request.moves ? [line(-900, 'a2a3')] : [line(0, 'g1f3')];
+        return request.moves ? line(-900, 'a2a3') : line(0, 'g1f3');
       });
     const evals = await evaluateGame(game, run, { nodes: 100_000, bookPlies: 2 });
     expect(searches.filter((s) => !s.moves).map((s) => s.nodes)).toEqual([
@@ -306,7 +278,7 @@ describe('evaluateGame', () => {
     const run: RunTask = (task) =>
       task(async (request) => {
         searched.push(request.fen);
-        return [line(50, 'e2e4')];
+        return line(50, 'e2e4');
       });
     const evals = await evaluateGame(game, run, { nodes: 10, bookPlies: 0 });
     expect(searched).toHaveLength(8);
@@ -321,7 +293,7 @@ describe('evaluateGame', () => {
     const run: RunTask = (task) =>
       task(async (request) => {
         searched.push(request.fen);
-        return [line(0, 'a2a3')];
+        return line(0, 'a2a3');
       });
     const known: PositionEval[] = [];
     known[1] = { fen: 'kept', lines: [line(7, 'e7e5')] };

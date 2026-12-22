@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { needsSecondLine } from './classify';
 import { CONFIG } from './config';
-import { terminalEval, type Lines, type RunTask, type Search, type SearchRequest } from './engine';
+import { terminalEval, type RunTask, type Search, type SearchRequest } from './engine';
 import type { EngineLine, ParsedGame, ParsedMove, PositionEval, Score } from './types';
 import { winPercent } from './winprob';
 
@@ -56,13 +56,13 @@ async function secondBest(
   search: Search,
   move: ParsedMove,
   history: History,
-  [best]: Lines,
+  best: EngineLine,
   nodes: number,
 ) {
   const moves = otherMoves(move.fenBefore, move.uci);
   if (moves.length === 0) return null;
-  const lookUp = async (budget: number) =>
-    (await search({ fen: move.fenBefore, history, nodes: Math.round(budget), moves }))[0];
+  const lookUp = (budget: number) =>
+    search({ fen: move.fenBefore, history, nodes: Math.round(budget), moves });
   const gap = (score: Score) => winPercent(best.score, move.color) - winPercent(score, move.color);
   const second = await lookUp(nodes * CONFIG.search.glance);
   return gap(second.score) >= CONFIG.search.glanceGap ? lookUp(nodes) : second;
@@ -117,11 +117,11 @@ export async function evaluateGame(
     const budget = inBook ? Math.min(nodes, CONFIG.search.bookNodes) : nodes;
     const move = game.moves[index];
     return run(async (search) => {
-      const top = await search({ fen, history, nodes: budget });
-      const result: PositionEval = { fen, lines: [top[0]] };
+      const best = await search({ fen, history, nodes: budget });
+      const result: PositionEval = { fen, lines: [best] };
       if (!move || inBook) return result;
       if (needsSecondLine(move, game.moves[index - 1] ?? null, result)) {
-        const second = await secondBest(search, move, history, top, nodes);
+        const second = await secondBest(search, move, history, best, nodes);
         if (second) result.lines.push(second);
       }
       return result;

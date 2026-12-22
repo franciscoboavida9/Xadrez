@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Lines, MaiaResult, Task } from '@chess-review/core';
+import type { EngineLine, MaiaResult, Task } from '@chess-review/core';
 import { store, type GameRecord } from '../storage';
 
 // The engine and the rating model run in workers, which tests do not have. These stand-ins count
@@ -20,12 +20,12 @@ vi.mock('../engine/stockfish', () => ({
         signal?.throwIfAborted();
         if (nodes < 100) {
           engine.quick++;
-          return [{ score: { kind: 'cp', cp: 999 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
+          return { score: { kind: 'cp', cp: 999 }, pv: ['a2a3'], depth: 1 } satisfies EngineLine;
         }
         engine.searches++;
         engine.onSearch();
         if (engine.fail) throw new Error('engine broke');
-        return [{ score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 }] satisfies Lines;
+        return { score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 } satisfies EngineLine;
       }),
   },
 }));
