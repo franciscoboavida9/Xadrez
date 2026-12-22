@@ -67,6 +67,10 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 - **First look:** every position is first searched with 20k nodes, so the whole review shows after
   about 2 seconds ("Refining"). Those results are replaced by the real ones and never saved.
+- **The real search:** 150k nodes for each move in Fast, 500k in Deep. Phones use half of every number,
+  the first look included.
+- The engine is the single-threaded build, several copies side by side. The threaded one needs
+  `SharedArrayBuffer`, and special headers (COOP/COEP) for it.
 - The engine is cleared before every position, so the same game always gets the same result.
 - There is no MultiPV: it costs more and did not make the labels better. The second-best move is searched
   only where it decides between Best, Great and Brilliant.
@@ -76,7 +80,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   game tries Maia again. The formula is fitted by `fit-elo.ts` on the first set and the broad set
   (`collect.ts`); see "Estimated Elo" in `CALIBRATION.md` for the trade-off behind `FIRST_WEIGHT`.
 - **Why Maia-3 and not Maia-2:** Maia-2 puts everyone under 1100 in one group, and 81% of the player ratings
-  in these games are below that. Maia-3 covers 600-2600 and runs in the browser, so there is no server.
+  in Francisco's games are below that. Maia-3 tells lower ratings apart (the app asks it at 400 to 2800) and
+  runs in the browser, so there is no server.
 - **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Forced moves count in
   neither the accuracy nor the label totals. Changing the labels' search means fitting the accuracy
   and the Elo fallback again: `fit-accuracy.ts` prints the three constants, then `fit-elo.ts` writes
@@ -98,8 +103,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 - The API is public and can be called straight from the browser. Requests go one at a time, and wait and try
   again when chess.com says it is too much.
-- Do not send an `If-None-Match` header: chess.com refuses it (403). The browser's own cache does that job,
-  and unchanged months come back as 304.
+- Do not send any custom header (`If-None-Match`, for example): chess.com refuses it (403). The browser's
+  own cache does that job, and unchanged months come back as 304.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the
   browser; test live sync in a visible window.
 - Never use chess.com's own files: pieces, board, icons, sounds or flags. The look may be like theirs, but
@@ -122,7 +127,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 ## Hosting and licence
 
 - It costs nothing to run: static files on Vercel's free plan, no paid services. Search engines are told to
-  stay away (`noindex`).
+  stay away (`noindex`), but anyone with the link can open it. Vercel may be able to put a login in front of
+  it on the free plan; that was noted in December and never tried.
 - **Licence:** AGPL-3.0-or-later, because of Stockfish, Merida, the board and Maia (credits in
   `README.md`). The settings link to the GitHub repo, which stays private: the app is only for
   friends, so give them access to the repo, or the code when they ask.

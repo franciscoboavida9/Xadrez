@@ -49,7 +49,6 @@ PGN" for any other game.
 - `scripts`: the calibration behind the accuracy, labels and Elo, and tools for timing, screenshots, icons
   and the opening book. Their data goes to `scripts/.cache`, which is not in git because it holds real
   games.
-
 - `docs`: notes for working on the app.
   - `HANDOFF.md`: where things stand and what to know. Start here.
   - `DESIGN.md`: how the app should look and behave.
