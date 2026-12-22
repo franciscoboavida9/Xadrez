@@ -40,8 +40,11 @@ function openingFromUrl(url: string | undefined): string | null {
 }
 
 export function fromChessCom(game: ChessComGame): GameRecord {
-  const result: GameResult =
-    game.white.result === 'win' ? '1-0' : game.black.result === 'win' ? '0-1' : '1/2-1/2';
+  let result: GameResult = '1/2-1/2';
+  if (game.white.result === 'win') result = '1-0';
+  else if (game.black.result === 'win') result = '0-1';
+  // Cancelled by chess.com, often after many moves. Nobody won, and it is no draw either.
+  else if (game.white.result === 'aborted') result = '*';
   const loser = result === '1-0' ? game.black : game.white;
   const reason = DRAWS.has(game.white.result) ? game.white.result : loser.result;
   return {
