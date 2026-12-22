@@ -39,7 +39,7 @@ export function warmUp(): void {
 export interface LiveAnalysis {
   /** One per position: the final result, or the first look until it is there, or a hole. */
   evals: readonly (PositionEval | undefined)[];
-  /** Share of the final results that are there, 0-100. */
+  /** Share of the final results that are there, 0-99: at 100 the saved review takes over. */
   percent: number;
 }
 
