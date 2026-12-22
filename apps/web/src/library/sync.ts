@@ -168,7 +168,8 @@ export async function addPgn(pgn: string): Promise<string> {
       source: 'pgn',
       url: game.headers['Link'] ?? null,
       pgn: pgn.trim(),
-      playedAt: game.date ? Date.parse(game.date) : Date.now(),
+      // Some databases write an unknown date as 0000.00.00, which is no date at all.
+      playedAt: Date.parse(game.date ?? '') || Date.now(),
       white: game.white,
       black: game.black,
       result: game.result,

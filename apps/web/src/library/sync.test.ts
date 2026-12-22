@@ -130,4 +130,9 @@ describe('addPgn', () => {
     expect(await store.listGames(0)).toHaveLength(2);
     await expect(sync.addPgn('nonsense')).rejects.toThrow();
   });
+
+  it('takes an impossible date for an unknown one', async () => {
+    const id = await sync.addPgn('[Date "0000.00.00"]\n\n1. e4 e5 *');
+    expect((await store.getGame(id))!.playedAt).toBe(Date.now());
+  });
 });
