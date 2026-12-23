@@ -1,5 +1,6 @@
 /**
- * The last test of the Elo formula: 20 games of the account that nothing was fitted on (nos. 85-104).
+ * The last test of the Elo formula: 20 games of the account that nothing had been fitted on then (nos.
+ * 85-104). fit-elo.ts uses them since, so they are no test for a new formula.
  * scripts/.cache/game-ratings.json has what the formula and the app before it said, saved before
  * anyone looked the games up on chess.com, and chess.com's Game Ratings (`theirs`) once they are read
  * from screenshots. The rules to pass were set before that too.

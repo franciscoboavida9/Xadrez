@@ -335,6 +335,7 @@ Average distance on all 104 games, in points (`npx tsx scripts/fit-elo.ts`). The
 |                                               | Mean    | Bias |
 | --------------------------------------------- | ------- | ---- |
 | The app before (84)                           | 352     | −1   |
+| The real rating, unchanged (84)               | 344     | +15  |
 | The real rating, unchanged                    | 374     | −1   |
 | Chesskit's formula (open source), fitted (84) | 238     | +25  |
 | This formula without the win chance (84)      | 188     | +33  |
