@@ -78,13 +78,13 @@ export const CONFIG = {
      */
     game: {
       /** The most a game can add or take away. */
-      reach: [931, -0.21],
+      reach: [957, -0.22],
       /** The accuracy that is normal for a rating, and so changes nothing. */
-      middle: [61.7, 0.0075],
+      middle: [61.9, 0.0073],
       /** Accuracy points that make most of the difference. */
       width: 13.2,
       /** Accuracy taken off per point of win chance below 50. */
-      losing: 0.42,
+      losing: 0.41,
     },
   },
 } as const;

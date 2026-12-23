@@ -226,6 +226,20 @@ again 3.58, with the shape 3.11, with forced moves left out 3.07. A win-chance c
 the rating changes nothing (3.07), and a slope other than the labels' (0.96) neither, so the second,
 flatter curve is gone.
 
+### Tried and not kept: the win chance (23 December 2026)
+
+Counting how lost the position was helps the Elo a lot, but not the accuracy. Eight forms were cross-validated on the 988
+fit players. The best one takes accuracy off in lost and won games alike. It went from 3.06 to 2.99 there, and gained
+nothing on the 468 test players: 3.25 became 3.26, 95% range of the gain −0.11 to +0.08.
+
+- The players we score under 50 are too few to fit anything on: 28 test players are 7.1 off (5.1 too high), but 37 fit
+  players only 4.8 (2.0 too high).
+- One group does stand out. Of the fit players, 50 made 40% or more of their moves at ±10 or with a mate on the board.
+  They are 6.1 off (5.4 too high), the others 2.9 (0.3 too high). The curve is flat there, so nearly every move counts as
+  perfect, while chess.com still charges for some, probably for giving up a mate. Game 100 is the clearest example: 96.0
+  and 84.3, where chess.com says 79.6 and 73.3. A deeper search does not change that.
+- Charging for a mate given up was not tried. It could help about 5% of players and needs new test games.
+
 ### The formula before (until 19 December)
 
 "19 Dec" in these tables is that formula, not the one the app uses now.
@@ -282,7 +296,7 @@ test games, was 9.5 off.
 - Fast, Deep and phones differ by about 1.5-2 points (24 players): phone against Fast 1.9, Deep
   against Fast 1.4.
 
-## Estimated Elo (22 December 2026, `elo/game-rating`)
+## Estimated Elo (23 December 2026, `elo/game-rating`)
 
 The Elo says how well a player played **in this game**: their real rating, moved up or down by the accuracy. Until
 22 December it guessed a player's usual rating from the moves alone, which is another question: a 1300 player with 97.7%
@@ -302,21 +316,36 @@ The formula is `gameElo` in `packages/core/src/elo/estimate.ts`, with its consta
 accuracy is an S-curve, smaller for strong players. Accuracy counts for less when the positions were lost, where it is
 easy to play accurately: nearly all of chess.com's odd ratings (87% accuracy, rated 100) are games lost early.
 
-Average distance from chess.com's Game Rating, in points (`npx tsx scripts/fit-elo.ts`):
+**The test on new games (23 December).** The formula was fitted on those 84 games. What it said about 20 other games of
+the account was saved, and the rules to pass were set, before anyone looked them up on chess.com. Two readers then read
+the screenshots apart from each other and agreed on every number. It passed all four (`npx tsx scripts/game-ratings.ts`):
+
+| 20 new games, 40 players                               | Rule        | Result                        |
+| ------------------------------------------------------ | ----------- | ----------------------------- |
+| Average distance from chess.com's Game Rating          | 200 or less | **143** (the app before: 526) |
+| Gain over the app before, 95% range                    | above 0     | 284 to 489                    |
+| Bias                                                   | within ±75  | −25                           |
+| Accuracy 10 or more apart: the better player gets more | 90%         | 7 of 7 games                  |
+
+After that the constants were fitted again on all 104 games. They hardly moved: 12 of those 40 numbers changed, by 50 each.
+So these 20 games are used up as a test.
+
+Average distance on all 104 games, in points (`npx tsx scripts/fit-elo.ts`). The rows marked 84 use only the first 84 games:
 
 |                                               | Mean    | Bias |
 | --------------------------------------------- | ------- | ---- |
-| The app before                                | 352     | −1   |
-| The real rating, unchanged                    | 344     | +15  |
-| Chesskit's formula (open source), fitted      | 238     | +25  |
-| This formula without the win chance           | 188     | +33  |
-| **This formula, cross-validated by game**     | **147** | −5   |
-| Fitted on games 1-63, tested on 64-84         | 160     | −43  |
-| Nobody has a rating (starts from Maia, below) | 278     | −96  |
+| The app before (84)                           | 352     | −1   |
+| The real rating, unchanged                    | 374     | −1   |
+| Chesskit's formula (open source), fitted (84) | 238     | +25  |
+| This formula without the win chance (84)      | 188     | +33  |
+| **This formula, cross-validated by game**     | **143** | −5   |
+| Fitted on games 1-84, tested on 85-104        | 141     | −24  |
+| Nobody has a rating (Maia, below) (84)        | 279     | −94  |
 
-- The table above this one, and the rows for the app before, Chesskit and no win chance, come from comparisons made once
-  on 22 December; their scripts were not kept.
-- About 45 variants were tried on these 84 games, so new games should come out somewhat worse than 147.
+- The table of what 10 points of accuracy are worth, and the rows for the app before, Chesskit and no win chance, come
+  from comparisons made once on 22 December; their scripts were not kept.
+- About 45 variants were tried on the first 84 games. The new games did not come out worse for it.
+- The largest misses on the new games were 550 (accuracy 84.3 where chess.com says 73.3) and 550 (72.7 against 74.8).
 - No gain: time class, game length, label counts, the opponent's rating. That last one is an open question: the two
   players were never more than 200 points apart, and an experiment on chess.com's forum suggests that it counts.
 - With chess.com's own accuracy in place of ours the error is about 40 points lower.
@@ -514,8 +543,9 @@ warm from an evening of analysis, and 8.6 s without Maia-3.
 ## Not done
 
 - The deep reference has 1,045 positions instead of about 2,000.
-- chess.com's own labels are known for 84 games only.
-- Accuracy under 60 still comes out about 4 points too high (+3.8 for 61 players of test games).
+- chess.com's own labels, move by move, are known for 84 games only, and the totals for 20 more.
+- Accuracy under 60 still comes out about 4 points too high (+3.8 for 61 players of test games),
+  and so does a player who makes most moves in decided positions.
 - The deep reference and the search tests looked at positions without the game's moves.
 - Phones were simulated with their search budget, not tested on a real one.
 

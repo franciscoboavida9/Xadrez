@@ -1,6 +1,7 @@
 /**
  * Fits the constants of the Elo formula (CONFIG.elo.game) to chess.com's own Game Ratings, on the
- * games whose Game Review was read from screenshots, and prints how far off it is.
+ * 104 games whose Game Review was read from screenshots, and prints how far off it is. Games 85-104
+ * were first the test of the formula fitted on the others (scripts/game-ratings.ts).
  *
  *   npx tsx scripts/fit-elo.ts
  *
@@ -8,20 +9,25 @@
  * `model.json`, for games in which nobody has a rating, was fitted by an older version of this
  * script (git show fec7e2e:scripts/fit-elo.ts).
  */
+import { readFileSync } from 'node:fs';
 import {
   CONFIG,
   estimateElo,
   gameElo,
   MAIA_GRID,
+  parsePgn,
   reviewGame,
   roundElo,
   type ByColor,
   type MaiaResult,
+  type ParsedGame,
   type PlayerStats,
+  type PositionEval,
 } from '../packages/core/src';
 import { FINE_GRID, MAIA_FINE_FILE, savedEvals, type SavedMaia } from './analyse';
-import { book, COLORS, mean, readLines, reviewGames } from './calibration';
+import { book, CACHE, COLORS, mean, readLines, reviewGames } from './calibration';
 import { chessComReviews } from './chesscom-labels';
+import { allGames } from './games';
 import { minimise } from './regression';
 
 const FOLDS = 7;
@@ -32,9 +38,9 @@ interface Player {
   stats: PlayerStats;
   /** chess.com's Game Rating. */
   target: number;
-  /** What the app shows, and what it would show if nobody had a rating. */
+  /** What the app shows, and what it would show if nobody had a rating (known for games 1-84). */
   app: number;
-  unrated: number;
+  unrated: number | null;
 }
 
 /** The saved curves (at FINE_GRID) at the ratings the app asks (MAIA_GRID). */
@@ -44,28 +50,57 @@ function atAppGrid({ moves, curves }: MaiaResult): MaiaResult {
   return { moves, curves: { white: pick(curves.white), black: pick(curves.black) } };
 }
 
-function load(): Player[] {
+interface Reviewed {
+  no: number;
+  parsed: ParsedGame;
+  evals: PositionEval[];
+  gameRating: ByColor<number>;
+  maia: MaiaResult | null;
+}
+
+function broadReviews(): Reviewed[] {
   const evals = savedEvals('fast');
   const curves = new Map(readLines<SavedMaia>(MAIA_FINE_FILE).map((m) => [m.uuid, m.maia]));
   const reviews = new Map(chessComReviews().map((r) => [r.uuid, r]));
-  return [...reviewGames(), ...reviewGames(2)].flatMap(({ uuid, game, parsed }) => {
+  return [...reviewGames(), ...reviewGames(2)].map(({ uuid, parsed }) => {
     const { no, gameRating } = reviews.get(uuid)!;
-    const { stats } = reviewGame(parsed, evals.get(uuid)!.evals, book);
+    const maia = atAppGrid(curves.get(uuid)!);
+    return { no, parsed, evals: evals.get(uuid)!.evals, gameRating, maia };
+  });
+}
+
+/** Games 85-104, of the account itself. */
+async function accountReviews(): Promise<Reviewed[]> {
+  const pgns = new Map((await allGames()).map((g) => [g.uuid, g.pgn!]));
+  const games = JSON.parse(readFileSync(`${CACHE}/game-ratings.json`, 'utf8')) as {
+    no: number;
+    uuid: string;
+    evals: PositionEval[];
+    theirs: { gameRating: ByColor<number> };
+  }[];
+  return games.map(({ no, uuid, evals, theirs: { gameRating } }) => {
+    return { no, parsed: parsePgn(pgns.get(uuid)!), evals, gameRating, maia: null };
+  });
+}
+
+async function load(): Promise<Player[]> {
+  const games = [...broadReviews(), ...(await accountReviews())];
+  return games.flatMap(({ no, parsed, evals, gameRating, maia }) => {
+    const { stats } = reviewGame(parsed, evals, book);
     const nobody = {
       ...parsed,
       white: { ...parsed.white, rating: null },
       black: { ...parsed.black, rating: null },
     };
     const app = estimateElo({ stats, maia: null, game: parsed });
-    const maia = atAppGrid(curves.get(uuid)!);
-    const unrated: ByColor<number | null> = estimateElo({ stats, maia, game: nobody });
+    const unrated = maia && estimateElo({ stats, maia, game: nobody });
     return COLORS.map((color) => ({
       no,
-      rating: game[color].rating,
+      rating: parsed[color].rating!,
       stats: stats[color],
       target: gameRating[color],
       app: app[color]!,
-      unrated: unrated[color]!,
+      unrated: unrated && unrated[color],
     }));
   });
 }
@@ -117,7 +152,7 @@ function report(name: string, players: Player[], shown: (player: Player) => numb
 }
 
 if (process.argv[1]?.endsWith('fit-elo.ts')) {
-  const players = load();
+  const players = await load();
   const folds = Array.from({ length: FOLDS }, (_, k) =>
     fit(players.filter(({ no }) => no % FOLDS !== k)),
   );
@@ -133,10 +168,11 @@ if (process.argv[1]?.endsWith('fit-elo.ts')) {
     roundElo(withConstants(folds[p.no % FOLDS]!, p)),
   );
   report('the app', players, ({ app }) => app);
-  report('the app, nobody has a rating', players, ({ unrated }) => unrated);
-  const early = fit(players.filter(({ no }) => no <= 63));
-  const later = players.filter(({ no }) => no > 63);
-  report('fitted on 1-63, tested on 64-84', later, (p) => roundElo(withConstants(early, p)));
+  const withMaia = players.filter(({ unrated }) => unrated !== null);
+  report('the app, nobody has a rating', withMaia, ({ unrated }) => unrated!);
+  const early = fit(players.filter(({ no }) => no <= 84));
+  const later = players.filter(({ no }) => no > 84);
+  report('fitted on 1-84, tested on 85-104', later, (p) => roundElo(withConstants(early, p)));
   const digits = [0, 2, 1, 4, 1, 2];
   const show = (p: number[]) => p.map((value, i) => value.toFixed(digits[i])).join(', ');
   console.log(`\nFitted on all: ${show(fit(players))}\nIn the app:    ${show(APP)}`);

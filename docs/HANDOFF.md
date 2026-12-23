@@ -1,4 +1,4 @@
-# Handoff (updated 22 December 2026)
+# Handoff (updated 23 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -10,7 +10,8 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 **What is in it,** all merged:
 
 - Labels and accuracy compared with chess.com's own Game Review of 63 games, and an Elo for the game that
-  starts from the real rating, like chess.com's (22 December); `CALIBRATION.md` has every measurement.
+  starts from the real rating, like chess.com's. On 20 new games it was 143 points from chess.com's on average, where
+  the Elo before it was 526 (23 December). `CALIBRATION.md` has every measurement.
 - A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo comes with the
   final review; only in a pasted game without ratings it follows a moment later.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
@@ -127,7 +128,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   find other ones) and `analysed.jsonl` (needed to rebuild `split.json`).
 
 - `game-ratings.json` there cannot be made again either: 20 games with what the Elo formula said before anyone looked
-  them up on chess.com. `scripts/game-ratings.ts` tests the formula on them.
+  them up on chess.com, and chess.com's numbers. `scripts/game-ratings.ts` has the result. `fit-elo.ts` uses these games
+  since, so a new Elo formula needs other games as its test.
 
 ## Hosting and licence
 
