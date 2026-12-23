@@ -170,24 +170,7 @@ export function broadGames(): LoadedGame[] {
   });
 }
 
-/**
- * 300 more games of the account, outside the first 600, for a last check of the Elo estimate. The
- * account's own rating was fitted on, but these games and most of their opponents were not.
- */
-export async function ownGames(): Promise<LoadedGame[]> {
-  const used = new Set((await samples()).map((sample) => sample.uuid));
-  const games = (await allGames()).filter((g) => !used.has(g.uuid) && usable(g));
-  const chosen = shuffled(games, (g) => g.uuid, 'own').slice(0, 300);
-  const parsedGames = parseAll('own', chosen);
-  return chosen.map((game, i) => {
-    const parsed = parsedGames[i]!;
-    const bookPlies = findOpening(parsed, book).bookPlies;
-    return { uuid: game.uuid, set: 'test' as const, game, parsed, bookPlies };
-  });
-}
-
-/** `--broad` on the command line picks the broad set instead of the first 600 games, `--own` the 300 more. */
-export const OWN = process.argv.includes('--own');
+/** `--broad` on the command line picks the broad set instead of the first 600 games. */
 export const BROAD = process.argv.includes('--broad');
 /** The command line without flags. */
 export const ARGS = process.argv.filter((arg) => !arg.startsWith('--'));
@@ -208,5 +191,5 @@ export const broadWithAccuracies = () => broadGames().filter((g) => g.game.accur
 export const calibrationGames = async () => {
   if (REVIEW) return [...reviewGames(), ...reviewGames(2)];
   if (ACCURACIES) return broadWithAccuracies();
-  return BROAD ? broadGames() : OWN ? ownGames() : sampleGames();
+  return BROAD ? broadGames() : sampleGames();
 };

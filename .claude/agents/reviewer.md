@@ -19,7 +19,7 @@ Check, in this order:
    helpers used once, options or branches nothing uses, and comments that restate the code. The
    project prefers fewer features done well; say so if the change adds one nobody asked for.
 3. **It stays fast where it matters.** The waits are the engine search per move, the Maia rating
-   model and saving to IndexedDB; `reviewGame` runs on every render. Flag extra engine or Maia work,
+   model (only for pasted games without ratings) and saving to IndexedDB; `reviewGame` runs on every render. Flag extra engine or Maia work,
    work moved onto the render path, and lost parallelism. Ignore savings under about 0.1 s per game.
    Timing tools exist (`scripts/perf.ts`, `scripts/compare-builds.ts`) but take minutes: suggest them, do
    not run them.

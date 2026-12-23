@@ -1,17 +1,15 @@
 import { parseTimeControl } from '../pgn';
-import { otherColor, type Color, type ParsedGame } from '../types';
+import type { Color, ParsedGame } from '../types';
 import { MAIA_GRID, type MaiaResult } from './maia';
 
 /**
- * What the Elo formula is given about one player, all derived from the game itself: how likely
- * Maia-3 finds their moves at each rating, the same for the opponent, how they used the clock, and
- * the time control. See CALIBRATION.md for how the recipe was chosen.
+ * What the rating of a player without one is estimated from, all derived from the game itself: how
+ * likely Maia-3 finds their moves at each rating, how they used the clock, and the time control.
+ * See CALIBRATION.md for how the recipe was chosen.
  */
 export const ELO_FEATURES = {
   /** Moves of one game depend on each other, so each counts for less than a whole one. */
   evidence: 0.7,
-  /** Spread of the rating gap between paired players. */
-  gap: 100,
   /** Ratings considered, every `step`, between the ends of MAIA_GRID. */
   step: 25,
   /** Where the formula may bend, in hundreds. */
@@ -50,28 +48,6 @@ function spread(log: number[]): { mean: number; sd: number } {
 }
 
 /**
- * The player's rating given both players' moves, when players are paired by rating: the
- * opponent's evidence, spread by the usual gap between them, adds to the player's own.
- */
-function joint(own: number[], opponent: number[]): { mean: number; sd: number } {
-  const { step, gap } = ELO_FEATURES;
-  const top = Math.max(...opponent);
-  const theirs = opponent.map((value) => Math.exp(value - top));
-  const reach = Math.ceil((3 * gap) / step);
-  return spread(
-    own.map((value, i) => {
-      let sum = 0;
-      for (let d = -reach; d <= reach; d++) {
-        const j = i + d;
-        if (j >= 0 && j < theirs.length)
-          sum += theirs[j]! * Math.exp(-0.5 * ((d * step) / gap) ** 2);
-      }
-      return value + Math.log(sum + 1e-300);
-    }),
-  );
-}
-
-/**
  * How a player used the clock: time per move against what the time control allows on average,
  * the typical move's time, the share of instant moves, and the share played in time trouble.
  * Null with fewer than ten clock readings or no time control.
@@ -92,15 +68,11 @@ function clockUse(game: ParsedGame, color: Color): number[] | null {
   return [mean / nominal, Math.log((median + 0.1) / nominal), instant, trouble];
 }
 
-/** What the clock and the time control say, for the player and, if `opponent`, the other one. */
-function clockFeatures(game: ParsedGame, color: Color, opponent: boolean): number[] {
+/** What the player's clock and the time control say. */
+function clockFeatures(game: ParsedGame, color: Color): number[] {
   const parsed = parseTimeControl(game.timeControl);
-  const typical = ELO_FEATURES.typicalClock;
-  const mine = clockUse(game, color) ?? typical;
-  const theirs = clockUse(game, otherColor(color)) ?? mine;
   return [
-    ...mine,
-    ...(opponent ? theirs : []),
+    ...(clockUse(game, color) ?? ELO_FEATURES.typicalClock),
     // Daily games and games without a time control count as ten minutes.
     Math.log(parsed?.base ?? 600),
     (parsed?.increment ?? 0) > 0 ? 1 : 0,
@@ -109,52 +81,17 @@ function clockFeatures(game: ParsedGame, color: Color, opponent: boolean): numbe
 
 const hinges = (mean: number) => ELO_FEATURES.knots.map((knot) => Math.max(0, mean / 100 - knot));
 
-/** The inputs of the Elo formula for one player, and which formula they are for. */
-export interface EloFeatures {
-  /** `paired` when the opponent's moves count too, `alone` when only the player's own do. */
-  kind: 'paired' | 'alone';
-  values: number[];
-}
-
-/**
- * The inputs of the Elo formula for one player, or null if Maia says nothing about them.
- * `paired`: a rated game from a pool that pairs players of about the same rating, so the
- * opponent's moves count too, when Maia has an answer for the opponent.
- */
-export function eloFeatures(
-  maia: MaiaResult,
-  game: ParsedGame,
-  color: Color,
-  paired: boolean,
-): EloFeatures | null {
+/** The inputs of `model.maia` for one player, or null if Maia says nothing about them. */
+export function eloFeatures(maia: MaiaResult, game: ParsedGame, color: Color): number[] | null {
   const curve = maia.curves[color];
   if (!curve) return null;
-  const own = logLikelihood(curve, maia.moves[color]);
-  const alone = spread(own);
-  const opponentCurve = paired ? maia.curves[otherColor(color)] : null;
-  const moves = maia.moves[color] / 10;
-  if (!opponentCurve) {
-    const values = [
-      alone.mean / 100,
-      alone.sd / 100,
-      ...hinges(alone.mean),
-      Math.max(...curve),
-      moves,
-      ...clockFeatures(game, color, false),
-    ];
-    return { kind: 'alone', values };
-  }
-  const opponent = logLikelihood(opponentCurve, maia.moves[otherColor(color)]);
-  const both = joint(own, opponent);
-  const values = [
-    both.mean / 100,
-    both.sd / 100,
-    ...hinges(both.mean),
-    (alone.mean - spread(opponent).mean) / 100,
+  const { mean, sd } = spread(logLikelihood(curve, maia.moves[color]));
+  return [
+    mean / 100,
+    sd / 100,
+    ...hinges(mean),
     Math.max(...curve),
-    Math.max(...opponentCurve),
-    moves,
-    ...clockFeatures(game, color, true),
+    maia.moves[color] / 10,
+    ...clockFeatures(game, color),
   ];
-  return { kind: 'paired', values };
 }

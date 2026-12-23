@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   CLASSIFICATIONS,
+  needsMaia,
   type Classification,
   type Color,
   type EloEstimate,
@@ -27,7 +28,7 @@ function resultTitle({ record, me }: ReviewController): string {
 
 /** Step 2: the game at a glance. Every row shares the same three columns: label, me, opponent. */
 export function Summary({ ctl }: { ctl: ReviewController }) {
-  const { record, review, elo, left, right, analysis } = ctl;
+  const { record, game, review, elo, left, right, analysis } = ctl;
   const percent = Math.round(analysis.percent);
   const [expanded, setExpanded] = useState(false);
   const classes = expanded ? CLASSIFICATIONS : summaryClasses(review.stats);
@@ -114,7 +115,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
           </Box>
         </Row>
         <p className="cl-note" data-warning={elo?.tooShort ?? false}>
-          {eloNote(elo, analysis.done)}
+          {eloNote(elo, analysis.done, needsMaia(game))}
         </p>
       </div>
 
@@ -153,10 +154,12 @@ function Accuracy({ stats }: { stats: PlayerStats }) {
   return stats.moves ? <>{stats.accuracy.toFixed(1)}</> : <Empty />;
 }
 
-function eloNote(elo: EloEstimate | null, analysed: boolean): string {
+function eloNote(elo: EloEstimate | null, analysed: boolean, unrated: boolean): string {
   if (!elo) return analysed ? 'Estimating from the moves…' : 'Ready when the analysis is done.';
   if (elo.tooShort) return 'This game is too short for a reliable estimate.';
-  return 'Rough estimate from the moves of this game only.';
+  return unrated
+    ? 'Rough estimate from the moves of this game only.'
+    : 'Based on the rating and the accuracy in this game.';
 }
 
 /** `undefined` while the analysis runs, null when there is no estimate. */

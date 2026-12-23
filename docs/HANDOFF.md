@@ -1,4 +1,4 @@
-# Handoff (updated 22 December 2026)
+# Handoff (updated 23 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -9,9 +9,11 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 
 **What is in it,** all merged:
 
-- Labels and accuracy compared with chess.com's own Game Review of 63 games, and an Elo that does not use
-  the real ratings; `CALIBRATION.md` has every measurement.
-- A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo follows.
+- Labels and accuracy compared with chess.com's own Game Review of 63 games, and an Elo for the game that
+  starts from the real rating, like chess.com's. On 20 new games it was 143 points from chess.com's on average, where
+  the Elo before it was 526 (23 December). `CALIBRATION.md` has every measurement.
+- A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo comes with the
+  final review; only in a pasted game without ratings it follows a moment later.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
 - A filter above the list, one button per time control (22 December). Pressing the active one shows all games
@@ -52,8 +54,9 @@ or merge a PR, and ask before deploying.
 The laptop slows down under long load. Measured back to back while warm, the parked version needed
 13 s for the same game.
 
-On 22 December the review took about 9 s and the Elo about 10 s, on the old and the new code alike. Why it
-was slower than on the 19th is not known.
+On 22 December the review took about 9 s at midday, on that day's code and the older code alike; why is not known.
+That evening it was 5.7 s with the Elo at 6.2 s, and 4.6 s for both since the rating model no longer runs in rated
+games (`scripts/compare-builds.ts`, 2 rounds).
 
 ## Next steps
 
@@ -76,18 +79,17 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - The engine is cleared before every position, so the same game always gets the same result.
 - There is no MultiPV: it costs more and did not make the labels better. The second-best move is searched
   only where it decides between Best, Great and Brilliant.
-- **Elo:** from Maia-3 at 6 ratings, without the real ratings (`packages/core/src/elo/`). In rated
-  chess.com games the opponent's moves count too (`features.ts`); pasted PGNs use the player's own
-  moves. If the model cannot load, the fallback uses the engine's numbers, and the next visit to that
-  game tries Maia again. The formula is fitted by `fit-elo.ts` on the first set and the broad set
-  (`collect.ts`); see "Estimated Elo" in `CALIBRATION.md` for the trade-off behind `FIRST_WEIGHT`.
+- **Elo:** how well a player played in this game: their real rating, moved by the accuracy (`gameElo` in
+  `packages/core/src/elo/estimate.ts`). `fit-elo.ts` fits it to chess.com's Game Ratings and prints the constants for
+  `CONFIG.elo.game`. The rating model (Maia-3) is downloaded and run only for a pasted game in which nobody has a
+  rating, to have a rating to start from. If it cannot load, the engine's numbers take its place, and the next visit
+  to that game tries Maia again.
 - **Why Maia-3 and not Maia-2:** Maia-2 puts everyone under 1100 in one group, and 81% of the player ratings
   in Francisco's games are below that. Maia-3 tells lower ratings apart (the app asks it at 400 to 2800) and
   runs in the browser, so there is no server.
 - **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Forced moves count in
   neither the accuracy nor the label totals. Changing the labels' search means fitting the accuracy
-  and the Elo fallback again: `fit-accuracy.ts` prints the three constants, then `fit-elo.ts` writes
-  `model.json`.
+  and the Elo again: `fit-accuracy.ts` prints its three constants, then `fit-elo.ts` the Elo's six.
 - chess.com also adjusts its labels to the player's rating, so ours will not always match.
 
 ## Saved data
@@ -116,15 +118,18 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 - `scripts/.cache/evals.jsonl` has every position of the calibration games, so new formulas can be tried
   without running the engine.
-- **Running the fits today does not give exactly the shipped numbers.** `fit-elo.ts` changes the fallback in
-  `model.json` (weight -274.85 instead of -273.37), because 17 games were analysed after it was fitted; the
-  Maia formulas come out the same. `fit-accuracy.ts` prints 56.45, 0.425 and 1.664 instead of 56.94, 0.424
-  and 1.6676. Why is not known, but the test errors agree within 0.02 points. Restore `model.json` after a run
-  unless the new numbers are wanted.
+- **Running `fit-accuracy.ts` today does not give exactly the shipped numbers:** it prints 56.45, 0.425 and 1.664
+  instead of 56.94, 0.424 and 1.6676. Why is not known, but the test errors agree within 0.02 points.
+- `model.json` (only for games in which nobody has a rating) was fitted by an older `fit-elo.ts`:
+  `git show fec7e2e:scripts/fit-elo.ts`.
 - `scripts/.cache/` (downloaded games, calibration data) is not in git and exists only on this laptop.
   Most of it can be made again, some of it only with hours of engine time. Three files cannot:
   `chesscom-labels.json` (read by hand from screenshots), `broad.jsonl` (has those games; `collect.ts` would
   find other ones) and `analysed.jsonl` (needed to rebuild `split.json`).
+
+- `game-ratings.json` there cannot be made again either: 20 games with what the Elo formula said before anyone looked
+  them up on chess.com, and chess.com's numbers. `scripts/game-ratings.ts` has the result. `fit-elo.ts` uses these games
+  since, so a new Elo formula needs other games as its test.
 
 ## Hosting and licence
 

@@ -36,7 +36,7 @@ async function run({ url, engines }: (typeof variants)[number]): Promise<Times> 
   await page.goto(url);
   await page.getByText(/checked at/).waitFor();
   const link = await linkTo(page, sample.uuid);
-  // The engines and the rating model are ready by then, as when a person looks at the list first.
+  // The engines are ready by then, as when a person looks at the list first.
   await page.waitForTimeout(4000);
   const start = Date.now();
   await link.click();

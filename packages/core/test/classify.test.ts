@@ -485,7 +485,7 @@ describe('reviewGame', () => {
     const none = reviewStart(game, [], {});
     expect(none).toMatchObject({ moves: [], evals: [], opening: null });
     const { counts, ...totals } = none.stats.white;
-    expect(totals).toEqual({ moves: 0, acpl: 0, accuracy: 100 });
+    expect(totals).toEqual({ moves: 0, acpl: 0, accuracy: 100, winChance: 50 });
     expect(Object.values(counts).every((count) => count === 0)).toBe(true);
     expect(none.stats.black).toEqual(none.stats.white);
 

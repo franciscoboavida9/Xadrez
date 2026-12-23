@@ -67,11 +67,24 @@ export const CONFIG = {
   allowsMate: { within: 3 },
   elo: {
     min: 100,
-    max: 2800,
+    max: 3000,
     /** Estimates are rounded to the nearest multiple of this. `min` and `max` are multiples too. */
     step: 50,
     shortGameMoves: 15,
-    /** Ratings between which the formula for strong players takes over (elo/estimate.ts). */
-    blend: { from: 1600, to: 2000 },
+    /**
+     * How far a game moves the Elo from the player's rating, see elo/estimate.ts. Fitted to
+     * chess.com's Game Ratings by scripts/fit-elo.ts. `reach` and `middle` are a value at rating 0
+     * and its change per rating point.
+     */
+    game: {
+      /** The most a game can add or take away. */
+      reach: [957, -0.22],
+      /** The accuracy that is normal for a rating, and so changes nothing. */
+      middle: [61.9, 0.0073],
+      /** Accuracy points that make most of the difference. */
+      width: 13.2,
+      /** Accuracy taken off per point of win chance below 50. */
+      losing: 0.41,
+    },
   },
 } as const;

@@ -5,24 +5,26 @@ import {
   MAIA_GRID,
   eloFeatures,
   estimateElo,
+  gameElo,
+  needsMaia,
   parsePgn,
   parseTimeControl,
   predict,
-  predictBlended,
   roundElo,
   statsFeatures,
+  type ByColor,
   type Color,
-  type EloInput,
   type MaiaResult,
   type ParsedGame,
   type PlayerStats,
 } from '../src';
 import model from '../src/elo/model.json';
 
-/** The Elo looks at the average loss and the number of moves only. */
-const player = (acpl: number, moves = 40) => ({ acpl, moves }) as PlayerStats;
-const clean = player(12);
-const sloppy = player(120);
+/** What the Elo looks at: accuracy and win chance, and the average loss when nobody has a rating. */
+const player = (accuracy: number, winChance = 50, moves = 40) =>
+  ({ accuracy, winChance, moves, acpl: 200 - 2 * accuracy }) as PlayerStats;
+const clean = player(90);
+const sloppy = player(55);
 const stats = { white: clean, black: sloppy };
 
 /** A curve with its top at the given rating, shaped like the ones of real games. */
@@ -34,10 +36,13 @@ const maia = (white: number, black: number): MaiaResult => ({
 
 /** A game without clock readings: only the clock features look at the moves. */
 const game = parsePgn('[TimeControl "180+2"]\n\n1. e4 e5 2. Nf3 Nc6 *');
-type Given = Pick<EloInput, 'stats' | 'maia' | 'timeClass'> & Partial<EloInput>;
-const estimate = (input: Given) => estimateElo({ game, paired: false, ...input });
-const features = (rating: MaiaResult, color: Color, paired: boolean) =>
-  eloFeatures(rating, game, color, paired);
+const rated = (white: number | null, black: number | null): ParsedGame => ({
+  ...game,
+  white: { ...game.white, rating: white },
+  black: { ...game.black, rating: black },
+});
+const estimate = (on: ParsedGame, by: ByColor<PlayerStats> = stats, rating?: MaiaResult) =>
+  estimateElo({ stats: by, maia: rating ?? null, game: on });
 
 describe('rounding', () => {
   it.each([
@@ -49,8 +54,8 @@ describe('rounding', () => {
     [1149.5, 1150],
     [-200, 100],
     [100, 100],
-    [2800, 2800],
-    [2801, 2800],
+    [3000, 3000],
+    [3051, 3000],
   ])('shows %d as %d', (rating, shown) => {
     expect(roundElo(rating)).toBe(shown);
   });
@@ -60,47 +65,72 @@ describe('rounding', () => {
     expect(CONFIG.elo.min % CONFIG.elo.step).toBe(0);
     expect(CONFIG.elo.max % CONFIG.elo.step).toBe(0);
   });
+});
 
-  it('applies to every estimate', () => {
-    for (let top = 700; top < 2000; top += 37) {
-      for (const paired of [false, true]) {
-        const { white, black } = estimate({
-          stats,
-          maia: maia(top, 900),
-          timeClass: 'blitz',
-          paired,
-        });
-        expect(white! % 50).toBe(0);
-        expect(black! % 50).toBe(0);
-      }
+describe('the Elo of one game', () => {
+  it('never falls when the accuracy or the rating is higher', () => {
+    for (const winChance of [20, 50, 80])
+      for (let rating = 100; rating <= 3200; rating += 100)
+        for (let accuracy = 0; accuracy < 100; accuracy += 5) {
+          const elo = gameElo(rating, player(accuracy, winChance));
+          expect(gameElo(rating, player(accuracy + 5, winChance))).toBeGreaterThanOrEqual(elo);
+          expect(gameElo(rating + 100, player(accuracy, winChance))).toBeGreaterThan(elo);
+        }
+  });
+
+  it('is above the rating after a good game and below it after a bad one', () => {
+    for (const rating of [600, 1300, 2000]) {
+      expect(gameElo(rating, player(95))).toBeGreaterThan(rating + 400);
+      expect(gameElo(rating, player(45))).toBeLessThan(rating - 300);
     }
+  });
+
+  it('counts accuracy for less in a lost position, and for no more in a won one', () => {
+    const elo = (winChance: number) => gameElo(1300, player(80, winChance));
+    expect(elo(20)).toBeLessThan(elo(50));
+    expect(elo(90)).toBe(elo(50));
+  });
+
+  // Two games of December 2026 as the app measures them in Deep. chess.com said 2000, 550 and 500.
+  it.each([
+    [1300, 97.7, 78, 1950],
+    [1264, 59.6, 62, 800],
+    [1256, 47.6, 31, 600],
+  ])('of a %d player with %d%% accuracy', (rating, accuracy, winChance, shown) => {
+    expect(roundElo(gameElo(rating, player(accuracy, winChance)))).toBe(shown);
   });
 });
 
 describe('Elo estimate', () => {
-  it.each(['bullet', 'blitz', 'rapid'] as const)('ranks better play higher in %s', (timeClass) => {
-    const byEngine = estimate({ stats, maia: null, timeClass });
-    expect(byEngine.white!).toBeGreaterThan(byEngine.black!);
-    const byMaia = estimate({ stats, maia: maia(1600, 800), timeClass });
-    expect(byMaia.white!).toBeGreaterThan(byMaia.black!);
-    const paired = estimate({ stats, maia: maia(1600, 800), timeClass, paired: true });
-    // Paired players are close in rating, so the gap shrinks, but the order stays.
-    expect(paired.white!).toBeGreaterThanOrEqual(paired.black!);
+  it('starts from the rating of each player', () => {
+    const { white, black } = estimate(rated(1500, 1400));
+    expect(white).toBe(roundElo(gameElo(1500, clean)));
+    expect(black).toBe(roundElo(gameElo(1400, sloppy)));
   });
 
-  it('ranks a curve that tops higher higher', () => {
-    const at = (top: number) =>
-      estimate({ stats, maia: maia(top, top), timeClass: 'blitz' }).white!;
-    expect(at(800)).toBeLessThan(at(1400));
-    expect(at(1400)).toBeLessThan(at(2000));
+  it('starts from the rating of the opponent when a player has none', () => {
+    for (const none of [null, 0]) {
+      expect(estimate(rated(1500, none))).toEqual(estimate(rated(1500, 1500)));
+      expect(estimate(rated(none, 900))).toEqual(estimate(rated(900, 900)));
+    }
   });
 
-  it('does not depend on the engine when Maia has an answer', () => {
-    const swapped = { white: sloppy, black: clean };
-    const rating = maia(1300, 1000);
-    expect(estimate({ stats: swapped, maia: rating, timeClass: 'rapid' })).toEqual(
-      estimate({ stats, maia: rating, timeClass: 'rapid' }),
-    );
+  it('needs Maia only when nobody has a rating', () => {
+    expect(needsMaia(rated(null, null))).toBe(true);
+    expect(needsMaia(rated(0, null))).toBe(true);
+    expect(needsMaia(rated(1500, null))).toBe(false);
+    expect(needsMaia(rated(null, 1500))).toBe(false);
+    const known = rated(1500, 1400);
+    expect(estimate(known, stats, maia(800, 2000))).toEqual(estimate(known));
+  });
+
+  it('starts from what Maia makes of the moves when nobody has a rating', () => {
+    const at = (top: number) => estimate(game, stats, maia(top, 1200));
+    expect(at(800).white!).toBeLessThan(at(1400).white!);
+    expect(at(1400).white!).toBeLessThan(at(2000).white!);
+    expect(at(800).black).toBe(at(2000).black);
+    const usual = predict(model.maia, eloFeatures(maia(1400, 1200), game, 'white')!, 'blitz');
+    expect(at(1400).white).toBe(roundElo(gameElo(usual, clean)));
   });
 
   it('falls back to the engine numbers for a player Maia says nothing about', () => {
@@ -108,76 +138,36 @@ describe('Elo estimate', () => {
       curves: { white: null, black: curve(1200) },
       moves: { white: 0, black: 30 },
     };
-    const withMaia = estimate({ stats, maia: partial, timeClass: 'blitz' });
-    const fallback = estimate({ stats, maia: null, timeClass: 'blitz' });
-    expect(features(partial, 'white', false)).toBeNull();
-    expect(withMaia.white).toBe(fallback.white);
-    expect(withMaia.white).toBe(roundElo(predict(model.stats, statsFeatures(clean), 'blitz')));
-    expect(withMaia.black).not.toBe(fallback.black);
-  });
-
-  it('counts the opponent’s moves only in a paired game', () => {
-    const rating = maia(1300, 1000);
-    const alone = estimate({ stats, maia: rating, timeClass: 'blitz' });
-    const paired = estimate({ stats, maia: rating, timeClass: 'blitz', paired: true });
-    expect(features(rating, 'white', false)!.kind).toBe('alone');
-    expect(features(rating, 'white', true)!.kind).toBe('paired');
-    for (const color of ['white', 'black'] as const) {
-      const own = features(rating, color, false)!.values;
-      const both = features(rating, color, true)!.values;
-      expect(alone[color]).toBe(roundElo(predict(model.alone, own, 'blitz')));
-      expect(paired[color]).toBe(roundElo(predictBlended(model.paired, both, 'blitz')));
-    }
-    // A stronger opponent lifts the estimate.
-    const stronger = estimate({ stats, maia: maia(1300, 1700), timeClass: 'blitz', paired: true });
-    expect(stronger.white!).toBeGreaterThan(paired.white!);
-  });
-
-  it('uses the player’s own moves alone when the opponent has no Maia answer', () => {
-    const partial: MaiaResult = {
-      curves: { white: curve(1200), black: null },
-      moves: { white: 30, black: 0 },
-    };
-    const paired = estimate({ stats, maia: partial, timeClass: 'rapid', paired: true });
-    const alone = estimate({ stats, maia: partial, timeClass: 'rapid' });
-    expect(paired).toEqual(alone);
-    expect(features(partial, 'white', true)!.kind).toBe('alone');
+    const fallback = estimate(game);
+    expect(eloFeatures(partial, game, 'white')).toBeNull();
+    expect(estimate(game, stats, partial).white).toBe(fallback.white);
+    const usual = predict(model.stats, statsFeatures(clean), 'blitz');
+    expect(fallback.white).toBe(roundElo(gameElo(usual, clean)));
+    expect(fallback.white!).toBeGreaterThan(fallback.black!);
   });
 
   it('says nothing about a player without moves', () => {
-    const none = estimate({
-      stats: { white: player(50, 1), black: player(0, 0) },
-      maia: null,
-      timeClass: 'blitz',
+    const none = estimate(rated(1500, 1500), {
+      white: player(50, 50, 1),
+      black: player(100, 50, 0),
     });
     expect(none.white).not.toBeNull();
     expect(none.black).toBeNull();
   });
 
   it('stays within the limits', () => {
-    const extreme: MaiaResult = {
-      curves: {
-        white: MAIA_GRID.map((_, i) => -9 + i),
-        black: MAIA_GRID.map((_, i) => -0.1 - 3 * i),
-      },
-      moves: { white: 30, black: 30 },
-    };
-    for (const paired of [false, true]) {
-      const { white, black } = estimate({ stats, maia: extreme, timeClass: 'rapid', paired });
-      for (const rating of [white!, black!]) {
-        expect(rating).toBeGreaterThanOrEqual(CONFIG.elo.min);
-        expect(rating).toBeLessThanOrEqual(CONFIG.elo.max);
-      }
-    }
+    const { min, max } = CONFIG.elo;
+    expect(estimate(rated(150, 3300), { white: player(20, 5), black: player(100, 90) })).toEqual({
+      white: min,
+      black: max,
+      tooShort: false,
+    });
   });
 
   it('calls a game too short when either side has too few moves', () => {
     const tooShort = (white: number, black: number) =>
-      estimate({
-        stats: { white: player(50, white), black: player(50, black) },
-        maia: null,
-        timeClass: 'blitz',
-      }).tooShort;
+      estimate(rated(1000, 1000), { white: player(80, 50, white), black: player(80, 50, black) })
+        .tooShort;
     const { shortGameMoves } = CONFIG.elo;
     expect(tooShort(40, shortGameMoves - 1)).toBe(true);
     expect(tooShort(shortGameMoves - 1, 40)).toBe(true);
@@ -193,22 +183,6 @@ describe('Elo estimate', () => {
   });
 });
 
-describe('the two formulas', () => {
-  const flat = (base: number) => ({
-    base: { bullet: base, blitz: base, rapid: base },
-    weights: [],
-  });
-  const { from, to } = CONFIG.elo.blend;
-  const blended = (main: number, strong: number) =>
-    predictBlended({ main: flat(main), strong: flat(strong) }, [], 'blitz');
-
-  it('change over between the limits, by the estimate of the one for strong players', () => {
-    expect(blended(1200, from - 1)).toBe(1200);
-    expect(blended(1500, (from + to) / 2)).toBe((1500 + (from + to) / 2) / 2);
-    expect(blended(1800, to + 100)).toBe(to + 100);
-  });
-});
-
 describe('features', () => {
   it('read time controls', () => {
     expect(parseTimeControl('180+2')).toEqual({ base: 180, increment: 2 });
@@ -219,7 +193,7 @@ describe('features', () => {
 
   it('place the rating near the top of the curve', () => {
     for (const top of [800, 1400, 2000]) {
-      const mean = features(maia(top, top), 'white', false)!.values[0]! * 100;
+      const mean = eloFeatures(maia(top, top), game, 'white')![0]! * 100;
       expect(Math.abs(mean - top)).toBeLessThan(150);
     }
   });
@@ -235,7 +209,7 @@ describe('features', () => {
     const timed = (timeControl: string) =>
       parsePgn(`[TimeControl "${timeControl}"]\n\n${moves.join(' ')} *`);
     const rating = maia(1200, 1200);
-    const of = (color: Color, on: ParsedGame) => eloFeatures(rating, on, color, false)!.values;
+    const of = (color: Color, on: ParsedGame) => eloFeatures(rating, on, color)!;
     const white = of('white', timed('180'));
     // The values end with: 4 for the clock, ln(starting time), increment flag.
     expect(white.at(-2)).toBeCloseTo(Math.log(180));
@@ -250,11 +224,7 @@ describe('features', () => {
 
 describe('fitted constants', () => {
   it('have one weight per feature', () => {
-    const rating = maia(1000, 1000);
-    expect(model.alone.weights).toHaveLength(features(rating, 'white', false)!.values.length);
-    const paired = features(rating, 'white', true)!.values.length;
-    expect(model.paired.main.weights).toHaveLength(paired);
-    expect(model.paired.strong.weights).toHaveLength(paired);
+    expect(model.maia.weights).toHaveLength(eloFeatures(maia(1000, 1000), game, 'white')!.length);
     expect(model.stats.weights).toHaveLength(statsFeatures(clean).length);
     // Losing more per move lowers the estimate.
     expect(model.stats.weights[0]).toBeLessThan(0);

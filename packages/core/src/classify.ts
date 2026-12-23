@@ -237,10 +237,12 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
     const losses: number[] = [];
     let own = 0;
     let lost = 0;
+    let win = 0;
     game.moves.forEach((move, i) => {
       if (move.color !== color) return;
       const loss = moves[i]!.loss;
       own++;
+      win += moves[i]!.winAfter;
       // Like chess.com, moves without a choice count for neither the accuracy nor the totals.
       if (!isForced(move, evals[i]!)) {
         losses.push(loss);
@@ -255,6 +257,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
       moves: own,
       acpl: own ? lost / own : 0,
       accuracy: gameAccuracy(losses) ?? 100,
+      winChance: own ? win / own : 50,
       counts,
     };
   };

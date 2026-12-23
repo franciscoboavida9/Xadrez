@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import {
   clockAt,
   estimateElo,
+  needsMaia,
   parsePgn,
   reviewGame,
   reviewStart,
@@ -33,14 +34,15 @@ export function GamePanels({ id }: { id: string }) {
     ]);
     return { record, analysis, rating, book };
   }, [id, strength]);
+  const record = loaded?.record;
+  const game = useMemo(() => record && parsePgn(record.pgn), [record]);
+  const unrated = Boolean(game && needsMaia(game));
   const { live, error, retry, finished } = useAnalysis(
     id,
     strength,
-    Boolean(loaded?.record && !(loaded.analysis && loaded.rating)),
+    Boolean(game && !(loaded?.analysis && (loaded.rating || !unrated))),
   );
 
-  const record = loaded?.record;
-  const game = useMemo(() => record && parsePgn(record.pgn), [record]);
   const data = useMemo((): ReviewData | null => {
     if (!loaded?.record || !game) return null;
     const { record, analysis, book } = loaded;
@@ -50,16 +52,13 @@ export function GamePanels({ id }: { id: string }) {
       const review = reviewGame(game, analysis.evals, book);
       // The rating model can still be busy after the engine; until it is done or has failed, the
       // Elo waits rather than showing the rougher fallback for a moment.
-      const ratingPending = !rating && !finished && !error;
+      const ratingPending = unrated && !rating && !finished && !error;
       const elo = ratingPending
         ? null
         : estimateElo({
             stats: review.stats,
             maia: rating?.maia ?? null,
-            timeClass: record.timeClass,
             game,
-            // Rated chess.com games pair players of about the same rating.
-            paired: record.rated && record.source === 'chesscom',
           });
       return { record, game, review, elo, me, analysis: { done: true, whole: true, percent: 100 } };
     }
@@ -79,7 +78,7 @@ export function GamePanels({ id }: { id: string }) {
         percent: live?.percent ?? 0,
       },
     };
-  }, [loaded, game, live, username, finished, error]);
+  }, [loaded, game, unrated, live, username, finished, error]);
 
   if (!loaded) return null;
   if (!data)
