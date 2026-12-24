@@ -88,6 +88,7 @@ function Head({
             type="button"
             role="tab"
             aria-selected={panel === name}
+            aria-label={label}
             onClick={() => onPanel(name)}
           >
             {busy && name === 'review' ? (

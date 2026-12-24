@@ -71,7 +71,7 @@ export function useReview(data: ReviewData) {
       end: step(() => Infinity),
       back: () => act((place) => toGame(game, place, place.ply)),
       play: (uci: string) => act((place) => playMove(game, place, uci)),
-      /** Opens a line that hangs from the game, with `at` of its moves on the board. */
+      /** Opens a line that hangs from the game or the open line, with `at` of its moves on the board. */
       showLine: (line: ParsedMove[], at: number, autoplay = false) =>
         act((place) => showLine(place, line, at), autoplay),
       /** Goes on from the position on the board with moves of the engine. */

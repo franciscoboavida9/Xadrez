@@ -287,6 +287,23 @@ describe('EnginePool', () => {
     ]);
   });
 
+  it('takes urgent tasks before the others, in their own order', async () => {
+    const engines = pool(1);
+    const order: string[] = [];
+    const add = (name: string, first = false) =>
+      engines.run(
+        async (search) => {
+          order.push(name);
+          await search({ fen: START, nodes: 1 });
+        },
+        undefined,
+        first,
+      );
+    await Promise.all([add('a'), add('b'), add('c', true), add('d', true)]);
+    expect(order).toEqual(['a', 'c', 'd', 'b']);
+    engines.terminate();
+  });
+
   it('drops cancelled tasks and keeps its engines', async () => {
     const sent: string[] = [];
     const live = new Set<number>();

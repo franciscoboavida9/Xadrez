@@ -198,6 +198,7 @@ export class UciEngine {
 }
 
 interface Job {
+  first: boolean;
   task: Task<unknown>;
   signal: AbortSignal | undefined;
   resolve: (result: unknown) => void;
@@ -232,13 +233,12 @@ export class EnginePool {
     await Promise.all(this.engines.map((engine) => engine.warmUp()));
   }
 
-  /** `first`: before the tasks that wait already. */
+  /** `first`: before all other tasks that wait, but after earlier ones that are `first` too. */
   run<T>(task: Task<T>, signal?: AbortSignal, first = false): Promise<T> {
     this.start();
     return new Promise((resolve, reject) => {
-      const job: Job = { task, signal, resolve: resolve as Job['resolve'], reject };
-      if (first) this.jobs.unshift(job);
-      else this.jobs.push(job);
+      const at = first ? this.jobs.findLastIndex((job) => job.first) + 1 : this.jobs.length;
+      this.jobs.splice(at, 0, { task, signal, first, resolve: resolve as Job['resolve'], reject });
       this.next();
     });
   }

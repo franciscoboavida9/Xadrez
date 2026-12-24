@@ -464,11 +464,14 @@ games have an opponent who is also in a fit game.
 
 Engine lines are about 15 half-moves long and their end is noise, so `cutLine` stops at the mate (up to 11
 half-moves), else at the first settled position within 9 where the line's side has won material (or a later
-one with 2 pawns more), else at the first settled one from the 4th on, else at the 6th. Settled: no capture in
-the next two half-moves and none that wins something. If nothing within 9 is settled, it stops where at least
-the next move takes nothing, and claims no gain (see the end of this section). Measured before that last rule, on 250 moves per label, Fast. A line **fits**
-if it mates, or if its gain is at most twice the change in the evaluation (any gain, beyond ±9); it **misleads** if its side ends
-behind, or if the gain does not fit. The first line shown:
+one with 2 pawns more), else at the first settled one from the 4th on. Settled: no capture in the next two
+half-moves and none that wins something. If nothing within 9 is settled, it stops in the same way where at
+least the next move takes nothing, else at the 9th, and claims no gain.
+
+The table was measured before that last rule, when such lines stopped at the 6th, on 250 moves per label, Fast.
+The end of this section has the difference. A line **fits** if it mates, or if its gain is at most twice the
+change in the evaluation (any gain, beyond ±9); it **misleads** if its side ends behind, or if the gain does not
+fit. The first line shown:
 
 | Label      | Fits  | Misleads | Half-moves, median / p90 |
 | ---------- | ----- | -------- | ------------------------ |

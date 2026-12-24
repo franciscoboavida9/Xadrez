@@ -29,12 +29,12 @@ export function viewOf(game: ParsedGame, { ply, line, at, tries }: Place) {
   return {
     side: line && { moves: line, at, start },
     /**
-     * The lines to list, all in place of the same move: the open one and the user's other tries
-     * there, or in the game those instead of the move on the board.
+     * The lines to list: the open one and the user's other tries from the same position, or in the
+     * game those instead of the move on the board. At its end also those that go on from there.
      */
     tries: (line && !tries.includes(line) ? [...tries, line] : tries).filter((other) =>
       line
-        ? startOf(other) === start
+        ? startOf(other) === start && (other === line || !beginsWith(line, other))
         : startOf(other) === ply - 1 || (startOf(other) === ply && ply === game.moves.length),
     ),
     shown,
@@ -82,12 +82,17 @@ export function openLine(game: ParsedGame, place: Place, moves: ParsedMove[], at
   };
 }
 
-/** Shows a line that is not the user's own: it is gone again once they leave it. */
-export function showLine(place: Place, line: ParsedMove[], at: number): Place {
+/**
+ * Shows a line that is not the user's own: it is gone again once they leave it. Moves that hang from
+ * the middle of the open line keep what comes before them.
+ */
+export function showLine(place: Place, moves: ParsedMove[], at: number): Place {
+  const before = (place.line ?? []).filter((move) => move.ply < moves[0]!.ply);
+  const line = [...before, ...moves];
   const start = startOf(line);
   // Back leads to the move it explains, or else to where the line leaves the game.
   const near = place.ply === start || place.ply === start + 1;
-  return { ...place, line, at, ply: near ? place.ply : start };
+  return { ...place, line, at: before.length + at, ply: near ? place.ply : start };
 }
 
 /** Plays the user's own move. The next move of the game goes on in the game. */

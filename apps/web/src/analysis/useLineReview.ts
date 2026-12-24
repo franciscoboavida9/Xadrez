@@ -32,7 +32,8 @@ export function useLineReview(
     latest.current = evals;
   });
   const nodes = deviceNodes(strength);
-  const ready = evals.length > start;
+  /** A first look while the game is still being analysed, replaced by the real result later. */
+  const first = evals[start];
   const whole = useMemo(
     () => line && { ...game, moves: [...game.moves.slice(0, start), ...line] },
     [game, line, start],
@@ -57,14 +58,16 @@ export function useLineReview(
         plain &&
         (!next ||
           plain.lines.length > 1 ||
-          !needsSecondLine(next, moves[index - 1] ?? null, plain));
+          // A draw by repetition ends the game, but the user can play on.
+          (plain.lines[0].pv.length > 0 &&
+            !needsSecondLine(next, moves[index - 1] ?? null, plain)));
       return enough ? plain : undefined;
     };
     return { keyOf, get };
   }, [whole, nodes, game, book, start]);
 
   useEffect(() => {
-    if (!whole || !lookUp || !ready) return;
+    if (!whole || !lookUp || !first) return;
     const controller = new AbortController();
     evaluateGame(whole, (task, signal) => engine.run(task, signal, true), {
       nodes,
@@ -81,7 +84,7 @@ export function useLineReview(
       if (!controller.signal.aborted) console.warn('This line could not be reviewed:', error);
     });
     return () => controller.abort();
-  }, [whole, lookUp, ready, nodes, book]);
+  }, [whole, lookUp, first, nodes, book]);
 
   return useMemo(() => {
     if (!whole || !lookUp) return null;

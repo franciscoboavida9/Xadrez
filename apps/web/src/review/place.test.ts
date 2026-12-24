@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineMoves, parsePgn } from '@chess-review/core';
-import { openLine, playMove, START, toGame, toStep, viewOf, type Place } from './place';
+import { openLine, playMove, showLine, START, toGame, toStep, viewOf, type Place } from './place';
 
 const game = parsePgn('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *');
 /** The moves of a line that starts after `ply` moves of the game. */
@@ -54,6 +54,27 @@ describe('showing a line', () => {
 
   it('ignores a line without moves', () => {
     expect(openLine(game, at(2), [], 1)).toEqual(at(2));
+  });
+});
+
+describe('showing what the review found', () => {
+  it('keeps the moves of the open line before it, and only those', () => {
+    const open = showLine(at(3), from(3, 'g8f6 b1c3 f8b4'), 2);
+    const after = (step: number, uci: string) =>
+      lineMoves(viewOf(game, toStep(game, open, step)).fen, uci.split(' '), 4 + step);
+    const { fen } = viewOf(game, toStep(game, open, 1));
+    expect(text(showLine(open, lineMoves(fen, ['f3e5', 'f6e4'], 5), 1))).toBe('3: Nf6 Nxe5 | Nxe4');
+    expect(text(showLine(open, after(2, 'f8c5'), 1))).toBe('3: Nf6 Nc3 Bc5 | ');
+    // Back at its start the board shows the game's move again, and what was better instead of it.
+    const start = toStep(game, open, 0);
+    expect(text(showLine(start, from(2, 'd2d4 e5d4'), 1))).toBe('2: d4 | exd4');
+    expect(text(showLine(start, from(3, 'b8c6'), 1))).toBe('3: Nc6 | ');
+  });
+
+  it('does not list a try again that it begins with', () => {
+    const tried = toGame(game, show(at(2), 'd2d4'), 3);
+    expect(tries(showLine(tried, from(2, 'd2d4'), 1))).toEqual(['d4']);
+    expect(tries(showLine(tried, from(2, 'd2d4 e5d4'), 1))).toEqual(['d4 exd4']);
   });
 });
 

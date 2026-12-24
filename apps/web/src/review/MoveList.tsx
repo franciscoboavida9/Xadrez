@@ -78,13 +78,19 @@ export function MoveList({
         onClick={() => jump(index + 1)}
       />
     );
+  /** The tries that leave the game at a position. */
+  const under = (index: number | null) =>
+    tries
+      .filter((moves) => moves[0]!.ply - 1 === index)
+      .map((moves) => (
+        <TryLine key={moves.map((move) => move.uci).join()} ctl={ctl} moves={moves} open={open} />
+      ));
   return (
     <div className="moves" data-testid="move-list" ref={box}>
       {rows.map((row) => {
         // The tries stand right under the move they replace, so White's splits its row in two.
-        const here = tries[0] && tries[0][0]!.ply - 1;
-        const end = here === ctl.last && row === rows.at(-1);
-        const split = here === row.white && row.black !== null;
+        const white = under(row.white);
+        const split = white.length > 0 && row.black !== null;
         const line = (white: ReactNode, black: ReactNode) => (
           <div className="moves-row" data-alt={row.number % 2 === 1}>
             <span className="moves-number">{row.number}.</span>
@@ -95,17 +101,10 @@ export function MoveList({
         return (
           <Fragment key={row.number}>
             {line(cell(row.white), split ? DOTS : cell(row.black))}
-            {here !== undefined &&
-              (here === row.white || here === row.black || end) &&
-              tries.map((moves) => (
-                <TryLine
-                  key={moves.map((move) => move.uci).join()}
-                  ctl={ctl}
-                  moves={moves}
-                  open={open}
-                />
-              ))}
+            {white}
             {split && line(DOTS, cell(row.black))}
+            {under(row.black)}
+            {row === rows.at(-1) && under(ctl.last)}
           </Fragment>
         );
       })}
