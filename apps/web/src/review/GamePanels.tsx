@@ -110,6 +110,8 @@ function Loaded({
     scrollTo(0, 0);
   }, [screen]);
 
+  const shown = screen === 'review' ? ctl.current : null;
+  const type = shown?.review?.classification ?? null;
   const toMove: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const bar = (color: Color) => (
     <PlayerBar
@@ -128,7 +130,10 @@ function Loaded({
           fen={fen}
           orientation={ctl.orientation}
           score={ctl.score}
-          shown={screen === 'review' ? ctl.current : null}
+          move={shown?.move ?? null}
+          type={type}
+          best={type === 'book' ? null : (shown?.review?.bestMove?.uci ?? null)}
+          side={false}
           bars={{ white: bar('white'), black: bar('black') }}
         />
       </div>

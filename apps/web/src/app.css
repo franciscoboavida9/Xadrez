@@ -18,6 +18,37 @@
   gap: 6px;
 }
 
+.board {
+  position: relative;
+  border-radius: var(--board-radius);
+  container-type: inline-size;
+}
+/* Drawn around the board, in the gap that is there anyway. */
+.board[data-side='true'] {
+  box-shadow: 0 0 0 4px var(--side);
+}
+.promotion {
+  position: absolute;
+  /* Above the arrows and the badge. */
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 12.5%;
+  overflow: hidden;
+  border-radius: var(--board-radius);
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+}
+.promotion[data-from-bottom='true'] {
+  flex-direction: column-reverse;
+}
+.promotion button {
+  aspect-ratio: 1;
+}
+.promotion button:hover {
+  background: #d9d6d2;
+}
+
 /* Panel */
 .cl-panel {
   display: flex;

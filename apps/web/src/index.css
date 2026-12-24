@@ -93,6 +93,10 @@ textarea {
   --board-radius: 4px;
   --coordinate-on-light: #7a4d27;
   --coordinate-on-dark: #f0dcb4;
+  --board-picked: rgb(255 235 59 / 0.5);
+  --board-target: rgb(20 12 4 / 0.45);
+  /* Everything off the game: the board's edge and its last move */
+  --side: #a58bd6;
   --arrow-played: #f0a020;
   --arrow-best: #81b64c;
   --eval-bar-width: 26px;
