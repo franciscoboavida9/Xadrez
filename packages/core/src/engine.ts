@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import build from './engine-build.json';
-import { otherColor, type Color, type EngineLine, type Score } from './types';
+import { otherColor, type Color, type EngineLine, type PositionEval, type Score } from './types';
 
 /**
  * The Stockfish build the app runs (a file of the `stockfish` package, without extension). The
@@ -28,6 +28,10 @@ export interface SearchRequest {
   nodes: number;
   /** Only consider these moves (UCI). */
   moves?: string[];
+  /** How many of the best moves get a line of their own (MultiPV), if there are that many. */
+  lines?: number;
+  /** Called with the best lines so far, best first, each time the engine has looked deeper. */
+  onLines?: (lines: PositionEval['lines']) => void;
 }
 /** Finds the best line. */
 export type Search = (request: SearchRequest) => Promise<EngineLine>;
@@ -39,10 +43,13 @@ export type RunTask = <T>(task: Task<T>, signal?: AbortSignal) => Promise<T>;
 const turnOf = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 
 /**
- * Parses a UCI `info` line into a White-POV engine line, and whether its score is only a bound.
- * Null if it carries no score.
+ * Parses a UCI `info` line into a White-POV engine line, its place among the best lines (0 is the
+ * best), and whether its score is only a bound. Null if it carries no score.
  */
-export function parseLine(line: string, turn: Color): { line: EngineLine; bound: boolean } | null {
+export function parseLine(
+  line: string,
+  turn: Color,
+): { line: EngineLine; index: number; bound: boolean } | null {
   if (!line.startsWith('info ')) return null;
   const score = /\bscore (cp|mate) (-?\d+)/.exec(line);
   const pv = /\bpv (.+)$/.exec(line);
@@ -55,6 +62,7 @@ export function parseLine(line: string, turn: Color): { line: EngineLine; bound:
       : { kind: 'mate', moves: Math.abs(value), winner: value > 0 ? turn : otherColor(turn) };
   return {
     line: { score: parsed, pv: pv[1]!.trim().split(/\s+/), depth: Number(depth[1]) },
+    index: Number(/\bmultipv (\d+)/.exec(line)?.[1] ?? 1) - 1,
     bound: /\b(upper|lower)bound\b/.test(line),
   };
 }
@@ -77,6 +85,7 @@ export class UciEngine {
   private fail: ((error: Error) => void) | null = null;
   private error: Error | null = null;
   private ready: Promise<void> | null = null;
+  private multiPv = 1;
 
   constructor(
     private readonly transport: UciTransport,
@@ -128,26 +137,46 @@ export class UciEngine {
     await this.waitFor(['ucinewgame', 'isready'], (line) => line === 'readyok');
   }
 
-  /** One search at a time; the pool takes care of that. */
-  async search({ fen, history, nodes, moves }: SearchRequest): Promise<EngineLine> {
+  /**
+   * One search at a time; the pool takes care of that. Aborting stops it at once and throws, so a
+   * search that was cut short never counts as a result.
+   */
+  async search(
+    { fen, history, nodes, moves, lines = 1, onLines }: SearchRequest,
+    signal?: AbortSignal,
+  ): Promise<EngineLine> {
     await this.warmUp();
+    signal?.throwIfAborted();
     const turn = turnOf(fen);
     const seen: { line: EngineLine; bound: boolean }[] = [];
+    const top: EngineLine[] = [];
     let chosen = '';
     const position =
       history && history.moves.length > 0
         ? `position fen ${history.start} moves ${history.moves.join(' ')}`
         : `position fen ${fen}`;
     const go = `go nodes ${nodes}${moves ? ` searchmoves ${moves.join(' ')}` : ''}`;
-    await this.waitFor([position, go], (raw) => {
+    const setup = lines === this.multiPv ? [] : [`setoption name MultiPV value ${lines}`];
+    this.multiPv = lines;
+    const stop = () => this.transport.send('stop');
+    signal?.addEventListener('abort', stop, { once: true });
+    await this.waitFor([...setup, position, go], (raw) => {
       if (raw.startsWith('bestmove')) {
         chosen = raw.split(/\s+/)[1] ?? '';
         return true;
       }
       const parsed = parseLine(raw, turn);
-      if (parsed) seen.push(parsed);
+      if (!parsed) return false;
+      const { line, index, bound } = parsed;
+      if (index === 0) seen.push(parsed);
+      // A bound says less than the exact score that is already known for the same move.
+      if (!bound || top[index]?.pv[0] !== line.pv[0]) top[index] = line;
+      // The lines come in blocks. Halfway through one, a move could be in two places.
+      if (index === top.length - 1 && !signal?.aborted)
+        onLines?.([...top] as PositionEval['lines']);
       return false;
-    });
+    }).finally(() => signal?.removeEventListener('abort', stop));
+    signal?.throwIfAborted();
     // The move in `bestmove` is the one the engine plays. The last exact score counts if it is for
     // that move, or else the newest score, which may only be a bound.
     const exact = seen.findLast(({ bound }) => !bound)?.line;
@@ -178,7 +207,7 @@ interface Job {
 /**
  * Several single-threaded engines that stay loaded and take tasks in order. Every task starts with a
  * cleared engine, so its result does not depend on which engine runs it or on what came before.
- * Cancelled tasks leave the queue; a search that already started is so short that it simply finishes.
+ * Cancelled tasks leave the queue, or stop at once if they already started.
  */
 export class EnginePool {
   private engines: UciEngine[] = [];
@@ -220,10 +249,7 @@ export class EnginePool {
   }
 
   private async work(engine: UciEngine, job: Job): Promise<void> {
-    const search: Search = (request) => {
-      job.signal?.throwIfAborted();
-      return engine.search(request);
-    };
+    const search: Search = (request) => engine.search(request, job.signal);
     try {
       await engine.forget();
       const result = await job.task(search);
@@ -231,8 +257,8 @@ export class EnginePool {
       job.resolve(result);
     } catch (error) {
       if (!engine.failed) {
-        // Nothing is wrong with the engine: the task was cancelled between two searches, or it
-        // failed for a reason of its own.
+        // Nothing is wrong with the engine: the task was cancelled, or it failed for a reason of its
+        // own.
         this.idle.push(engine);
       } else {
         // A crashed engine is replaced on the next search.
@@ -253,4 +279,32 @@ export class EnginePool {
     for (const engine of engines) engine.terminate();
     for (const job of jobs) job.reject(new DOMException('Engine stopped', 'AbortError'));
   }
+}
+
+/** A position, and how the game got there: its first position and the moves since (UCI). */
+export interface BoardPosition {
+  fen: string;
+  start: string;
+  moves: string[];
+}
+
+/** Searches the position on the board, and reports its best lines as they get deeper. */
+export async function followPosition(
+  { fen, start, moves }: BoardPosition,
+  run: RunTask,
+  { signal, ...budget }: { nodes: number; lines: number; signal: AbortSignal },
+  onEval: (evaluation: PositionEval) => void,
+): Promise<void> {
+  let position: string | Chess = fen;
+  // Replaying a long game is slow, and only needed where the position can be there for the third
+  // time: after eight half-moves without a capture or a pawn move.
+  if (Number(fen.split(' ')[4]) >= 8) {
+    position = new Chess(start);
+    for (const uci of moves)
+      position.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  }
+  const over = terminalEval(position);
+  if (over) return onEval({ fen, lines: [over] });
+  const onLines = (lines: PositionEval['lines']) => onEval({ fen, lines });
+  await run((search) => search({ fen, history: { start, moves }, ...budget, onLines }), signal);
 }
