@@ -92,22 +92,6 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
   notation. Touch has no hover; there a tap plays the move on the board.
 - The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
 
-### Review and Analysis on phones (24 December 2026)
-
-Below 1024px, after the way chess.com's app uses the space. One column that fills the window without scrolling:
-
-- Head: back, title, a button that switches **Analysis** on and off, flip. No tabs.
-- The eval bar lies flat, White on the left whichever side is at the bottom.
-- The verdict card, or in Analysis the engine's three lines at exactly the same height.
-- The board, as wide as the window, or as wide as the height leaves room for (at least 280px; then the page scrolls,
-  as on a phone on its side). It has the same place in both and on every move.
-- The moves in one row that scrolls sideways, the current one in the middle, between Previous and Next. A line the
-  user tries stands in that row on a dark ground, after the move it replaces.
-- **Explain**, **Best** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
-  of gone, so the buttons keep their places.
-
-There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
-
 ## Player bars (third message)
 
 > Add a player bar above and below the board. Opponent on top, me (franciscoboavida) at the bottom.
@@ -154,3 +138,17 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
 - **Summary**: the same rows as on the PC. Up to 480 px wide it is tighter, so that everything from the graph to the
   Elo fits above Start Review at 393x694. Accuracy and Elo are 28 px there, and the note under the Elo shows only as
   a warning.
+
+**Review** and **Analysis** are one column that fills the window without scrolling:
+
+- Head: back, title, a button that switches **Analysis** on and off, flip. No tabs.
+- The eval bar lies flat, White on the left whichever side is at the bottom.
+- The verdict card, or in Analysis the engine's three lines at exactly the same height.
+- The board, as wide as the window, or as wide as the height leaves room for (at least 280px; then the page scrolls,
+  as on a phone on its side). It has the same place in both and on every move.
+- The moves in one row that scrolls sideways, the current one in the middle, between Previous and Next. A line the
+  user tries stands in that row on a dark ground, after the move it replaces.
+- **Explain**, **Best** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
+  of gone, so the buttons keep their places.
+
+There are no player bars, clocks, graph, time bars, or buttons for first, last and play.

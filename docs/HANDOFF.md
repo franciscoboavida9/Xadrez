@@ -24,6 +24,9 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   follow a brilliant move, Best shows the better one. **Analysis**: the engine's three best lines for the position on
   the board. In both the pieces can be moved, and the user's own moves get labels too. The mouse on a move of a
   line shows a small board. `DESIGN.md` has the rules, `CALIBRATION.md` how the lines are cut.
+- Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the
+  window without scrolling. Same components, below 1024 px (`useStacked`, and the end of `app.css`). `DESIGN.md` has
+  the rules, and `scripts/phone-check.ts` tests them, also in Safari's engine.
 - A home-screen icon for phones (`scripts/icons.ts` makes the PNGs from `icon.svg`).
 
 `.claude/agents/reviewer.md` reviews a branch before it is pushed.

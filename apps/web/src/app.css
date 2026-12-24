@@ -916,9 +916,6 @@ textarea.cl-field {
   .cl-summary-graph {
     margin-bottom: clamp(8px, 1dvh, 20px);
   }
-  .cl-summary-graph > * {
-    height: 56px !important;
-  }
   .cl-players {
     gap: 7px;
     padding-bottom: clamp(8px, 1.2dvh, 20px);
