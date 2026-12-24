@@ -74,10 +74,11 @@ export function openLine(game: ParsedGame, place: Place, moves: ParsedMove[], at
   const goesOn = place.line && first.fenBefore === viewOf(game, place).fen;
   const before = goesOn ? place.line!.slice(0, place.at) : [];
   // Moves that the game has too are the game: a line starts where it leaves it.
-  const same = before.length ? 0 : moves.findIndex((m) => m.uci !== game.moves[m.ply - 1]?.uci);
-  if (same < 0 || at <= same) return toGame(game, place, first.ply - 1 + at);
-  const line = [...before, ...moves.slice(same)];
+  const all = [...before, ...moves];
+  const same = all.findIndex((move) => move.uci !== game.moves[move.ply - 1]?.uci);
   const step = before.length + at - same;
+  if (same < 0 || step <= 0) return toGame(game, place, first.ply - 1 + at);
+  const line = all.slice(same);
 
   const { tries } = place;
   const kept = line.slice(0, step);
@@ -96,7 +97,8 @@ export function openLine(game: ParsedGame, place: Place, moves: ParsedMove[], at
  */
 export function showLine(place: Place, moves: ParsedMove[], at: number): Place {
   const before = (place.line ?? []).filter((move) => move.ply < moves[0]!.ply);
-  const line = [...before, ...moves];
+  // The same array for the same line: its review would start again.
+  const line = before.length ? [...before, ...moves] : moves;
   const start = startOf(line);
   // Back leads to the move it explains, or else to where the line leaves the game.
   const near = place.ply === start || place.ply === start + 1;

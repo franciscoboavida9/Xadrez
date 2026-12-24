@@ -88,6 +88,20 @@ describe('showing what the review found', () => {
     expect(text(showLine(start, from(3, 'b8c6'), 1))).toBe('3: Nc6 | ');
   });
 
+  it('stays the same line when another of its moves is clicked', () => {
+    const line = from(2, 'd2d4 e5d4 d1d4');
+    expect(showLine(showLine(at(3), line, 1), line, 3).line).toBe(line);
+  });
+
+  it('is the game again as far as it has the same moves', () => {
+    // Instead of a move that was tried, the game's own one was best.
+    const best = showLine(show(at(2), 'b1c3'), from(2, 'g1f3'), 1);
+    expect(text(play(best, 'b8c6'))).toBe('game 4');
+    const other = play(best, 'g8f6');
+    expect(text(other)).toBe('3: Nf6 | ');
+    expect(tries(toGame(game, other, 4))).toEqual(['Nf6']);
+  });
+
   it('does not list a try again that it begins with', () => {
     const tried = toGame(game, show(at(2), 'd2d4'), 3);
     expect(tries(showLine(tried, from(2, 'd2d4'), 1))).toEqual(['d4']);
