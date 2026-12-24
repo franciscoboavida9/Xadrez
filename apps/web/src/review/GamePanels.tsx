@@ -17,9 +17,11 @@ import { useLineReview } from '../analysis/useLineReview';
 import { colorOf } from '../library/games';
 import { useLiveEval } from '../engine/useLiveEval';
 import { useSettings } from '../settings';
+import { useStacked } from '../stacked';
 import { store } from '../storage';
 import { useStored } from '../storage/hooks';
 import { BoardPanel } from './Board';
+import { Loading } from './Loading';
 import { PlayerBar } from './PlayerBar';
 import { Review, type Panel } from './Review';
 import { Summary } from './Summary';
@@ -124,6 +126,7 @@ function Loaded({
   }, [screen]);
 
   const reviewing = screen === 'review';
+  const stacked = useStacked();
   const line = useLineReview(data, side?.moves ?? null);
   const [panel, setPanel] = useState<Panel>('review');
   const analysing = reviewing && panel === 'analysis';
@@ -182,7 +185,11 @@ function Loaded({
           </div>
         )}
         {screen === 'summary' ? (
-          <Summary ctl={ctl} />
+          stacked && !data.analysis.done ? (
+            <Loading ctl={ctl} />
+          ) : (
+            <Summary ctl={ctl} />
+          )
         ) : (
           <Review
             ctl={ctl}
