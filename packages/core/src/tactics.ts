@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
 import { PIECE_VALUE, boardFromFen, squareIndex, staticExchange } from './board';
 import type { ParsedMove, PieceLetter } from './types';
 
@@ -45,3 +45,12 @@ export function lineToSan(fen: string, uci: string[], max = 8): string[] {
   }
   return san;
 }
+
+/** The legal moves of the piece on a square. A promotion gives one for each piece to choose. */
+export const movesFrom = (fen: string, square: string) =>
+  new Chess(fen).moves({ square: square as Square, verbose: true }).map((move) => ({
+    uci: move.lan,
+    to: move.to as string,
+    capture: move.captured !== undefined,
+    fenAfter: move.after,
+  }));

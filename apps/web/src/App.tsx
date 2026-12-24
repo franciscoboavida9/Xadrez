@@ -34,7 +34,10 @@ function Home() {
           fen={START}
           orientation="white"
           score={{ kind: 'cp', cp: 0 }}
-          shown={null}
+          move={null}
+          type={null}
+          best={null}
+          side={false}
           bars={{
             white: (
               <PlayerBar
