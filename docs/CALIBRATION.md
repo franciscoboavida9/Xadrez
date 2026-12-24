@@ -460,6 +460,36 @@ An independent check found no overlap between the sets: no game is in two sets, 
 appear once, and the features read nothing derived from the real ratings. 4 of 177 first-set test
 games have an opponent who is also in a fit game.
 
+## Lines that explain a move (24 December 2026, `feat/core-lines`)
+
+Engine lines are about 15 half-moves long and their end is noise, so `cutLine` stops at the mate (up to 11
+half-moves), else at the first settled position within 9 where the line's side has won material (or a later
+one with 2 pawns more), else at the first settled one from the 4th on, else at the 6th. Settled: no capture in
+the next two half-moves and none that wins something. Measured on 250 moves per label, Fast. A line **fits**
+if it mates, or if its gain is at most twice the change in the evaluation; it **misleads** if its side ends
+behind, or if the gain does not fit. The first line shown:
+
+| Label      | Fits  | Misleads | Half-moves, median / p90 |
+| ---------- | ----- | -------- | ------------------------ |
+| Inaccuracy | 37.2% | 5.6%     | 4 / 8                    |
+| Mistake    | 65.2% | 2.0%     | 4 / 8                    |
+| Miss       | 77.2% | 1.6%     | 4 / 7                    |
+| Blunder    | 87.2% | 0.8%     | 4 / 7                    |
+
+- **Sentences:** right means that the line of a 1.5M-node search wins at least as much. Where the old and the
+  new sentence both name a gain, the new one is right in 90% and the old one in 83% of 70 moves. Where only
+  the new one does: 89% of 70. Where only the old one did: 54% of 70.
+- By what is won: knight 94% of 17, bishop 92% of 13, pawn 86% of 56, exchange 86% of 7, rook 80% of 10.
+- **Great** also shows the second-best move if that leaves the mover at least a pawn down, or mated, in half
+  of the cases or more. It does in 83 of 150 (55.3%).
+- **Deeper lines:** on 90 bad moves, 1.5M nodes gave the same material within 8 half-moves in 74-77% of lines,
+  but the same 8 moves in only 11-14%. Searching again when a line is opened (2 to 4 s) was not worth it.
+
+**Tried and not kept: a looser stop.** If no position is settled, stop where at least the next move takes
+nothing, and count the gain there. More first lines fit (70.5% instead of 66.7%) and fewer punishments are
+left out (107 instead of 115 of 1,000). But of the 50 gains it added, 1.5M nodes confirmed only 38 (76%); the
+limit set beforehand was 85%. So some fights that go on past 9 half-moves still lose their line.
+
 ## Timings
 
 ### A first look at the whole game (19 December 2026, `perf/quick-pass`)
