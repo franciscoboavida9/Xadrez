@@ -104,7 +104,14 @@ interface BoardProps {
 }
 
 /** Drawing it takes a while, and a live analysis renders the page often: hence the `memo`. */
-const Board = memo(function Board({ fen, orientation, move, type, best, onMove }: BoardProps) {
+export const Board = memo(function Board({
+  fen,
+  orientation,
+  move,
+  type,
+  best,
+  onMove,
+}: BoardProps) {
   const [shownFen, setShownFen] = useState(fen);
   /** The square of the piece that is about to move. */
   const [picked, setPicked] = useState<string | null>(null);

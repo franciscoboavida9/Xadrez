@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Icon } from './icons';
 
 /** Bar on top of the panel: something on the left, a centred title, something on the right. */
 export function PanelHead({
@@ -18,3 +20,9 @@ export function PanelHead({
     </header>
   );
 }
+
+export const BackToGames = () => (
+  <Link to="/" className="cl-tool" aria-label="Back to my games" title="Back to my games">
+    <Icon name="back" />
+  </Link>
+);
