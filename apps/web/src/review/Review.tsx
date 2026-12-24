@@ -1,15 +1,20 @@
 import type { GameReview, PositionEval } from '@chess-review/core';
+import { useStacked } from '../stacked';
 import { ClassIcon } from './classes';
 import { EngineLines } from './EngineLines';
 import { EvalGraph } from './EvalGraph';
-import { Feedback } from './Feedback';
+import { Actions, Feedback } from './Feedback';
 import { Icon, type IconName } from './icons';
 import { MoveList } from './MoveList';
+import { PanelHead } from './PanelHead';
 import { headline, type OnBoard, type ReviewController } from './useReview';
 
 export type Panel = 'review' | 'analysis';
 
-/** Step 3: one move at a time, explained or with the engine's lines. Only the move list scrolls. */
+/**
+ * Step 3: one move at a time, explained or with the engine's lines. Only the move list scrolls. On
+ * phones app.css puts the board between the verdict and the moves.
+ */
 export function Review({
   ctl,
   on,
@@ -27,9 +32,11 @@ export function Review({
   panel: Panel;
   onPanel: (panel: Panel) => void;
 }) {
+  const stacked = useStacked();
   const analysing = panel === 'analysis';
+  const moves = <MoveList ctl={ctl} open={line} />;
   return (
-    <section className="cl-panel" aria-label="Move by move review">
+    <section className="cl-panel cl-review" aria-label="Move by move review">
       <Head ctl={ctl} panel={panel} onPanel={onPanel} />
       {analysing ? (
         <>
@@ -40,15 +47,31 @@ export function Review({
           <EngineLines ctl={ctl} evaluation={evaluation} />
         </>
       ) : (
-        <Feedback ctl={ctl} on={on} />
-      )}
-      <MoveList ctl={ctl} open={line} />
-      {!analysing && (
-        <div className="cl-graph">
-          <EvalGraph ctl={ctl} height={76} />
+        <div className="cl-card">
+          <Feedback ctl={ctl} on={on} />
+          {!stacked && <Actions ctl={ctl} on={on} />}
         </div>
       )}
-      <Controls ctl={ctl} resume={analysing} />
+      {stacked ? (
+        <>
+          <nav className="cl-strip" aria-label="Moves">
+            {moveButton('Previous move', 'previous', ctl.previous, !ctl.canPrevious)}
+            {moves}
+            {moveButton('Next move', 'next', ctl.next, !ctl.canNext)}
+          </nav>
+          <Actions ctl={ctl} on={on} />
+        </>
+      ) : (
+        <>
+          {moves}
+          {!analysing && (
+            <div className="cl-graph">
+              <EvalGraph ctl={ctl} height={76} />
+            </div>
+          )}
+          <Controls ctl={ctl} resume={analysing} />
+        </>
+      )}
     </section>
   );
 }
@@ -70,17 +93,54 @@ function Head({
   const { done, whole, percent } = ctl.analysis;
   // Labels can still change until the analysis is done, so this says that it is not.
   const busy = done ? null : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`;
+  const back = (
+    <button
+      type="button"
+      className="cl-tool"
+      aria-label="Back to the summary"
+      title="Back to the summary"
+      onClick={ctl.showSummary}
+    >
+      <Icon name="back" />
+    </button>
+  );
+  const flip = (
+    <button
+      type="button"
+      className="cl-tool"
+      aria-label="Flip board"
+      title="Flip board (F)"
+      onClick={ctl.flip}
+    >
+      <Icon name="flip" />
+    </button>
+  );
+  if (useStacked()) {
+    const analysing = panel === 'analysis';
+    return (
+      <PanelHead
+        title={busy ?? (analysing ? 'Analysis' : 'Review')}
+        left={back}
+        right={
+          <>
+            <button
+              type="button"
+              className="cl-tool"
+              aria-label="Analysis"
+              aria-pressed={analysing}
+              onClick={() => onPanel(analysing ? 'review' : 'analysis')}
+            >
+              <Icon name="engine" />
+            </button>
+            {flip}
+          </>
+        }
+      />
+    );
+  }
   return (
     <header className="cl-head">
-      <button
-        type="button"
-        className="cl-tool"
-        aria-label="Back to the summary"
-        title="Back to the summary"
-        onClick={ctl.showSummary}
-      >
-        <Icon name="back" />
-      </button>
+      {back}
       <div className="cl-tabs" role="tablist">
         {PANELS.map(({ name, label, icon }) => (
           <button
@@ -102,46 +162,39 @@ function Head({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className="cl-tool"
-        aria-label="Flip board"
-        title="Flip board (F)"
-        onClick={ctl.flip}
-      >
-        <Icon name="flip" />
-      </button>
+      {flip}
     </header>
   );
 }
 
+const moveButton = (label: string, icon: IconName, onClick: () => void, disabled = false) => (
+  <button
+    type="button"
+    className="cl-btn"
+    aria-label={label}
+    title={label}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    <Icon name={icon} size={28} />
+  </button>
+);
+
 function Controls({ ctl, resume }: { ctl: ReviewController; resume: boolean }) {
   const { canPrevious, canNext, playing } = ctl;
-  const button = (label: string, icon: IconName, onClick: () => void, disabled = false) => (
-    <button
-      type="button"
-      className="cl-btn"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon name={icon} size={28} />
-    </button>
-  );
   return (
     <nav className="cl-controls" aria-label="Moves">
-      {button('First move', 'first', ctl.first, !canPrevious)}
-      {button('Previous move', 'previous', ctl.previous, !canPrevious)}
+      {moveButton('First move', 'first', ctl.first, !canPrevious)}
+      {moveButton('Previous move', 'previous', ctl.previous, !canPrevious)}
       {resume && ctl.side ? (
         <button type="button" className="cl-btn cl-btn-primary" onClick={ctl.back}>
           Resume
         </button>
       ) : (
-        button(playing ? 'Pause' : 'Play', playing ? 'pause' : 'play', ctl.togglePlay)
+        moveButton(playing ? 'Pause' : 'Play', playing ? 'pause' : 'play', ctl.togglePlay)
       )}
-      {button('Next move', 'next', ctl.next, !canNext)}
-      {button('Last move', 'last', ctl.end, !canNext)}
+      {moveButton('Next move', 'next', ctl.next, !canNext)}
+      {moveButton('Last move', 'last', ctl.end, !canNext)}
     </nav>
   );
 }

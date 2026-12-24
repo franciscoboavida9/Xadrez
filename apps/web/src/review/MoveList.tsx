@@ -9,7 +9,7 @@ const DOTS = <span className="moves-dots">…</span>;
 
 /**
  * Two-column move list: number, White, Black. Between them only the lines the user tries, each in a
- * small row under the move it replaces.
+ * small row under the move it replaces. On phones all of it stands in one row that scrolls sideways.
  */
 export function MoveList({
   ctl,
@@ -38,29 +38,30 @@ export function MoveList({
     [game],
   );
 
-  // Keeps the current move in view, also when the list changes height. Never scrolls the page.
+  // Keeps the current move in view, also when the list changes size. Never scrolls the page.
   useEffect(() => {
     const list = box.current;
     if (!list) return;
     const center = (behavior: ScrollBehavior) => {
       const active = list.querySelector<HTMLElement>('[aria-current="true"]');
       if (!active) {
-        list.scrollTo({ top: 0 });
+        list.scrollTo({ top: 0, left: 0 });
         return;
       }
-      const offset = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
-      list.scrollTo({
-        top:
-          list.scrollTop +
-          offset -
-          Math.min(list.clientHeight / 2, innerWidth < 1024 ? 4 : Infinity),
+      const move = active.getBoundingClientRect();
+      const { top, left } = list.getBoundingClientRect();
+      list.scrollBy({
+        top: move.top - top - list.clientHeight / 2,
+        left: move.left - left - (list.clientWidth - move.width) / 2,
         behavior,
       });
     };
     center('smooth');
-    const { clientHeight } = list;
+    let { clientHeight, clientWidth } = list;
     const observer = new ResizeObserver(() => {
-      if (list.clientHeight !== clientHeight) center('instant');
+      if (list.clientHeight === clientHeight && list.clientWidth === clientWidth) return;
+      ({ clientHeight, clientWidth } = list);
+      center('instant');
     });
     observer.observe(list);
     return () => observer.disconnect();

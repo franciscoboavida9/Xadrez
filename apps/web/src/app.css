@@ -11,13 +11,56 @@
 }
 .board-panel {
   display: grid;
-  gap: var(--bar-gap, 10px);
+  gap: 10px;
 }
 .board-row {
   display: flex;
   gap: 6px;
 }
 
+.board-box {
+  flex: 1;
+  min-width: 0;
+}
+/* The score stands at the end of the side that is ahead: White's is the start of the column. */
+.eval-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  flex-shrink: 0;
+  width: var(--eval-bar-width);
+  padding-block: 5px;
+  overflow: hidden;
+  border-radius: var(--board-radius);
+  background: var(--eval-black);
+  color: var(--eval-black);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.eval-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--eval-white);
+  transform: scaleY(var(--share));
+  transform-origin: bottom;
+  transition: transform 300ms ease-out;
+}
+.eval-bar[data-orientation='black'] {
+  flex-direction: column;
+}
+.eval-bar[data-orientation='black']::before {
+  transform-origin: top;
+}
+.eval-bar[data-ahead='black'] {
+  justify-content: flex-end;
+  color: var(--eval-white);
+}
+.eval-bar > span {
+  position: relative;
+}
 .board {
   position: relative;
   border-radius: var(--board-radius);
@@ -673,8 +716,9 @@ textarea.cl-field {
   padding: 6px 16px 0;
 }
 .cl-engine {
+  --line: 34px;
   flex-shrink: 0;
-  min-height: calc(var(--rows) * 34px + 12px);
+  min-height: calc(var(--rows) * var(--line) + 12px);
   padding: 2px 16px 10px;
 }
 .cl-engine-line {
@@ -682,7 +726,7 @@ textarea.cl-field {
   grid-template-columns: 56px minmax(0, 1fr);
   gap: 8px;
   align-items: center;
-  height: 34px;
+  height: var(--line);
 }
 .cl-engine .cl-eval {
   min-width: 0;
@@ -723,7 +767,6 @@ textarea.cl-field {
 }
 .cl-controls .cl-btn-primary {
   padding-inline: 0;
-  font-size: clamp(14px, 4vw, 17px);
 }
 
 /* Wide: board and panel side by side, exactly as tall as the window */
@@ -787,13 +830,8 @@ textarea.cl-field {
   .cl-board[data-hidden-on-phones='true'] {
     display: none;
   }
-  .app .moves {
-    flex: none;
-    max-height: 320px;
-  }
   .cl-start,
-  .cl-games-footer,
-  .cl-controls {
+  .cl-games-footer {
     position: sticky;
     bottom: 0;
     z-index: 20;
@@ -803,7 +841,6 @@ textarea.cl-field {
 }
 @media (max-width: 480px) {
   .app {
-    --bar-gap: 6px;
     gap: 10px;
     padding-inline: 12px;
   }
@@ -851,22 +888,175 @@ textarea.cl-field {
   .cl-game-review > svg {
     display: block;
   }
-  .cl-card {
-    gap: 10px;
-    padding: 10px;
-  }
-  .cl-headline {
-    font-size: 17px;
-  }
-  .cl-actions {
-    gap: 6px;
-  }
-  .cl-actions .cl-btn {
-    font-size: 16px;
-  }
 }
 @media (max-width: 350px) {
   .cl-game-name > img {
     display: none;
+  }
+}
+
+/*
+ * The review on phones: one column that fills the window and never scrolls. The parts of the board and of
+ * the panel are its rows. All but the card and the board are 168px together: head 44, bar 20, moves 44,
+ * actions 60. The board gets the width of the window, or else what is left of the height; the card grows
+ * where there is room to spare. Both are measured in `svh`, so the browser's bars never move the board.
+ */
+@media (max-width: 1023px) {
+  .app:has(.cl-review) {
+    --card: clamp(100px, 100svh - 100vw - 168px, 132px);
+    --board: max(280px, 100svh - 168px - var(--card));
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: max(640px, var(--board));
+    min-height: 100dvh;
+    padding: 0;
+    /* The sign on the board's last column sticks out a little. */
+    overflow-x: clip;
+    /* Quick taps on Next do not zoom. */
+    touch-action: manipulation;
+  }
+  .cl-side:has(> .cl-review),
+  .cl-review,
+  .cl-board:not([data-hidden-on-phones='true']),
+  .board-panel,
+  .board-row {
+    display: contents;
+  }
+  .cl-review > .cl-head {
+    min-height: 44px;
+    background: none;
+  }
+  .cl-head .cl-tool[aria-pressed='true'] {
+    color: var(--accent);
+  }
+
+  .board-row > .eval-bar {
+    order: 1;
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    height: 20px;
+    margin-inline: 8px;
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .board-row > .eval-bar::before {
+    transform: scaleX(var(--share));
+    transform-origin: left;
+  }
+
+  .cl-card,
+  .cl-engine {
+    order: 2;
+    height: var(--card);
+    min-height: 0;
+    padding: 8px;
+  }
+  .cl-bubble {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    padding: 6px 10px;
+  }
+  .cl-verdict {
+    grid-template-rows: auto minmax(0, auto);
+    align-content: center;
+    min-height: 0;
+  }
+  .cl-headline {
+    font-size: 17px;
+  }
+  .cl-bubble .cl-eval {
+    padding-block: 4px;
+  }
+  .cl-reason {
+    align-self: stretch;
+    min-height: 0;
+    margin-top: 2px;
+    overflow-y: auto;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .cl-slim {
+    display: none;
+  }
+  .cl-engine {
+    --line: calc(var(--card) / var(--rows));
+    padding-block: 0;
+  }
+  .cl-engine .moves-side {
+    height: var(--line);
+  }
+  .cl-engine .moves-side button {
+    min-height: var(--line);
+  }
+
+  .board-box {
+    --board-radius: 0;
+    order: 3;
+    flex: none;
+    align-self: center;
+    width: min(100%, var(--board));
+  }
+
+  /* The moves in one row, between two arrows and fading out towards them */
+  .cl-strip {
+    position: relative;
+    order: 4;
+    display: flex;
+    flex-shrink: 0;
+    height: 44px;
+    margin-block: auto;
+  }
+  .cl-strip,
+  .cl-actions {
+    --button: transparent;
+    --button-hover: transparent;
+    --button-edge: transparent;
+  }
+  .cl-strip > .cl-btn {
+    flex: 0 0 44px;
+    min-height: 0;
+    padding: 0;
+  }
+  .cl-strip::before,
+  .cl-strip::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 44px;
+    width: 20px;
+    background: linear-gradient(to right, var(--bg), transparent);
+    pointer-events: none;
+  }
+  .cl-strip::after {
+    right: 44px;
+    left: auto;
+    rotate: 180deg;
+  }
+
+  .cl-actions {
+    order: 5;
+    flex-shrink: 0;
+    grid-template-columns: 1fr 1fr 2fr;
+    grid-auto-flow: row;
+    gap: 8px;
+    height: 60px;
+    padding: 2px 8px 8px;
+  }
+  .cl-actions .cl-btn {
+    min-height: 0;
+  }
+  .cl-actions .cl-btn:not(.cl-btn-primary) {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .cl-actions .cl-btn-primary {
+    border-radius: 10px;
+    font-size: 20px;
   }
 }

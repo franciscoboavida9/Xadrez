@@ -168,10 +168,10 @@ button:disabled {
   font-weight: 700;
 }
 .move:hover {
-  background: var(--move-hover);
+  background-color: var(--move-hover);
 }
 .move[aria-current='true'] {
-  background: var(--move-active);
+  background-color: var(--move-active);
 }
 .move-icon {
   display: grid;
@@ -244,13 +244,69 @@ button:disabled {
   background: var(--move-time);
 }
 
+.moves-dots {
+  padding-left: 37px;
+  color: var(--muted);
+}
+
+/* On phones the whole list is one row */
+@media (max-width: 1023px) {
+  .moves {
+    --move-row-alt: transparent;
+    display: flex;
+    align-items: center;
+    padding-inline: 16px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .moves-row {
+    display: flex;
+    flex-shrink: 0;
+    padding-inline: 6px 0;
+  }
+  /* 44px to touch, less to see. */
+  .move {
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 5px;
+    border: 5px solid transparent;
+    border-radius: 10px;
+    background-clip: padding-box;
+  }
+  .move-icon:empty,
+  .move-time {
+    display: none;
+  }
+  .moves > .moves-side {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    margin: 0 4px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface-dark);
+  }
+  .moves > .moves-side button {
+    min-height: 36px;
+  }
+  .moves-dots {
+    padding: 0 5px;
+  }
+  .moves-dots:last-child {
+    display: none;
+  }
+}
+
+/* A finger leaves the last thing it touched hovered. */
+@media (hover: none) {
+  :root {
+    --move-hover: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-}
-.moves-dots {
-  padding-left: 37px;
-  color: var(--muted);
 }

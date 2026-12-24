@@ -172,7 +172,7 @@ function Loaded({
           type={type}
           best={arrow || null}
           onMove={reviewing ? ctl.play : undefined}
-          bars={{ white: bar('white'), black: bar('black') }}
+          bars={stacked ? undefined : { white: bar('white'), black: bar('black') }}
         />
       </div>
       <div className="cl-side" data-analysis={data.analysis.done ? 'done' : 'running'}>
