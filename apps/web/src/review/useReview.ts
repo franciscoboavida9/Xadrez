@@ -8,16 +8,19 @@ import {
   type GameReview,
   type MoveDetails,
   type MoveReview,
+  type OpeningBook,
   type ParsedGame,
   type ParsedMove,
   type Score,
 } from '@chess-review/core';
 import type { GameRecord } from '../storage';
 import { CLASS_LABEL } from './classes';
+import { openLine, playMove, showLine, START, toGame, toStep, viewOf, type Place } from './place';
 
 export interface ReviewData {
   record: GameRecord;
   game: ParsedGame;
+  book: OpeningBook;
   /** While the analysis runs this can still change, and at first covers only a part of the game. */
   review: GameReview;
   /** Null until the analysis is done, and while the rating model is still busy after it. */
@@ -35,41 +38,58 @@ export interface ReviewData {
 
 const AUTOPLAY_MS = 1100;
 
+const stepOf = (place: Place) => (place.line ? place.at : place.ply);
+
 /**
- * Everything the review needs: where we are in the game, and how to move around.
+ * Everything the review needs: where we are in the game or in a side line, and how to move around.
  */
 export function useReview(data: ReviewData) {
   const { record, game, review, me } = data;
   const last = game.moves.length;
   const [screen, setScreen] = useState<'summary' | 'review'>('summary');
-  const [ply, setPly] = useState(0);
+  const [place, setPlace] = useState(START);
   const [flipped, setFlipped] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const { ply } = place;
+  const view = useMemo(() => viewOf(game, place), [game, place]);
+  const { canNext } = view;
 
-  const go = useCallback((target: number) => setPly(Math.max(0, Math.min(last, target))), [last]);
-  /** Jump made by the user: also stops autoplay. */
-  const jump = useCallback(
-    (target: number) => {
-      setPlaying(false);
-      go(target);
-    },
-    [go],
-  );
+  /** Any move around made by the user: also stops autoplay, unless it starts it. */
+  const act = useCallback((change: (place: Place) => Place, autoplay = false) => {
+    setPlaying(autoplay);
+    setPlace(change);
+  }, []);
+  const actions = useMemo(() => {
+    const step = (target: (now: number) => number) => () =>
+      act((place) => toStep(game, place, target(stepOf(place))));
+    return {
+      /** To a position of the game, out of any line. */
+      jump: (target: number) => act((place) => toGame(game, place, target)),
+      first: step(() => 0),
+      previous: step((now) => now - 1),
+      next: step((now) => now + 1),
+      end: step(() => Infinity),
+      back: () => act((place) => toGame(game, place, place.ply)),
+      play: (uci: string) => act((place) => playMove(game, place, uci)),
+      /** Opens a line that hangs from the game or the open line, with `at` of its moves on the board. */
+      showLine: (line: ParsedMove[], at: number, autoplay = false) =>
+        act((place) => showLine(place, line, at), autoplay),
+      /** Goes on from the position on the board with moves of the engine. */
+      follow: (moves: ParsedMove[], at: number) => act((place) => openLine(game, place, moves, at)),
+    };
+  }, [act, game]);
+  const { jump } = actions;
   const flip = useCallback(() => setFlipped((value) => !value), []);
-  const isPlaying = playing && ply < last;
-  const togglePlay = () => {
-    if (isPlaying) {
-      setPlaying(false);
-      return;
-    }
-    if (ply >= last) go(0);
-    setPlaying(true);
-  };
+  const isPlaying = playing && canNext;
+  const togglePlay = () => act((place) => (canNext ? place : toStep(game, place, 0)), !isPlaying);
   useEffect(() => {
     if (!isPlaying) return;
-    const timer = setTimeout(() => go(ply + 1), AUTOPLAY_MS);
+    const timer = setTimeout(
+      () => setPlace((place) => toStep(game, place, stepOf(place) + 1)),
+      AUTOPLAY_MS,
+    );
     return () => clearTimeout(timer);
-  }, [isPlaying, ply, go]);
+  }, [isPlaying, place, game]);
 
   const startReview = () => {
     setScreen('review');
@@ -82,18 +102,20 @@ export function useReview(data: ReviewData) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       const target = event.target as HTMLElement;
       if (target.closest('input, textarea, select, [contenteditable]')) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const actions: Record<string, () => void> = {
-        ArrowLeft: () => jump(ply - 1),
-        ArrowRight: () => jump(ply + 1),
-        ArrowUp: () => jump(0),
-        ArrowDown: () => jump(last),
+      const keys: Record<string, () => void> = {
+        ArrowLeft: actions.previous,
+        ArrowRight: actions.next,
+        ArrowUp: actions.first,
+        ArrowDown: actions.end,
         f: flip,
         F: flip,
+        Escape: actions.back,
       };
-      const action = actions[event.key];
+      const action = keys[event.key];
       if (!action) return;
       event.preventDefault();
       if (screen === 'summary' && event.key.startsWith('Arrow')) setScreen('review');
@@ -101,9 +123,9 @@ export function useReview(data: ReviewData) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [jump, flip, ply, last, screen]);
+  }, [actions, flip, screen]);
 
-  /** The move on the board; its review is null until the analysis gets there. */
+  /** The game's move at `ply`; its review is null until the analysis gets there. */
   const current = useMemo((): {
     move: ParsedMove;
     review: (MoveReview & MoveDetails) | null;
@@ -115,13 +137,15 @@ export function useReview(data: ReviewData) {
   }, [game, review, ply]);
 
   const base: Color = me ?? 'white';
-  /** The latest known evaluation, while the one for this move is still to come. */
+  /** The game's score at `ply`, or the latest known one while that is still to come. */
   const score: Score = (review.evals[ply] ?? review.evals.at(-1))?.lines[0].score ?? {
     kind: 'cp',
     cp: 0,
   };
   return {
     ...data,
+    ...view,
+    ...actions,
     /** My colour, or White when I did not play: the side shown on the left of the summary. */
     left: base,
     right: otherColor(base),
@@ -132,21 +156,19 @@ export function useReview(data: ReviewData) {
     showSummary,
     ply,
     last,
-    jump,
-    first: () => jump(0),
-    previous: () => jump(ply - 1),
-    next: () => jump(ply + 1),
-    end: () => jump(last),
     playing: isPlaying,
     togglePlay,
     orientation: flipped ? otherColor(base) : base,
     flip,
     current,
     score,
-    fen: current ? current.move.fenAfter : game.initialFen,
   };
 }
 export type ReviewController = ReturnType<typeof useReview>;
+
+/** Who a score is good for, for its colour. */
+export const aheadIn = (score: Score): Color =>
+  score.kind === 'mate' ? score.winner : score.cp < 0 ? 'black' : 'white';
 
 /** White's share of the eval bar and graph, 0-100: the win chance, and all or nothing for a mate. */
 export function whiteShare(score: Score): number {
@@ -158,10 +180,17 @@ export function whiteShare(score: Score): number {
 export const numbered = (move: Pick<ParsedMove, 'moveNumber' | 'color' | 'san'>) =>
   `${move.moveNumber}${move.color === 'white' ? '.' : '…'} ${move.san}`;
 
-/** One-line verdict for the feedback card, e.g. "cxb5 is best" or "Blunder — Kh8 was best". */
-export function headline({ current }: Pick<ReviewController, 'current'>): string {
-  if (!current) return 'Starting position';
-  const { move, review } = current;
+/** The move that led to the position on the board, in the game or in a line, and its verdict. */
+export interface OnBoard {
+  move: ParsedMove | null;
+  /** Null while it is still to come. */
+  review: (MoveReview & MoveDetails) | null;
+  score: Score;
+}
+
+/** One-line verdict for the feedback card, e.g. "cxb5 is best". */
+export function headline({ move, review }: OnBoard): string {
+  if (!move) return 'Starting position';
   if (!review) return 'Analysing this move…';
   switch (review.classification) {
     case 'brilliant':
@@ -176,7 +205,9 @@ export function headline({ current }: Pick<ReviewController, 'current'>): string
       return `${move.san} is good`;
     case 'book':
       return `${move.san} is a book move`;
+    case 'inaccuracy':
+      return `${move.san} is an inaccuracy`;
     default:
-      return `${CLASS_LABEL[review.classification]} — ${review.bestMove?.san ?? 'another move'} was best`;
+      return `${move.san} is a ${CLASS_LABEL[review.classification].toLowerCase()}`;
   }
 }

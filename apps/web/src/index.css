@@ -93,6 +93,8 @@ textarea {
   --board-radius: 4px;
   --coordinate-on-light: #7a4d27;
   --coordinate-on-dark: #f0dcb4;
+  --board-picked: rgb(255 235 59 / 0.5);
+  --board-target: rgb(20 12 4 / 0.45);
   --arrow-played: #f0a020;
   --arrow-best: #81b64c;
   --eval-bar-width: 26px;
@@ -147,7 +149,7 @@ button:disabled {
   min-height: var(--move-height);
   padding-inline: 8px;
 }
-.moves-row:nth-child(odd) {
+.moves-row[data-alt='true'] {
   background: var(--move-row-alt);
 }
 .moves-number {
@@ -179,6 +181,57 @@ button:disabled {
   flex: 1;
   white-space: nowrap;
 }
+.moves-side {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 2px 12px 6px 26px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.moves-side button {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.moves-side small {
+  margin-right: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.moves-side button:hover {
+  background: var(--move-hover);
+}
+.moves-side button[aria-current='true'] {
+  background: var(--move-active);
+}
+.moves-picture {
+  position: fixed;
+  z-index: 40;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--line);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+.mini-board {
+  position: relative;
+  aspect-ratio: 1;
+  background-size: 100% 100%;
+}
+.mini-board > * {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+.mini-board > span {
+  background: var(--board-picked);
+}
 .move-time {
   display: flex;
   justify-content: flex-end;
@@ -196,4 +249,8 @@ button:disabled {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+.moves-dots {
+  padding-left: 37px;
+  color: var(--muted);
 }

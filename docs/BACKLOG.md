@@ -37,6 +37,8 @@ most items need some rework to fit in again.
 
 - Quietly re-checking key moments more deeply after the fast analysis.
 - Retry with the keyboard.
+- For the analysis panel: engine settings, saving the lines you try, drawing arrows, moving pieces with the
+  keyboard.
 
 ## Looked at and rejected
 

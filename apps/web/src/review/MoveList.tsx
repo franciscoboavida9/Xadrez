@@ -1,17 +1,28 @@
-import { useEffect, useMemo, useRef } from 'react';
-import type { MoveReview, ParsedMove } from '@chess-review/core';
-import { ClassIcon, classColor, CLASS_LABEL } from './classes';
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import type { GameReview, MoveReview, ParsedMove } from '@chess-review/core';
+import { ClassIcon, classColor, CLASS_LABEL, MARKED } from './classes';
+import { TryLine } from './SideLine';
 import type { ReviewController } from './useReview';
 
-/** Only moves worth noticing get a colour and an icon; the rest stay plain. */
-const MARKED = new Set(['brilliant', 'great', 'best', 'inaccuracy', 'mistake', 'miss', 'blunder']);
-
 const ICON_SIZE = 22;
+const DOTS = <span className="moves-dots">…</span>;
 
-/** Two-column move list: number, White, Black. Never put text or engine lines between the moves. */
-export function MoveList({ ctl }: { ctl: ReviewController }) {
-  const { game, review, ply, jump } = ctl;
+/**
+ * Two-column move list: number, White, Black. Between them only the lines the user tries, each in a
+ * small row under the move it replaces.
+ */
+export function MoveList({
+  ctl,
+  open,
+}: {
+  ctl: ReviewController;
+  /** Review of the open line. */
+  open: GameReview | null;
+}) {
+  const { game, review, ply, jump, side, tries } = ctl;
   const box = useRef<HTMLDivElement>(null);
+  /** The game's move to mark: none while a move of a line is marked instead. */
+  const marked = !side ? ply : side.at ? null : side.start;
 
   const rows = useMemo(() => {
     const list: { number: number; white: number | null; black: number | null }[] = [];
@@ -39,7 +50,10 @@ export function MoveList({ ctl }: { ctl: ReviewController }) {
       }
       const offset = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
       list.scrollTo({
-        top: list.scrollTop + offset - list.clientHeight / 2 + active.clientHeight / 2,
+        top:
+          list.scrollTop +
+          offset -
+          Math.min(list.clientHeight / 2, innerWidth < 1024 ? 4 : Infinity),
         behavior,
       });
     };
@@ -50,7 +64,7 @@ export function MoveList({ ctl }: { ctl: ReviewController }) {
     });
     observer.observe(list);
     return () => observer.disconnect();
-  }, [ply]);
+  }, [ply, side?.moves, side?.at]);
 
   const cell = (index: number | null) =>
     index === null ? (
@@ -59,20 +73,41 @@ export function MoveList({ ctl }: { ctl: ReviewController }) {
       <MoveCell
         move={game.moves[index]!}
         review={review.moves[index] ?? null}
-        active={ply === index + 1}
+        active={marked === index + 1}
         slowest={slowest}
         onClick={() => jump(index + 1)}
       />
     );
+  /** The tries that leave the game at a position. */
+  const under = (index: number | null) =>
+    tries
+      .filter((moves) => moves[0]!.ply - 1 === index)
+      .map((moves) => (
+        <TryLine key={moves.map((move) => move.uci).join()} ctl={ctl} moves={moves} open={open} />
+      ));
   return (
     <div className="moves" data-testid="move-list" ref={box}>
-      {rows.map((row) => (
-        <div className="moves-row" key={row.number}>
-          <span className="moves-number">{row.number}.</span>
-          {cell(row.white)}
-          {cell(row.black)}
-        </div>
-      ))}
+      {rows.map((row) => {
+        // The tries stand right under the move they replace, so White's splits its row in two.
+        const white = under(row.white);
+        const split = white.length > 0 && row.black !== null;
+        const line = (white: ReactNode, black: ReactNode) => (
+          <div className="moves-row" data-alt={row.number % 2 === 1}>
+            <span className="moves-number">{row.number}.</span>
+            {white}
+            {black}
+          </div>
+        );
+        return (
+          <Fragment key={row.number}>
+            {line(cell(row.white), split ? DOTS : cell(row.black))}
+            {white}
+            {split && line(DOTS, cell(row.black))}
+            {under(row.black)}
+            {row === rows.at(-1) && under(ctl.last)}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

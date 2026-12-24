@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import { Chess, type Move } from 'chess.js';
 import type { Color, GameResult, ParsedGame, ParsedMove, PlayerInfo, TimeClass } from './types';
 
 /** Starting time and increment in seconds, from a time control such as "180+2". */
@@ -33,6 +33,39 @@ function player(name: string | undefined, rating: string | undefined): PlayerInf
     name: name && name !== '?' ? name : 'Unknown',
     rating: Number.isFinite(value) && value > 0 ? value : null,
   };
+}
+
+/** A move without clock times. `ply` counts from the start of the game, which the FEN does not know. */
+const toMove = (move: Move, ply: number): ParsedMove => ({
+  ply,
+  moveNumber: Number(move.before.split(' ')[5]),
+  color: move.color === 'w' ? 'white' : 'black',
+  san: move.san,
+  uci: move.lan,
+  from: move.from,
+  to: move.to,
+  piece: move.piece,
+  captured: move.captured ?? null,
+  promotion: move.promotion ?? null,
+  fenBefore: move.before,
+  fenAfter: move.after,
+  clock: null,
+  timeSpent: null,
+});
+
+/** Plays UCI moves from a position, up to the first one that is not legal. `ply` is the first move's. */
+export function lineMoves(fen: string, line: readonly string[], ply: number): ParsedMove[] {
+  const chess = new Chess(fen);
+  const moves: ParsedMove[] = [];
+  for (const uci of line) {
+    try {
+      const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      moves.push(toMove(move, ply + moves.length));
+    } catch {
+      break;
+    }
+  }
+  return moves;
 }
 
 export class PgnError extends Error {}
@@ -70,18 +103,7 @@ export function parsePgn(pgn: string): ParsedGame {
       clock !== null && before !== null ? Math.max(0, before + increment - clock) : null;
     lastClock[move.color] = clock;
     return {
-      ply: index + 1,
-      moveNumber: Number(move.before.split(' ')[5]),
-      color: move.color === 'w' ? 'white' : 'black',
-      san: move.san,
-      uci: move.lan,
-      from: move.from,
-      to: move.to,
-      piece: move.piece,
-      captured: move.captured ?? null,
-      promotion: move.promotion ?? null,
-      fenBefore: move.before,
-      fenAfter: move.after,
+      ...toMove(move, index + 1),
       clock,
       timeSpent: timeSpent === null ? null : Math.round(timeSpent * 10) / 10,
     };

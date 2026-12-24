@@ -86,11 +86,23 @@ export interface MoveReview {
   loss: number;
 }
 
+/** A few moves that show why a move got its label. */
+export interface Line {
+  /**
+   * What follows the move played, what should have been played instead, or, for a Great move, how
+   * the second-best move fails.
+   */
+  kind: 'played' | 'best' | 'other';
+  /** Never empty. */
+  moves: ParsedMove[];
+}
+
 /** What the feedback card says about a move. Slow to work out, so only done for the one shown. */
 export interface MoveDetails {
-  bestMove: { uci: string; san: string } | null;
-  /** Engine's best line from the position before the move, in SAN. */
-  bestLine: string[];
+  /** The engine's choice. */
+  best: ParsedMove | null;
+  /** The one that explains the move best comes first. */
+  lines: Line[];
   explanation: string;
 }
 

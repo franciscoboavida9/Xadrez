@@ -7,6 +7,7 @@ import {
   STRENGTHS,
   UciEngine,
   evaluateGame,
+  followPosition,
   parseLine,
   parsePgn,
   terminalEval,
@@ -50,11 +51,29 @@ function fakeEngine(live: Set<number>, sent: string[] = []): UciTransport {
   return { ...scripted(lines, sent), terminate: () => void live.delete(id) };
 }
 
+/** An engine that says `lines` at once, and its best move only when it is stopped. */
+function endless(lines: string[], sent: string[] = []): UciTransport {
+  let emit: (line: string) => void = () => {};
+  const engine = scripted(lines, sent);
+  return {
+    ...engine,
+    send(line) {
+      engine.send(line);
+      if (line === 'stop') queueMicrotask(() => emit('bestmove e2e4'));
+    },
+    onLine(listener) {
+      emit = listener;
+      engine.onLine(listener);
+    },
+  };
+}
+
 describe('UCI parsing', () => {
   it('turns scores to White point of view', () => {
     const info = 'info depth 12 seldepth 15 score cp 40 nodes 1 pv e7e5 g1f3';
     expect(parseLine(info, 'black')).toEqual({
       line: { score: { kind: 'cp', cp: -40 }, pv: ['e7e5', 'g1f3'], depth: 12 },
+      index: 0,
       bound: false,
     });
     expect(parseLine('info depth 9 score mate -3 pv a1a2', 'white')!.line.score).toEqual({
@@ -63,6 +82,7 @@ describe('UCI parsing', () => {
       winner: 'black',
     });
     expect(parseLine('info depth 9 score cp 12 lowerbound pv a1a2', 'white')!.bound).toBe(true);
+    expect(parseLine('info depth 9 multipv 3 score cp 1 pv a1a2', 'white')!.index).toBe(2);
     expect(parseLine('info string hello', 'white')).toBeNull();
   });
 
@@ -134,6 +154,90 @@ describe('UciEngine', () => {
     expect(best).toEqual({ score: { kind: 'cp', cp: 25 }, pv: ['d2d4'], depth: 9 });
   });
 
+  it('reports the best lines whenever all of them are up to date', async () => {
+    const sent: string[] = [];
+    const engine = new UciEngine(
+      scripted(
+        [
+          'info depth 1 multipv 1 score cp 30 pv e2e4',
+          'info depth 1 multipv 2 score cp 20 pv d2d4',
+          // d2d4 is now the best move, so for a moment it is in both places.
+          'info depth 2 multipv 1 score cp 40 pv d2d4 d7d5',
+          'info depth 2 multipv 2 score cp 25 pv e2e4 e7e5',
+          'info depth 3 multipv 1 score cp 90 lowerbound pv d2d4',
+          'info depth 2 multipv 2 score cp 25 pv e2e4 e7e5',
+          'info depth 3 multipv 1 score cp 95 lowerbound pv c2c4',
+          'info depth 2 multipv 2 score cp 40 pv d2d4 d7d5',
+          'bestmove c2c4',
+        ],
+        sent,
+      ),
+    );
+    const reports: string[] = [];
+    const best = await engine.search({
+      fen: START,
+      nodes: 1,
+      lines: 2,
+      onLines: (lines) =>
+        reports.push(
+          lines.map(({ pv, score }) => `${pv[0]} ${score.kind === 'cp' && score.cp}`).join(', '),
+        ),
+    });
+    expect(reports).toEqual([
+      'e2e4 30',
+      'e2e4 30, d2d4 20',
+      'd2d4 40, e2e4 25',
+      // A bound does not replace the exact score of the same move, but it does show another move.
+      'd2d4 40, e2e4 25',
+      'c2c4 95, d2d4 40',
+    ]);
+    // The result comes from the best line, not from the last one.
+    expect(best).toEqual({ score: { kind: 'cp', cp: 95 }, pv: ['c2c4'], depth: 3 });
+
+    await engine.search({ fen: START, nodes: 2, lines: 2 });
+    await engine.search({ fen: START, nodes: 3 });
+    expect(sent.filter((line) => /MultiPV|^go/.test(line))).toEqual([
+      'setoption name MultiPV value 2',
+      'go nodes 1',
+      'go nodes 2',
+      'setoption name MultiPV value 1',
+      'go nodes 3',
+    ]);
+  });
+
+  it('never returns a search that was cut short, and works on after it', async () => {
+    const sent: string[] = [];
+    const engine = new UciEngine(endless(['info depth 1 score cp 5 pv e2e4'], sent));
+    for (const nodes of [1, 2]) {
+      const controller = new AbortController();
+      const search = engine.search(
+        { fen: START, nodes, onLines: () => controller.abort() },
+        controller.signal,
+      );
+      await expect(search).rejects.toThrow('aborted');
+    }
+    expect(engine.failed).toBe(false);
+    expect(sent.filter((line) => /^(go|stop)/.test(line))).toEqual([
+      'go nodes 1',
+      'stop',
+      'go nodes 2',
+      'stop',
+    ]);
+  });
+
+  it('does not start a search that is already cancelled, nor stop one that is over', async () => {
+    const sent: string[] = [];
+    const engine = new UciEngine(
+      scripted(['info depth 1 score cp 5 pv e2e4', 'bestmove e2e4'], sent),
+    );
+    const cancelled = engine.search({ fen: START, nodes: 1 }, AbortSignal.abort());
+    await expect(cancelled).rejects.toThrow('aborted');
+    const controller = new AbortController();
+    await engine.search({ fen: START, nodes: 2 }, controller.signal);
+    controller.abort();
+    expect(sent.filter((line) => /^(go|stop)/.test(line))).toEqual(['go nodes 2']);
+  });
+
   it('gives up on an engine that stops answering', async () => {
     const engine = new UciEngine(scripted([]), 50);
     await expect(engine.search({ fen: START, nodes: 1 })).rejects.toThrow('stopped responding');
@@ -181,6 +285,23 @@ describe('EnginePool', () => {
       'ucinewgame',
       'go nodes 3',
     ]);
+  });
+
+  it('takes urgent tasks before the others, in their own order', async () => {
+    const engines = pool(1);
+    const order: string[] = [];
+    const add = (name: string, first = false) =>
+      engines.run(
+        async (search) => {
+          order.push(name);
+          await search({ fen: START, nodes: 1 });
+        },
+        undefined,
+        first,
+      );
+    await Promise.all([add('a'), add('b'), add('c', true), add('d', true)]);
+    expect(order).toEqual(['a', 'c', 'd', 'b']);
+    engines.terminate();
   });
 
   it('drops cancelled tasks and keeps its engines', async () => {
@@ -328,6 +449,76 @@ describe('evaluateGame', () => {
     // The engine may pick up the next task before the failure is known; the other four never run.
     expect(tasks).toBeLessThanOrEqual(3);
     engines.terminate();
+  });
+});
+
+describe('leaving a game halfway', () => {
+  it('never reports a position whose search was cut short', async () => {
+    const game = parsePgn('1. e4 e5 2. Nf3 Nc6 *');
+    // Two engines that never finish by themselves, and one that does.
+    let created = 0;
+    const engines = new EnginePool(
+      () =>
+        ++created === 1 ? fakeEngine(new Set()) : endless(['info depth 1 score cp 5 pv a2a3']),
+      3,
+    );
+    const controller = new AbortController();
+    const reported: PositionEval[] = [];
+    const evals = evaluateGame(game, (task, signal) => engines.run(task, signal), {
+      nodes: 10,
+      bookPlies: 5,
+      signal: controller.signal,
+      onEval: (_, evaluation) => reported.push(evaluation),
+    });
+    setTimeout(() => controller.abort(), 20);
+    await expect(evals).rejects.toThrow('aborted');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(reported).toHaveLength(3);
+    for (const { lines } of reported) expect(lines[0].pv[0]).toBe('e7e5');
+  });
+});
+
+describe('followPosition', () => {
+  const options = { nodes: 9, lines: 3, signal: new AbortController().signal };
+
+  it('reports the lines with the position they belong to', async () => {
+    const requests: SearchRequest[] = [];
+    const run: RunTask = (task) =>
+      task(async (request) => {
+        requests.push(request);
+        const line: EngineLine = { score: { kind: 'cp', cp: 1 }, pv: ['e7e5'], depth: 1 };
+        request.onLines?.([line]);
+        return line;
+      });
+    const evals: PositionEval[] = [];
+    const history = { start: START, moves: ['e2e4'] };
+    await followPosition({ fen: BLACK, ...history }, run, options, (evaluation) =>
+      evals.push(evaluation),
+    );
+    expect(requests).toMatchObject([{ fen: BLACK, history, nodes: 9, lines: 3 }]);
+    expect(evals).toMatchObject([{ fen: BLACK, lines: [{ pv: ['e7e5'] }] }]);
+  });
+
+  it('knows a finished game, also by repetition, without searching', async () => {
+    const round = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+    const evals: PositionEval[] = [];
+    for (const moves of [
+      [...round, ...round],
+      ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
+    ]) {
+      const chess = new Chess();
+      for (const move of moves) chess.move(move);
+      await followPosition(
+        { fen: chess.fen(), start: START, moves },
+        () => Promise.reject(new Error('searched')),
+        options,
+        (evaluation) => evals.push(evaluation),
+      );
+    }
+    expect(evals.map(({ lines }) => lines[0].score)).toEqual([
+      { kind: 'cp', cp: 0 },
+      { kind: 'mate', moves: 0, winner: 'black' },
+    ]);
   });
 });
 

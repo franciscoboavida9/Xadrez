@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockAt, parsePgn, PgnError, timeClassOf } from '../src';
+import { clockAt, lineMoves, parsePgn, PgnError, timeClassOf } from '../src';
 
 // Layout of a real chess.com export, with the player names replaced.
 const CHESSCOM = `[Event "Live Chess"]
@@ -71,5 +71,24 @@ describe('parsePgn', () => {
     expect(timeClassOf('180+2')).toBe('blitz');
     expect(timeClassOf('600')).toBe('rapid');
     expect(timeClassOf('1/86400')).toBe('daily');
+  });
+});
+
+describe('lineMoves', () => {
+  it('describes the moves of an engine line like those of a game', () => {
+    const game = parsePgn(CHESSCOM);
+    const uci = game.moves.map((move) => move.uci);
+    const untimed = game.moves.map((move) => ({ ...move, clock: null, timeSpent: null }));
+    expect(lineMoves(game.initialFen, uci, 1)).toEqual(untimed);
+    expect(lineMoves(game.moves[2]!.fenAfter, uci.slice(3), 4)).toEqual(untimed.slice(3));
+  });
+
+  it('stops at the first move that is not legal, also a promotion without a piece', () => {
+    const fen = '8/P6k/8/8/8/8/8/K7 w - - 0 60';
+    expect(lineMoves(fen, ['a7a8n', 'h7h6', 'h6h7'], 119).map((move) => move.san)).toEqual([
+      'a8=N',
+      'Kh6',
+    ]);
+    expect(lineMoves(fen, ['a7a8'], 119)).toEqual([]);
   });
 });

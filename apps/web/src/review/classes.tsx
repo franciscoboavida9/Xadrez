@@ -14,6 +14,17 @@ export const CLASS_LABEL: Record<Classification, string> = {
   blunder: 'Blunder',
 };
 
+/** Only moves worth noticing get a colour and an icon; the rest stay plain. */
+export const MARKED = new Set<Classification>([
+  'brilliant',
+  'great',
+  'best',
+  'inaccuracy',
+  'mistake',
+  'miss',
+  'blunder',
+]);
+
 /** CSS colour of a class. The values live in index.css. */
 export const classColor = (c: Classification) => `var(--c-${c})`;
 

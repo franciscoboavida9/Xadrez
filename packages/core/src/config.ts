@@ -21,6 +21,11 @@ export const CONFIG = {
     glanceGap: 8,
   },
   /**
+   * The engine on the analysis board. It stops at `nodes` to spare the battery: the score hardly
+   * changes any more by then. Each extra line makes it slower to get equally deep.
+   */
+  live: { nodes: 3_000_000, lines: 3 },
+  /**
    * A move that is not the engine's choice is Best too if it loses no more than this, which is less
    * than the noise of a search. See CALIBRATION.md.
    */

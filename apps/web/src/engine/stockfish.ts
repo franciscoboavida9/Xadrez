@@ -1,4 +1,5 @@
 import {
+  CONFIG,
   EnginePool,
   nodesFor,
   quickNodesFor,
@@ -54,6 +55,16 @@ export const engine = new EnginePool(
   createTransport,
   Math.max(1, Math.min(MOST_ENGINES, CORES - 1)),
 );
+
+/**
+ * The engine of the analysis board. It is not one of the engines above, so it answers at once while
+ * they analyse a game. It loads when it is first used.
+ */
+export const liveEngine = new EnginePool(createTransport, 1);
+/** Phones search less. */
+export const LIVE = IS_PHONE
+  ? { ...CONFIG.live, nodes: CONFIG.live.nodes * CONFIG.search.phoneShare }
+  : CONFIG.live;
 
 /** Positions searched for each move on this device. */
 export const deviceNodes = (strength: Strength): number => nodesFor(strength, IS_PHONE);

@@ -9,6 +9,9 @@ const PATHS = {
   pause: <path d="M8 5v14M16 5v14" strokeWidth="4" />,
   flip: <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4" />,
   back: <path d="M20 12H5M11 6l-6 6 6 6" />,
+  bulb: <path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM10 21h4" />,
+  star: <path d="m12 4 2.4 5.1 5.6.7-4.1 3.8 1.1 5.5L12 16.4 7 19.1l1.1-5.5L4 9.8l5.6-.7z" />,
+  engine: <path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" />,
   chevron: <path d="m5 9 7 7 7-7" />,
   clock: (
     <>
