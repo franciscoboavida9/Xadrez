@@ -1,77 +1,93 @@
-import { useState } from 'react';
-import { formatScore, type ParsedMove } from '@chess-review/core';
-import { ClassIcon } from './classes';
+import { formatScore, type Line } from '@chess-review/core';
+import { ClassIcon, CLASS_LABEL } from './classes';
 import { Icon } from './icons';
-import { headline, numbered, type ReviewController } from './useReview';
+import { aheadIn, headline, numbered, type OnBoard, type ReviewController } from './useReview';
 
-const LINE_LABEL = { played: 'After it', best: 'Best line', other: 'Second best' };
+/** What the verdict does not say yet: the explanation without the label in front. */
+function reason({ review }: OnBoard, opening: string | undefined): string {
+  if (!review || review.classification === 'best') return '';
+  if (review.classification === 'book') return opening ?? '';
+  const text = review.explanation.replace(`${CLASS_LABEL[review.classification]}: `, '');
+  return text[0]!.toUpperCase() + text.slice(1);
+}
 
-/** Numbers a line of moves: "13… Nxe4 14. Bb4 Re8". */
-const lineText = (line: ParsedMove[]): string =>
-  line.map((move, i) => (move.color === 'white' || i === 0 ? numbered(move) : move.san)).join(' ');
+/** The only place with words about a move, of the game or of a line the user tries. */
+export function Feedback({ ctl, on }: { ctl: ReviewController; on: OnBoard }) {
+  const { side } = ctl;
+  const { move, review, score } = on;
+  const lines = review?.lines ?? [];
+  const best = review?.best;
+  const better = best && best.uci !== move?.uci && review.classification !== 'book' ? best : null;
 
-/** The only place with words about a move: verdict, eval and, on demand, the explanation. */
-export function Feedback({ ctl }: { ctl: ReviewController }) {
-  const [explained, setExplained] = useState(false);
-  const { current, score, ply, last } = ctl;
-  const review = current?.review ?? null;
+  /** Shows a line that hangs from the position before the move on the board, or after it. */
+  const show = ({ kind, moves }: Line, autoplay: boolean) => {
+    const before = side ? side.moves.slice(0, side.at - (kind === 'played' ? 0 : 1)) : [];
+    ctl.showLine([...before, ...moves], before.length + 1, autoplay);
+  };
+  const showBest = () => {
+    if (better)
+      show(lines.find(({ kind }) => kind === 'best') ?? { kind: 'best', moves: [better] }, false);
+  };
 
   return (
     <div className="cl-card">
       <div className="cl-bubble">
-        <div className="cl-verdict" aria-live="polite">
+        <div className="cl-verdict" aria-live={ctl.playing ? 'off' : 'polite'}>
           {review ? (
-            <ClassIcon type={review.classification} size={40} />
+            <ClassIcon type={review.classification} size={30} />
           ) : (
             <span className="cl-badge">
-              <Icon name={current ? 'clock' : 'play'} size={26} />
+              <Icon name={move ? 'clock' : 'play'} size={20} />
             </span>
           )}
-          <p className="cl-headline">{headline(ctl)}</p>
-          <p className="cl-played">
-            {current
-              ? `Played: ${numbered(current.move)}`
-              : (ctl.review.opening?.name ?? `${last} half-moves`)}
-          </p>
-          {(review || !current) && (
-            <span
-              className="cl-eval"
-              data-ahead={score.kind === 'mate' ? score.winner : score.cp < 0 ? 'black' : 'white'}
-            >
+          <p className="cl-headline">{headline(on)}</p>
+          {(review || !move) && (
+            <span className="cl-eval" data-ahead={aheadIn(score)}>
               {formatScore(score)}
             </span>
           )}
+          <p className="cl-reason">
+            {move ? reason(on, ctl.review.opening?.name) : ctl.review.opening?.name}
+          </p>
         </div>
-        {explained && current && review && (
-          <div className="cl-explanation" key={ply}>
-            <p>{review.explanation}</p>
-            {review.lines.map(({ kind, moves }) => (
-              <p key={kind}>
-                <span className="cl-line-label">{LINE_LABEL[kind]}</span>
-                {lineText(moves)}
-              </p>
-            ))}
-          </div>
-        )}
       </div>
       <div className="cl-actions">
+        {!side && (
+          <button
+            type="button"
+            className="cl-btn"
+            disabled={!lines[0]}
+            onClick={() => lines[0] && show(lines[0], true)}
+          >
+            <Icon name="bulb" size={20} />
+            Explain
+          </button>
+        )}
         <button
           type="button"
           className="cl-btn"
-          aria-expanded={explained && review !== null}
-          disabled={!review}
-          onClick={() => setExplained(!explained)}
+          disabled={!better}
+          title={better ? numbered(better) : undefined}
+          onClick={showBest}
         >
-          Explain
+          <Icon name="star" size={20} />
+          Best
         </button>
-        <button
-          type="button"
-          className="cl-btn cl-btn-primary"
-          disabled={ply === last}
-          onClick={ctl.next}
-        >
-          Next
-        </button>
+        {side ? (
+          <button type="button" className="cl-btn cl-btn-primary" onClick={ctl.back}>
+            <Icon name="play" size={18} />
+            Resume
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="cl-btn cl-btn-primary"
+            disabled={!ctl.canNext}
+            onClick={ctl.next}
+          >
+            Next
+          </button>
+        )}
       </div>
     </div>
   );

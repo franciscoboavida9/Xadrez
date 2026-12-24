@@ -1,4 +1,4 @@
-# Handoff (updated 23 December 2026)
+# Handoff (updated 24 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -20,6 +20,10 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   again. With a filter on, "Load more" goes back month by month until it finds a game of that kind.
 - The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
   the username are in the settings, with one Save button.
+- Two panels in the review, as tabs (24 December). **Review**: Explain plays the moves that punish a mistake or
+  follow a brilliant move, Best shows the better one. **Analysis**: the engine's three best lines for the position on
+  the board. In both the pieces can be moved, and the user's own moves get labels too. The mouse on a move of a
+  line shows a small board. `DESIGN.md` has the rules, `CALIBRATION.md` how the lines are cut.
 - A home-screen icon for phones (`scripts/icons.ts` makes the PNGs from `icon.svg`).
 
 `.claude/agents/reviewer.md` reviews a branch before it is pushed.
@@ -77,7 +81,15 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - The engine is the single-threaded build, several copies side by side. The threaded one needs
   `SharedArrayBuffer`, and special headers (COOP/COEP) for it.
 - The engine is cleared before every position, so the same game always gets the same result.
-- There is no MultiPV: it costs more and did not make the labels better. The second-best move is searched
+- **Lines on the board** need no engine: every saved position has its best line. `review/place.ts` has where the
+  user is, in the game or in a line off it.
+- **The analysis panel has an engine of its own** (`liveEngine`, 3 lines, up to 3M nodes), which runs only while
+  that panel is open. Its results are never saved, so the labels do not depend on it.
+- **The user's own moves** are searched and judged exactly like the game's (`useLineReview`), before anything that
+  waits in the queue. They are gone when the game is closed.
+- Leaving a game or a position stops its search at once. A search that was cut off throws, so half a result is
+  never saved.
+- The review has no MultiPV: it costs more and did not make the labels better. The second-best move is searched
   only where it decides between Best, Great and Brilliant.
 - **Elo:** how well a player played in this game: their real rating, moved by the accuracy (`gameElo` in
   `packages/core/src/elo/estimate.ts`). `fit-elo.ts` fits it to chess.com's Game Ratings and prints the constants for

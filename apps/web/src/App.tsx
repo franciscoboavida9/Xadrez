@@ -37,7 +37,6 @@ function Home() {
           move={null}
           type={null}
           best={null}
-          side={false}
           bars={{
             white: (
               <PlayerBar

@@ -232,10 +232,13 @@ export class EnginePool {
     await Promise.all(this.engines.map((engine) => engine.warmUp()));
   }
 
-  run<T>(task: Task<T>, signal?: AbortSignal): Promise<T> {
+  /** `first`: before the tasks that wait already. */
+  run<T>(task: Task<T>, signal?: AbortSignal, first = false): Promise<T> {
     this.start();
     return new Promise((resolve, reject) => {
-      this.jobs.push({ task, signal, resolve: resolve as Job['resolve'], reject });
+      const job: Job = { task, signal, resolve: resolve as Job['resolve'], reject };
+      if (first) this.jobs.unshift(job);
+      else this.jobs.push(job);
       this.next();
     });
   }

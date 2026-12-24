@@ -7,10 +7,10 @@ const game = parsePgn('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *');
 const from = (ply: number, uci: string) =>
   lineMoves(viewOf(game, toGame(game, START, ply)).fen, uci.split(' '), ply + 1);
 const at = (ply: number) => toGame(game, START, ply);
-const show = (place: Place, uci: string, step = 1, keep = true) =>
-  openLine(game, place, from(place.ply, uci), step, keep);
-const play = (place: Place, uci: string, keep = true) =>
-  uci.split(' ').reduce((now, move) => playMove(game, now, move, keep), place);
+const show = (place: Place, uci: string, step = 1) =>
+  openLine(game, place, from(place.ply, uci), step);
+const play = (place: Place, uci: string) =>
+  uci.split(' ').reduce((now, move) => playMove(game, now, move), place);
 
 /** A place in short: the moves on the board since the line's start | what lies ahead. */
 const text = (place: Place) => {
@@ -29,7 +29,7 @@ describe('showing a line', () => {
   });
 
   it('starts at its first move, also before the place to return to', () => {
-    const better = openLine(game, at(3), from(2, 'd2d4 e5d4'), 1, true);
+    const better = openLine(game, at(3), from(2, 'd2d4 e5d4'), 1);
     expect(text(better)).toBe('2: d4 | exd4');
     expect(text(toGame(game, better, better.ply))).toBe('game 3');
     expect(viewOf(game, better).shown?.moveNumber).toBe(2);
@@ -39,7 +39,7 @@ describe('showing a line', () => {
     const line = toStep(game, show(at(2), 'd2d4 e5d4 d1d4'), 2);
     const { fen } = viewOf(game, line);
     const pv = lineMoves(fen, ['f1c4', 'g8f6', 'e4e5'], 5);
-    const next = openLine(game, line, pv, 2, true);
+    const next = openLine(game, line, pv, 2);
     expect(text(next)).toBe('2: d4 exd4 Bc4 Nf6 | e5');
     expect(tries(next)).toEqual(['d4 exd4 Qxd4', 'd4 exd4 Bc4 Nf6 e5']);
   });
@@ -53,7 +53,7 @@ describe('showing a line', () => {
   });
 
   it('ignores a line without moves', () => {
-    expect(openLine(game, at(2), [], 1, true)).toEqual(at(2));
+    expect(openLine(game, at(2), [], 1)).toEqual(at(2));
   });
 });
 
@@ -74,26 +74,23 @@ describe('playing a move', () => {
     expect(text(play(at(2), 'b1c3 b8c6'))).toBe('2: Nc3 Nc6 | ');
   });
 
-  it.each([true, false])('follows the moves that are already there (keep: %s)', (keep) => {
-    const line = show(at(2), 'd2d4 e5d4 d1d4', 1, keep);
-    expect(text(play(line, 'e5d4', keep))).toBe('2: d4 exd4 | Qxd4');
-    expect(tries(play(line, 'e5d4', keep))).toEqual(['d4 exd4 Qxd4']);
+  it('follows the moves that are already there', () => {
+    const line = show(at(2), 'd2d4 e5d4 d1d4');
+    expect(text(play(line, 'e5d4'))).toBe('2: d4 exd4 | Qxd4');
+    expect(tries(play(line, 'e5d4'))).toEqual(['d4 exd4 Qxd4']);
   });
 
-  it.each([true, false])('makes the open line longer at its end (keep: %s)', (keep) => {
-    const line = play(at(2), 'd2d4 e5d4 d1d4', keep);
+  it('makes the open line longer at its end', () => {
+    const line = play(at(2), 'd2d4 e5d4 d1d4');
     expect(text(line)).toBe('2: d4 exd4 Qxd4 | ');
     expect(tries(line)).toEqual(['d4 exd4 Qxd4']);
   });
 
-  it('keeps the earlier try, or replaces what lay ahead', () => {
+  it('keeps the earlier try', () => {
     const line = show(at(2), 'd2d4 e5d4 d1d4', 2);
     const kept = play(line, 'g1f3');
     expect(text(kept)).toBe('2: d4 exd4 Nf3 | ');
     expect(tries(kept)).toEqual(['d4 exd4 Qxd4', 'd4 exd4 Nf3']);
-    const replaced = play(line, 'g1f3', false);
-    expect(text(replaced)).toBe('2: d4 exd4 Nf3 | ');
-    expect(tries(replaced)).toEqual(['d4 exd4 Nf3']);
   });
 
   it('stays in the open line when two lines go on with that move', () => {
@@ -109,13 +106,13 @@ describe('playing a move', () => {
   });
 
   it('ignores illegal moves, and all moves after mate or stalemate', () => {
-    expect(playMove(game, at(2), 'e1e3', true)).toEqual(at(2));
+    expect(playMove(game, at(2), 'e1e3')).toEqual(at(2));
     const mate = parsePgn('1. f3 e5 2. g4 Qh4# *');
     const end = toGame(mate, START, 4);
-    expect(playMove(mate, end, 'e1f2', true)).toEqual(end);
+    expect(playMove(mate, end, 'e1f2')).toEqual(end);
     const stale = parsePgn('[SetUp "1"]\n[FEN "k7/8/8/2Q5/8/8/8/K7 w - - 0 1"]\n\n1. Qb6 *');
     const stuck = toGame(stale, START, 1);
-    expect(playMove(stale, stuck, 'a8b8', true)).toEqual(stuck);
+    expect(playMove(stale, stuck, 'a8b8')).toEqual(stuck);
   });
 });
 
@@ -155,17 +152,27 @@ describe('stepping', () => {
   });
 });
 
-describe('back in the game', () => {
-  it('finds the earlier tries again from the same position only', () => {
-    const line = play(at(2), 'd2d4 e5d4');
-    const back = toGame(game, line, line.ply);
-    expect(viewOf(game, back)).toMatchObject({ side: null, tries: [] });
+describe('listing the tries', () => {
+  const line = play(at(2), 'd2d4 e5d4');
+  const back = toGame(game, line, 2);
+
+  it('lists them only at the move they replace', () => {
+    const listed = [1, 2, 3, 4].map((ply) => tries(toGame(game, line, ply)));
+    expect(listed).toEqual([[], [], ['d4 exd4'], []]);
+  });
+
+  it('lists all tries from the same position while one of them is open', () => {
     expect(tries(play(back, 'b1c3'))).toEqual(['d4 exd4', 'Nc3']);
     expect(text(play(back, 'd2d4'))).toBe('2: d4 | exd4');
-    expect(tries(play(back, 'b1c3', false))).toEqual(['Nc3']);
     const elsewhere = play(toGame(game, line, 3), 'g8f6');
     expect(tries(elsewhere)).toEqual(['Nf6']);
     expect(tries(play(toGame(game, elsewhere, 2), 'b1c3'))).toEqual(['d4 exd4', 'Nc3']);
+  });
+
+  it('lists tries after the last move at that move', () => {
+    const after = play(at(6), 'b1c3');
+    expect(tries(toGame(game, after, 6))).toEqual(['Nc3']);
+    expect(tries(toGame(game, after, 5))).toEqual([]);
   });
 });
 

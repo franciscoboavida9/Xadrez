@@ -61,9 +61,9 @@ export const engine = new EnginePool(
  * they analyse a game. It loads when it is first used.
  */
 export const liveEngine = new EnginePool(createTransport, 1);
-/** Phones search less, and show only the best line. */
+/** Phones search less. */
 export const LIVE = IS_PHONE
-  ? { nodes: CONFIG.live.nodes * CONFIG.search.phoneShare, lines: 1 }
+  ? { ...CONFIG.live, nodes: CONFIG.live.nodes * CONFIG.search.phoneShare }
   : CONFIG.live;
 
 /** Positions searched for each move on this device. */

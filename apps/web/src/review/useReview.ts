@@ -8,17 +8,19 @@ import {
   type GameReview,
   type MoveDetails,
   type MoveReview,
+  type OpeningBook,
   type ParsedGame,
   type ParsedMove,
   type Score,
 } from '@chess-review/core';
 import type { GameRecord } from '../storage';
 import { CLASS_LABEL } from './classes';
-import { openLine, playMove, START, toGame, toStep, viewOf, type Place } from './place';
+import { openLine, playMove, showLine, START, toGame, toStep, viewOf, type Place } from './place';
 
 export interface ReviewData {
   record: GameRecord;
   game: ParsedGame;
+  book: OpeningBook;
   /** While the analysis runs this can still change, and at first covers only a part of the game. */
   review: GameReview;
   /** Null until the analysis is done, and while the rating model is still busy after it. */
@@ -35,8 +37,6 @@ export interface ReviewData {
 }
 
 const AUTOPLAY_MS = 1100;
-/** Whether an earlier try stays when another move is played from the same position. */
-const KEEP_TRIES = true;
 
 const stepOf = (place: Place) => (place.line ? place.at : place.ply);
 
@@ -70,10 +70,12 @@ export function useReview(data: ReviewData) {
       next: step((now) => now + 1),
       end: step(() => Infinity),
       back: () => act((place) => toGame(game, place, place.ply)),
-      play: (uci: string) => act((place) => playMove(game, place, uci, KEEP_TRIES)),
-      /** Opens a line that starts at its first move's ply, with `at` of its moves on the board. */
-      showLine: (moves: ParsedMove[], at = 1, autoplay = false) =>
-        act((place) => openLine(game, place, moves, at, KEEP_TRIES), autoplay),
+      play: (uci: string) => act((place) => playMove(game, place, uci)),
+      /** Opens a line that hangs from the game, with `at` of its moves on the board. */
+      showLine: (line: ParsedMove[], at: number, autoplay = false) =>
+        act((place) => showLine(place, line, at), autoplay),
+      /** Goes on from the position on the board with moves of the engine. */
+      follow: (moves: ParsedMove[], at: number) => act((place) => openLine(game, place, moves, at)),
     };
   }, [act, game]);
   const { jump } = actions;
@@ -164,6 +166,10 @@ export function useReview(data: ReviewData) {
 }
 export type ReviewController = ReturnType<typeof useReview>;
 
+/** Who a score is good for, for its colour. */
+export const aheadIn = (score: Score): Color =>
+  score.kind === 'mate' ? score.winner : score.cp < 0 ? 'black' : 'white';
+
 /** White's share of the eval bar and graph, 0-100: the win chance, and all or nothing for a mate. */
 export function whiteShare(score: Score): number {
   if (score.kind === 'mate') return score.winner === 'white' ? 100 : 0;
@@ -174,10 +180,17 @@ export function whiteShare(score: Score): number {
 export const numbered = (move: Pick<ParsedMove, 'moveNumber' | 'color' | 'san'>) =>
   `${move.moveNumber}${move.color === 'white' ? '.' : '…'} ${move.san}`;
 
-/** One-line verdict for the feedback card, e.g. "cxb5 is best" or "Blunder — Kh8 was best". */
-export function headline({ current }: Pick<ReviewController, 'current'>): string {
-  if (!current) return 'Starting position';
-  const { move, review } = current;
+/** The move that led to the position on the board, in the game or in a line, and its verdict. */
+export interface OnBoard {
+  move: ParsedMove | null;
+  /** Null while it is still to come. */
+  review: (MoveReview & MoveDetails) | null;
+  score: Score;
+}
+
+/** One-line verdict for the feedback card, e.g. "cxb5 is best". */
+export function headline({ move, review }: OnBoard): string {
+  if (!move) return 'Starting position';
   if (!review) return 'Analysing this move…';
   switch (review.classification) {
     case 'brilliant':
@@ -192,7 +205,9 @@ export function headline({ current }: Pick<ReviewController, 'current'>): string
       return `${move.san} is good`;
     case 'book':
       return `${move.san} is a book move`;
+    case 'inaccuracy':
+      return `${move.san} is an inaccuracy`;
     default:
-      return `${CLASS_LABEL[review.classification]} — ${review.best?.san ?? 'another move'} was best`;
+      return `${move.san} is a ${CLASS_LABEL[review.classification].toLowerCase()}`;
   }
 }

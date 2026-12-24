@@ -60,17 +60,21 @@ export function cutLine(
 
   const gains = [start];
   for (const move of line) gains.push(gains.at(-1)! + materialGain([move], side));
-  const settled = (end: number) =>
-    !won(line[end]) && !won(line[end + 1]) && !bestCapture(line[end - 1]!.fenAfter);
   const last = Math.min(LONGEST_CUT, line.length);
-  let end = 0;
-  // The first gain, unless a clearly bigger one follows: a pawn, and then a rook.
-  for (let i = 1; i <= last; i++)
-    if (gains[i]! >= (end ? gains[end]! + 2 : 1) && settled(i)) end = i;
-  for (let i = 4; !end && i <= last; i++) if (settled(i)) end = i;
-  if (end) return { moves: line.slice(0, end), gain: gains[end]! };
-  end = Math.min(6, line.length);
-  return { moves: line.slice(0, end), gain: Math.min(0, gains[end]!) };
+  const stop = (quiet: (end: number) => boolean): number => {
+    let end = 0;
+    // The first gain, unless a clearly bigger one follows: a pawn, and then a rook.
+    for (let i = 1; i <= last; i++)
+      if (gains[i]! >= (end ? gains[end]! + 2 : 1) && quiet(i)) end = i;
+    for (let i = 4; !end && i <= last; i++) if (quiet(i)) end = i;
+    return end;
+  };
+  const settled = stop(
+    (end) => !won(line[end]) && !won(line[end + 1]) && !bestCapture(line[end - 1]!.fenAfter),
+  );
+  // A fight that goes on: at least no recapture is cut off, but what it wins is not sure.
+  const end = settled || stop((end) => end < line.length && !won(line[end])) || last;
+  return { moves: line.slice(0, end), gain: settled ? gains[end]! : Math.min(0, gains[end]!) };
 }
 
 /** The legal moves of the piece on a square. A promotion gives one for each piece to choose. */

@@ -8,7 +8,12 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { Chessboard, type ChessboardOptions, type PieceRenderObject } from 'react-chessboard';
+import {
+  Chessboard,
+  fenStringToPositionObject,
+  type ChessboardOptions,
+  type PieceRenderObject,
+} from 'react-chessboard';
 import {
   formatScore,
   movesFrom,
@@ -94,22 +99,12 @@ interface BoardProps {
   type: Classification | null;
   /** The better or best move to draw as a green arrow (UCI). */
   best: string | null;
-  /** Off the game: coloured edge, other highlight colour, no arrow for the move played. */
-  side: boolean;
   /** Plays a move (UCI) in the position it was made in. Without it the board is inert. */
   onMove?: (uci: string, fen: string) => void;
 }
 
 /** Drawing it takes a while, and a live analysis renders the page often: hence the `memo`. */
-const Board = memo(function Board({
-  fen,
-  orientation,
-  move,
-  type,
-  best,
-  side,
-  onMove,
-}: BoardProps) {
+const Board = memo(function Board({ fen, orientation, move, type, best, onMove }: BoardProps) {
   const [shownFen, setShownFen] = useState(fen);
   /** The square of the piece that is about to move. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -126,7 +121,7 @@ const Board = memo(function Board({
 
   const arrows = useMemo(() => {
     const list = [];
-    if (move && !side)
+    if (move)
       list.push({ startSquare: move.from, endSquare: move.to, color: 'var(--arrow-played)' });
     // Another promotion on the same squares has the same arrow, and the board needs unique ones.
     if (best && best.slice(0, 4) !== move?.uci.slice(0, 4))
@@ -136,7 +131,7 @@ const Board = memo(function Board({
         color: 'var(--arrow-best)',
       });
     return list;
-  }, [move, best, side]);
+  }, [move, best]);
 
   const squareStyles: Record<string, CSSProperties> = {};
   /** The last one painted is on top. */
@@ -145,7 +140,7 @@ const Board = memo(function Board({
     squareStyles[square] = { backgroundImage: below ? `${image}, ${below}` : image };
   };
   if (move) {
-    const color = side ? 'var(--side)' : type ? classColor(type) : 'var(--muted)';
+    const color = type ? classColor(type) : 'var(--muted)';
     for (const square of [move.from, move.to])
       paint(square, fill(`color-mix(in srgb, ${color} 50%, transparent)`));
   }
@@ -173,7 +168,6 @@ const Board = memo(function Board({
       data-testid="board"
       data-fen={fen}
       data-orientation={orientation}
-      data-side={side}
       inert={!onMove}
     >
       <div aria-hidden="true">
@@ -305,6 +299,26 @@ function SquareBadge({
       }}
     >
       {children}
+    </div>
+  );
+}
+
+/** A picture of the board after a move, for whoever does not read the notation. */
+export function MiniBoard({ move, orientation }: { move: ParsedMove; orientation: Color }) {
+  const at = (square: string): CSSProperties => {
+    const { column, row } = placeOf(square, orientation);
+    return { left: `${column * 12.5}%`, top: `${row * 12.5}%` };
+  };
+  return (
+    <div className="mini-board" style={{ backgroundImage: `url(${boardImage})` }}>
+      {[move.from, move.to].map((square) => (
+        <span key={square} style={at(square)} />
+      ))}
+      {Object.entries(fenStringToPositionObject(move.fenAfter, 8, 8)).map(
+        ([square, { pieceType }]) => (
+          <img key={square} src={files[`./pieces/${pieceType}.svg`]} alt="" style={at(square)} />
+        ),
+      )}
     </div>
   );
 }

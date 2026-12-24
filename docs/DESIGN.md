@@ -78,6 +78,20 @@ picture (green edge for the winner) and accuracy, without the rating.
 - "My" side is always on the left, whichever colour I played.
 - Brilliant also stays visible whenever either player has one.
 
+### Changed since: Review and Analysis (24 December 2026)
+
+Chosen by Francisco from prototypes in the real app, after chess.com's two panels:
+
+- Two tabs on top of the panel. **Review** has the card, the moves and the graph; **Analysis** has the verdict
+  in one row, the engine's three lines and the moves. The engine's lines are never in the review.
+- **Explain** no longer opens text in the card: the reason is always there, and the button plays the line on the
+  board. **Best** shows the better move. Off the game the green button is **Resume**, which leads back.
+- One exception to "nothing between the moves": a line the user tries stands in a small row under the move it
+  replaces, and only while they look at that move. Judged by colour, without icons or text.
+- The mouse on a move of a line shows a small board with the position after it, for whoever does not read the
+  notation. Touch has no hover; there a tap plays the move on the board.
+- The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
+
 ## Player bars (third message)
 
 > Add a player bar above and below the board. Opponent on top, me (franciscoboavida) at the bottom.

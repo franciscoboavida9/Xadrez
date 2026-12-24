@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import {
   clockAt,
+  describeMove,
   estimateElo,
   needsMaia,
   parsePgn,
@@ -12,15 +13,17 @@ import {
 } from '@chess-review/core';
 import { analysisKey, loadBook } from '../analysis/analyse';
 import { useAnalysis } from '../analysis/useAnalysis';
+import { useLineReview } from '../analysis/useLineReview';
 import { colorOf } from '../library/games';
+import { useLiveEval } from '../engine/useLiveEval';
 import { useSettings } from '../settings';
 import { store } from '../storage';
 import { useStored } from '../storage/hooks';
 import { BoardPanel } from './Board';
 import { PlayerBar } from './PlayerBar';
-import { Review } from './Review';
+import { Review, type Panel } from './Review';
 import { Summary } from './Summary';
-import { useReview, type ReviewData } from './useReview';
+import { useReview, type OnBoard, type ReviewData } from './useReview';
 
 /** Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. */
 export function GamePanels({ id }: { id: string }) {
@@ -61,7 +64,15 @@ export function GamePanels({ id }: { id: string }) {
             maia: rating?.maia ?? null,
             game,
           });
-      return { record, game, review, elo, me, analysis: { done: true, whole: true, percent: 100 } };
+      return {
+        record,
+        game,
+        book,
+        review,
+        elo,
+        me,
+        analysis: { done: true, whole: true, percent: 100 },
+      };
     }
     // Show the part that is known without gaps: first looks, replaced by real results as they come.
     const evals = live?.evals ?? [];
@@ -70,6 +81,7 @@ export function GamePanels({ id }: { id: string }) {
     return {
       record,
       game,
+      book,
       review: reviewStart(game, known, book),
       elo: null,
       me,
@@ -111,8 +123,30 @@ function Loaded({
     scrollTo(0, 0);
   }, [screen]);
 
-  const shown = screen === 'review' ? ctl.current : null;
-  const type = shown?.review?.classification ?? null;
+  const reviewing = screen === 'review';
+  const line = useLineReview(data, side?.moves ?? null);
+  const [panel, setPanel] = useState<Panel>('review');
+  const analysing = reviewing && panel === 'analysis';
+  const live = useLiveEval(analysing ? { fen, ...ctl.path } : null);
+  // A move that is tried is judged and shown just like a move of the game.
+  const { shown, current, score, path } = ctl;
+  const on = useMemo((): OnBoard => {
+    if (!line || !side) return { move: shown, review: current?.review ?? null, score };
+    const played = path.moves.length;
+    const verdict = line.review.moves[played - 1];
+    return {
+      move: shown,
+      review: verdict ? { ...verdict, ...describeMove(line.game, line.review, played) } : null,
+      score: (line.review.evals[played] ?? line.review.evals.at(-1))?.lines[0].score ?? score,
+    };
+  }, [line, side, shown, current, score, path]);
+  // What the review itself found here, until the engine has more.
+  const evaluation =
+    live?.fen === fen ? live : ((line?.review ?? ctl.review).evals[path.moves.length] ?? null);
+  const top = analysing ? evaluation?.lines[0] : undefined;
+  const type = (reviewing && on.review?.classification) || null;
+  // In the review what was better than this move, in the analysis what to play now.
+  const arrow = analysing ? top?.pv[0] : reviewing && type !== 'book' && on.review?.best?.uci;
   const toMove: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const bar = (color: Color) => (
     <PlayerBar
@@ -130,11 +164,11 @@ function Loaded({
         <BoardPanel
           fen={fen}
           orientation={ctl.orientation}
-          score={ctl.score}
-          move={shown?.move ?? null}
+          score={(top ?? on).score}
+          move={reviewing ? on.move : null}
           type={type}
-          best={type === 'book' ? null : (shown?.review?.best?.uci ?? null)}
-          side={false}
+          best={arrow || null}
+          onMove={reviewing ? ctl.play : undefined}
           bars={{ white: bar('white'), black: bar('black') }}
         />
       </div>
@@ -147,7 +181,18 @@ function Loaded({
             </button>
           </div>
         )}
-        {screen === 'summary' ? <Summary ctl={ctl} /> : <Review ctl={ctl} />}
+        {screen === 'summary' ? (
+          <Summary ctl={ctl} />
+        ) : (
+          <Review
+            ctl={ctl}
+            on={on}
+            line={line?.review ?? null}
+            evaluation={evaluation}
+            panel={panel}
+            onPanel={setPanel}
+          />
+        )}
       </div>
     </>
   );

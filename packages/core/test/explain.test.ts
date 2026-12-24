@@ -143,6 +143,29 @@ describe('the lines of a move', () => {
     expect(explanation).toBe('Blunder: Rdf7# was mate in 1 move.');
   });
 
+  it('shows a fight that goes on up to the piece taken back, without claiming a gain', () => {
+    const fen = 'r2q1rk1/pppbn1bp/3p2p1/4pp2/2nPPB2/2P2N2/PPB2PPP/RNQ1R1K1 w - - 0 13';
+    const evals: Line[] = [
+      [cp(155), 'b2b3 c4b6 f4g5 h7h6'],
+      [cp(-180), 'e5f4 d2c4 f5e4 e1e4 d6d5 e4e7 d8e7 c4e5 g7e5 f3e5 a8e8'],
+      [cp(60), 'f3d2 e5f4 e4f5 e7f5'],
+    ];
+    const fight = 'exf4 Nxc4 fxe4 Rxe4 d5 Rxe7 Qxe7';
+    expect(details(fen, 'Nbd2', evals)).toMatchObject({
+      classification: 'blunder',
+      lines: [
+        ['played', fight],
+        ['best', 'b3 Nb6 Bg5 h6'],
+      ],
+      explanation: 'Blunder: this turns a balanced position into a worse position. b3 was best.',
+    });
+    expect(details(fen, 'Nbd2 Nxd2', evals)).toMatchObject({
+      classification: 'miss',
+      lines: [['best', fight]],
+      explanation: 'Miss: a chance to punish the last move. exf4 was best.',
+    });
+  });
+
   it('starts a Miss with the better line', () => {
     const hanging = '4k3/pppp1ppp/8/8/3Nn3/8/PPP2PPP/3RK3 b - - 0 1';
     const quiet = 'a7a6 a2a3 b7b6 b2b3';

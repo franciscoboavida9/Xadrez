@@ -28,7 +28,15 @@ export function viewOf(game: ParsedGame, { ply, line, at, tries }: Place) {
   const shown = played.at(-1) ?? null;
   return {
     side: line && { moves: line, at, start },
-    tries: line ? tries.filter((other) => startOf(other) === start) : [],
+    /**
+     * The lines to list, all in place of the same move: the open one and the user's other tries
+     * there, or in the game those instead of the move on the board.
+     */
+    tries: (line && !tries.includes(line) ? [...tries, line] : tries).filter((other) =>
+      line
+        ? startOf(other) === start
+        : startOf(other) === ply - 1 || (startOf(other) === ply && ply === game.moves.length),
+    ),
     shown,
     fen: shown?.fenAfter ?? game.initialFen,
     path: { start: game.initialFen, moves: played.map((move) => move.uci) },
@@ -52,24 +60,16 @@ export function toStep(game: ParsedGame, place: Place, step: number): Place {
 
 /**
  * Opens a line with its first `at` moves on the board. Moves that go on from the position on the
- * board continue the open line; others start where they say. `keep` is whether earlier tries stay.
+ * board continue the open line; others start where they say.
  */
-export function openLine(
-  game: ParsedGame,
-  place: Place,
-  moves: ParsedMove[],
-  at: number,
-  keep: boolean,
-): Place {
+export function openLine(game: ParsedGame, place: Place, moves: ParsedMove[], at: number): Place {
   if (!moves[0]) return place;
   const goesOn = moves[0].fenBefore === viewOf(game, place).fen;
   const before = goesOn && place.line ? place.line.slice(0, place.at) : [];
   const line = [...before, ...moves];
   const step = before.length + at;
 
-  const tries = keep
-    ? place.tries
-    : place.tries.filter((other) => other === place.line && beginsWith(other, line));
+  const { tries } = place;
   // The open line comes first: another one can begin with the same moves.
   const known = [place.line ?? [], ...tries].find((other) => beginsWith(other, line));
   if (known) return { ...place, line: known, at: step, tries };
@@ -82,12 +82,20 @@ export function openLine(
   };
 }
 
+/** Shows a line that is not the user's own: it is gone again once they leave it. */
+export function showLine(place: Place, line: ParsedMove[], at: number): Place {
+  const start = startOf(line);
+  // Back leads to the move it explains, or else to where the line leaves the game.
+  const near = place.ply === start || place.ply === start + 1;
+  return { ...place, line, at, ply: near ? place.ply : start };
+}
+
 /** Plays the user's own move. The next move of the game goes on in the game. */
-export function playMove(game: ParsedGame, place: Place, uci: string, keep: boolean): Place {
+export function playMove(game: ParsedGame, place: Place, uci: string): Place {
   const { fen, path } = viewOf(game, place);
   const ply = path.moves.length + 1;
   const moves = lineMoves(fen, [uci], ply);
   if (place.at === 0 && moves[0] && moves[0].uci === game.moves[ply - 1]?.uci)
     return toGame(game, place, ply);
-  return openLine(game, place, moves, 1, keep);
+  return openLine(game, place, moves, 1);
 }
