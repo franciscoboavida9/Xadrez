@@ -378,9 +378,6 @@ textarea.cl-field {
   min-height: calc(100dvh - 32px);
   padding-bottom: 16px;
 }
-.cl-alert ~ .cl-loading {
-  min-height: 0;
-}
 .cl-loading-board {
   /* Turned sideways, the board and the bar still fit. */
   width: min(100%, 100dvh - 168px);
@@ -418,9 +415,6 @@ textarea.cl-field {
     inset: 0;
     background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.18), transparent);
     animation: cl-sheen 1.6s linear infinite;
-  }
-  .cl-alert ~ .cl-loading > [role='progressbar']::after {
-    display: none;
   }
 }
 @keyframes cl-sheen {
@@ -775,9 +769,9 @@ textarea.cl-field {
   padding: 6px 16px 0;
 }
 .cl-engine {
-  --line: 34px;
+  --engine-line: 34px;
   flex-shrink: 0;
-  min-height: calc(var(--rows) * var(--line) + 12px);
+  min-height: calc(var(--rows) * var(--engine-line) + 12px);
   padding: 2px 16px 10px;
 }
 .cl-engine-line {
@@ -785,7 +779,7 @@ textarea.cl-field {
   grid-template-columns: 56px minmax(0, 1fr);
   gap: 8px;
   align-items: center;
-  height: var(--line);
+  height: var(--engine-line);
 }
 .cl-engine .cl-eval {
   min-width: 0;
@@ -900,7 +894,6 @@ textarea.cl-field {
 }
 @media (max-width: 480px) {
   .app {
-    gap: 10px;
     padding-inline: 12px;
   }
   .cl-title,
@@ -1066,14 +1059,14 @@ textarea.cl-field {
     display: none;
   }
   .cl-engine {
-    --line: calc(var(--card) / var(--rows));
+    --engine-line: calc(var(--card) / var(--rows));
     padding-block: 0;
   }
   .cl-engine .moves-side {
-    height: var(--line);
+    height: var(--engine-line);
   }
   .cl-engine .moves-side button {
-    min-height: var(--line);
+    min-height: var(--engine-line);
   }
 
   .board-box {

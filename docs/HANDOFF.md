@@ -48,7 +48,8 @@ or merge a PR, and ask before deploying.
   "Load more", live analysis, summary, review, back, refresh, Paste PGN, username, fast/deep.
 - Live sync with chess.com was checked on the parked version, which uses the same client. Avatars and
   flags were checked live on 13 December. Screenshots use saved games, so they show the grey pawn instead.
-- Not tested in Safari or on a real phone.
+- The phone screens were tested in Safari's engine (Playwright's WebKit) on Windows, not in Safari itself. Francisco
+  tried the version before them on an iPhone.
 
 | Timing (laptop, production build, 40-move game) | 19 December, evening     |
 | ----------------------------------------------- | ------------------------ |

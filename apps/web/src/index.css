@@ -298,14 +298,16 @@ button:disabled {
 }
 
 /* A finger leaves the last thing it touched hovered. */
-@media (hover: none) {
+@media (hover: none) and (max-width: 1023px) {
   :root {
     --move-hover: transparent;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before,
+  ::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

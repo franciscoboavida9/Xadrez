@@ -134,8 +134,8 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
 
 - **Loading**, while the game is analysed: the board runs through the game above a thick bar with the percentage, and
   nothing else. The first look fills the first 10%. The bar fills up before the summary comes by itself, and an
-  analysed game goes straight to the summary.
-- **Summary**: the same rows as on the PC. Up to 480 px wide it is tighter, so that everything from the graph to the
+  analysed game goes straight to the summary. If the analysis fails, the summary comes with what is known.
+- **Summary**: the same rows as on the PC, with a lower graph. Up to 480 px wide it is tighter, so that everything from the graph to the
   Elo fits above Start Review at 393x694. Accuracy and Elo are 28 px there, and the note under the Elo shows only as
   a warning.
 

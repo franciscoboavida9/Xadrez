@@ -193,7 +193,7 @@ function Loaded({
           </div>
         )}
         {screen === 'summary' ? (
-          stacked && !filled ? (
+          stacked && !filled && !error ? (
             <Loading ctl={ctl} />
           ) : (
             <Summary ctl={ctl} />
