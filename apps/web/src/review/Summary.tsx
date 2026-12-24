@@ -7,12 +7,11 @@ import {
   type EloEstimate,
   type PlayerStats,
 } from '@chess-review/core';
-import { Link } from 'react-router';
 import { useProfile } from '../library/profiles';
 import { ClassIcon, classColor, CLASS_LABEL, summaryClasses } from './classes';
 import { EvalGraph } from './EvalGraph';
 import { Icon } from './icons';
-import { PanelHead } from './PanelHead';
+import { BackToGames, PanelHead } from './PanelHead';
 import { Avatar } from './PlayerBar';
 import type { ReviewController } from './useReview';
 
@@ -45,14 +44,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
       data-provisional={!analysis.done}
       data-whole={analysis.whole}
     >
-      <PanelHead
-        title="Xadrez"
-        left={
-          <Link to="/" className="cl-tool" aria-label="Back to my games" title="Back to my games">
-            <Icon name="back" />
-          </Link>
-        }
-      />
+      <PanelHead title="Xadrez" left={<BackToGames />} />
       <div className="cl-title">
         <h2>
           {resultTitle(ctl)}

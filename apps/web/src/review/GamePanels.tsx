@@ -127,6 +127,14 @@ function Loaded({
 
   const reviewing = screen === 'review';
   const stacked = useStacked();
+  const { done } = data.analysis;
+  // The loading bar gets a moment to fill up before the summary comes.
+  const [filled, setFilled] = useState(done);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setFilled(true), 350);
+    return () => clearTimeout(timer);
+  }, [done]);
   const line = useLineReview(data, side?.moves ?? null);
   const [panel, setPanel] = useState<Panel>('review');
   const analysing = reviewing && panel === 'analysis';
@@ -185,7 +193,7 @@ function Loaded({
           </div>
         )}
         {screen === 'summary' ? (
-          stacked && !data.analysis.done ? (
+          stacked && !filled ? (
             <Loading ctl={ctl} />
           ) : (
             <Summary ctl={ctl} />

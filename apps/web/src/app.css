@@ -373,6 +373,65 @@ textarea.cl-field {
   font-weight: 700;
 }
 
+/* Phones, before the summary */
+.cl-loading {
+  min-height: calc(100dvh - 32px);
+  padding-bottom: 16px;
+}
+.cl-alert ~ .cl-loading {
+  min-height: 0;
+}
+.cl-loading-board {
+  /* Turned sideways, the board and the bar still fit. */
+  width: min(100%, 100dvh - 168px);
+  margin: auto auto 16px;
+}
+.cl-loading > [role='progressbar'] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 56px;
+  margin: 0 16px auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--button);
+}
+.cl-loading > [role='progressbar'] > span {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 300ms linear;
+}
+.cl-loading strong {
+  position: relative;
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+/* A sheen, so that it is alive while the engine loads too. */
+@media (prefers-reduced-motion: no-preference) {
+  .cl-loading > [role='progressbar']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.18), transparent);
+    animation: cl-sheen 1.6s linear infinite;
+  }
+  .cl-alert ~ .cl-loading > [role='progressbar']::after {
+    display: none;
+  }
+}
+@keyframes cl-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Summary rows: label, me, opponent */
 .cl-scroll {
   --avatar: clamp(56px, 8dvh, 80px);
@@ -849,12 +908,40 @@ textarea.cl-field {
   .cl-start {
     padding-inline: 16px;
   }
+  /* Everything up to the Elo fits above the button on a usual phone. */
+  .cl-scroll {
+    --avatar: clamp(48px, 7dvh, 80px);
+    padding-top: 8px;
+  }
+  .cl-summary-graph {
+    margin-bottom: clamp(8px, 1dvh, 20px);
+  }
+  .cl-summary-graph > * {
+    height: 56px !important;
+  }
+  .cl-players {
+    gap: 7px;
+    padding-bottom: clamp(8px, 1.2dvh, 20px);
+  }
+  .cl-count-row {
+    min-height: clamp(28px, 3.9dvh, 44px);
+  }
+  .cl-box {
+    font-size: 28px;
+  }
+  .cl-note:not([data-warning='true']) {
+    display: none;
+  }
+  .cl-start {
+    padding-block: 8px 12px;
+  }
   .cl-row {
     grid-template-columns: 86px minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 8px;
   }
   .cl-counts {
     --value-line: calc(50% + 47px);
+    margin-block: clamp(2px, 0.5dvh, 10px);
   }
   .cl-player strong {
     font-size: 14px;
