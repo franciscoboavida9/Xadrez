@@ -54,6 +54,8 @@ export function SideLine({
 }) {
   const [hovered, setHovered] = useState<{ index: number; box: DOMRect } | null>(null);
   const move = hovered && moves[hovered.index];
+  // The engine's new line can be shorter: a button that is gone never tells that the mouse left it.
+  if (hovered && !move) setHovered(null);
   return (
     <div className="moves-side">
       {moves.map((move, i) => {

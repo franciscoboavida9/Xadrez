@@ -693,12 +693,12 @@ textarea.cl-field {
 .cl-engine .cl-eval[data-ahead='white'] {
   background: #fff;
 }
-/* What does not fit wraps out of sight, so no move is cut in half. */
+/* What does not fit wraps out of sight, so no move is cut in half. `clip`: the Tab key cannot scroll to it. */
 .cl-engine .moves-side {
   height: 30px;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: clip;
   border: 0;
 }
 

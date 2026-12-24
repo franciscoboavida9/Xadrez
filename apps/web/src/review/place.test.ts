@@ -41,7 +41,24 @@ describe('showing a line', () => {
     const pv = lineMoves(fen, ['f1c4', 'g8f6', 'e4e5'], 5);
     const next = openLine(game, line, pv, 2);
     expect(text(next)).toBe('2: d4 exd4 Bc4 Nf6 | e5');
-    expect(tries(next)).toEqual(['d4 exd4 Qxd4', 'd4 exd4 Bc4 Nf6 e5']);
+    expect(tries(next)).toEqual(['d4 exd4 Bc4 Nf6 e5']);
+  });
+
+  it('keeps it only as far as it was played, so clicking on makes one line longer', () => {
+    let place = show(at(2), 'd2d4 e5d4 d1d4 b8c6', 2);
+    place = openLine(game, place, lineMoves(viewOf(game, place).fen, ['f1c4', 'g8f6'], 5), 1);
+    expect(tries(place)).toEqual(['d4 exd4 Bc4 Nf6']);
+    expect(tries(toGame(game, place, 3))).toEqual(['d4 exd4 Bc4']);
+  });
+
+  it('starts where it leaves the game', () => {
+    const line = show(at(2), 'g1f3 b8c6 d2d4 e5d4', 3);
+    expect(text(line)).toBe('4: d4 | exd4');
+    expect(tries(toGame(game, line, 5))).toEqual(['d4']);
+    expect(text(toGame(game, line, line.ply))).toBe('game 2');
+    // The game's own moves are the game.
+    expect(show(at(2), 'g1f3 b8c6 d2d4', 2)).toEqual(at(4));
+    expect(show(at(2), 'g1f3 b8c6', 2)).toEqual(at(4));
   });
 
   it('adds nothing the second time', () => {
@@ -108,7 +125,7 @@ describe('playing a move', () => {
   });
 
   it('keeps the earlier try', () => {
-    const line = show(at(2), 'd2d4 e5d4 d1d4', 2);
+    const line = toStep(game, play(at(2), 'd2d4 e5d4 d1d4'), 2);
     const kept = play(line, 'g1f3');
     expect(text(kept)).toBe('2: d4 exd4 Nf3 | ');
     expect(tries(kept)).toEqual(['d4 exd4 Qxd4', 'd4 exd4 Nf3']);

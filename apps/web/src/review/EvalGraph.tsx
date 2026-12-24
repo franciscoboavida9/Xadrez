@@ -51,7 +51,8 @@ export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: numb
       onPointerMove={(event) => {
         const target = plyAt(event);
         setHover(target);
-        if (event.buttons) jump(target);
+        // Only a drag that began here, not a piece that is dragged across.
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) jump(target);
       }}
       onPointerLeave={() => setHover(null)}
       style={{

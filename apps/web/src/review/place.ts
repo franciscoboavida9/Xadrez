@@ -8,7 +8,7 @@ export interface Place {
   line: ParsedMove[] | null;
   /** How many moves of the open line are on the board. */
   at: number;
-  /** Every line tried in this game, oldest first. None of them is the beginning of another. */
+  /** What was tried in this game, oldest first, as far as it was played. None of them is the beginning of another. */
   tries: ParsedMove[][];
 }
 
@@ -21,6 +21,12 @@ const startOf = (line: ParsedMove[]) => line[0]!.ply - 1;
 const beginsWith = (line: ParsedMove[], other: ParsedMove[]) =>
   other.every((move, i) => line[i]?.fenAfter === move.fenAfter);
 
+/** The tries with a line added, in the place of the one that it makes longer. */
+function withLine(tries: ParsedMove[][], line: ParsedMove[]): ParsedMove[][] {
+  const grown = tries.map((other) => (beginsWith(line, other) ? line : other));
+  return grown.includes(line) ? grown : [...tries, line];
+}
+
 /** Everything the page shows about a place. */
 export function viewOf(game: ParsedGame, { ply, line, at, tries }: Place) {
   const start = line ? startOf(line) : ply;
@@ -32,9 +38,9 @@ export function viewOf(game: ParsedGame, { ply, line, at, tries }: Place) {
      * The lines to list: the open one and the user's other tries from the same position, or in the
      * game those instead of the move on the board. At its end also those that go on from there.
      */
-    tries: (line && !tries.includes(line) ? [...tries, line] : tries).filter((other) =>
+    tries: (line ? withLine(tries, line) : tries).filter((other) =>
       line
-        ? startOf(other) === start && (other === line || !beginsWith(line, other))
+        ? startOf(other) === start
         : startOf(other) === ply - 1 || (startOf(other) === ply && ply === game.moves.length),
     ),
     shown,
@@ -59,26 +65,28 @@ export function toStep(game: ParsedGame, place: Place, step: number): Place {
 }
 
 /**
- * Opens a line with its first `at` moves on the board. Moves that go on from the position on the
- * board continue the open line; others start where they say.
+ * Opens a line with its first `at` moves on the board, and keeps those as a try. Moves that go on
+ * from the position on the board continue the open line; others start where they say.
  */
 export function openLine(game: ParsedGame, place: Place, moves: ParsedMove[], at: number): Place {
-  if (!moves[0]) return place;
-  const goesOn = moves[0].fenBefore === viewOf(game, place).fen;
-  const before = goesOn && place.line ? place.line.slice(0, place.at) : [];
-  const line = [...before, ...moves];
-  const step = before.length + at;
+  const [first] = moves;
+  if (!first) return place;
+  const goesOn = place.line && first.fenBefore === viewOf(game, place).fen;
+  const before = goesOn ? place.line!.slice(0, place.at) : [];
+  // Moves that the game has too are the game: a line starts where it leaves it.
+  const same = before.length ? 0 : moves.findIndex((m) => m.uci !== game.moves[m.ply - 1]?.uci);
+  if (same < 0 || at <= same) return toGame(game, place, first.ply - 1 + at);
+  const line = [...before, ...moves.slice(same)];
+  const step = before.length + at - same;
 
   const { tries } = place;
-  // The open line comes first: another one can begin with the same moves.
-  const known = [place.line ?? [], ...tries].find((other) => beginsWith(other, line));
-  if (known) return { ...place, line: known, at: step, tries };
-  const grown = tries.map((other) => (beginsWith(line, other) ? line : other));
+  const kept = line.slice(0, step);
   return {
     ...place,
-    line,
+    // The open line comes first: another one can begin with the same moves.
+    line: [place.line ?? [], ...tries].find((other) => beginsWith(other, line)) ?? line,
     at: step,
-    tries: grown.includes(line) ? grown : [...tries, line],
+    tries: tries.some((other) => beginsWith(other, kept)) ? tries : withLine(tries, kept),
   };
 }
 
@@ -98,9 +106,5 @@ export function showLine(place: Place, moves: ParsedMove[], at: number): Place {
 /** Plays the user's own move. The next move of the game goes on in the game. */
 export function playMove(game: ParsedGame, place: Place, uci: string): Place {
   const { fen, path } = viewOf(game, place);
-  const ply = path.moves.length + 1;
-  const moves = lineMoves(fen, [uci], ply);
-  if (place.at === 0 && moves[0] && moves[0].uci === game.moves[ply - 1]?.uci)
-    return toGame(game, place, ply);
-  return openLine(game, place, moves, 1);
+  return openLine(game, place, lineMoves(fen, [uci], path.moves.length + 1), 1);
 }
