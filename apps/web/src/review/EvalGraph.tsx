@@ -27,6 +27,7 @@ export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: numb
     return Math.max(0, Math.min(last, Math.round(((event.clientX - box.left) / box.width) * last)));
   };
   const dots = review.moves.filter((move) => KEY_CLASSES.includes(move.classification));
+  const now = review.evals[ply];
   const type = review.moves[ply - 1]?.classification;
   const marker = type ? classColor(type) : 'var(--muted)';
   const left = (p: number) => `${last ? (p / last) * 100 : 0}%`;
@@ -42,7 +43,7 @@ export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: numb
       aria-valuemin={0}
       aria-valuemax={last}
       aria-valuenow={ply}
-      aria-valuetext={`Move ${ply} of ${last}, evaluation ${formatScore(ctl.score)}`}
+      aria-valuetext={`Move ${ply} of ${last}${now ? `, evaluation ${formatScore(now.lines[0].score)}` : ''}`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         jump(plyAt(event));

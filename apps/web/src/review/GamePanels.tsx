@@ -34,8 +34,9 @@ export function GamePanels({ id }: { id: string }) {
     ]);
     return { record, analysis, rating, book };
   }, [id, strength]);
-  const record = loaded?.record;
-  const game = useMemo(() => record && parsePgn(record.pgn), [record]);
+  // By its text: the record is read again when the analysis is saved, the game stays the same.
+  const pgn = loaded?.record?.pgn;
+  const game = useMemo(() => (pgn === undefined ? undefined : parsePgn(pgn)), [pgn]);
   const unrated = Boolean(game && needsMaia(game));
   const { live, error, retry, finished } = useAnalysis(
     id,
@@ -104,7 +105,7 @@ function Loaded({
   onRetry: () => void;
 }) {
   const ctl = useReview(data);
-  const { screen, record, game, ply, last, fen } = ctl;
+  const { screen, record, game, ply, last, fen, side } = ctl;
   // On a phone both screens are longer than the window, so each one starts at its top.
   useEffect(() => {
     scrollTo(0, 0);
@@ -117,8 +118,8 @@ function Loaded({
       name={record[color].name}
       rating={record[color].rating}
       lookUp={ctl.lookUp}
-      seconds={clockAt(game, ply, color)}
-      toMove={toMove === color && ply < last}
+      seconds={clockAt(game, side?.start ?? ply, color)}
+      toMove={toMove === color && (side !== null || ply < last)}
     />
   );
   return (
