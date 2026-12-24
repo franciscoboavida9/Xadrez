@@ -193,6 +193,6 @@ export function headline({ current }: Pick<ReviewController, 'current'>): string
     case 'book':
       return `${move.san} is a book move`;
     default:
-      return `${CLASS_LABEL[review.classification]} — ${review.bestMove?.san ?? 'another move'} was best`;
+      return `${CLASS_LABEL[review.classification]} — ${review.best?.san ?? 'another move'} was best`;
   }
 }

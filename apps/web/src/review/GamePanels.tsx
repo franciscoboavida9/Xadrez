@@ -133,7 +133,7 @@ function Loaded({
           score={ctl.score}
           move={shown?.move ?? null}
           type={type}
-          best={type === 'book' ? null : (shown?.review?.bestMove?.uci ?? null)}
+          best={type === 'book' ? null : (shown?.review?.best?.uci ?? null)}
           side={false}
           bars={{ white: bar('white'), black: bar('black') }}
         />

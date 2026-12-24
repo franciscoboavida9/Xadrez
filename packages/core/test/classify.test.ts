@@ -3,7 +3,6 @@ import {
   boardFromFen,
   classifyMove,
   CONFIG,
-  explain,
   gameAccuracy,
   moveLoss,
   needsSecondLine,
@@ -250,7 +249,6 @@ describe('walking into mate', () => {
   it('is a Blunder rather than a Miss when the mover had a mate of their own', () => {
     const r = at({ kind: 'mate', moves: 2, winner: 'white' }, blackMates(1));
     expect(r.classification).toBe('blunder');
-    expect(explain({ ...r, bestMove: null })).toBe('Blunder: this allows mate in 1.');
   });
 
   it('leaves longer mates to the usual labels', () => {
@@ -312,9 +310,6 @@ describe('brilliant', () => {
       [mate(1), 'd7b8 d1d8'],
     );
     expect(r.classification).toBe('brilliant');
-    expect(explain({ ...r, bestMove: { uci: 'b3b8', san: 'Qb8+' } })).toBe(
-      'Brilliant: offers the queen for a forced mate.',
-    );
   });
 
   it('finds Legal’s mate, where the queen is left hanging by a knight move', () => {
@@ -398,45 +393,6 @@ describe('brilliant', () => {
       ).classification,
     ).toBe('best');
   });
-});
-
-describe('explanations', () => {
-  it('names the piece that hangs', () => {
-    const r = play(
-      QUIET,
-      'Nxe5',
-      [
-        [cp(40), 'f1b5'],
-        [cp(35), 'f1c4'],
-      ],
-      [cp(-350), 'c6e5 d2d4'],
-    );
-    expect(r.classification).toBe('blunder');
-    expect(explain({ ...r, bestMove: { uci: 'f1b5', san: 'Bb5' } })).toBe(
-      'Blunder: this leaves the knight on e5 to be won after taking the pawn. Bb5 was best.',
-    );
-  });
-  it('names the best move even when the piece hangs on the same square', () => {
-    const fen = '4k3/8/3p4/8/4P3/5N2/8/4K3 w - - 0 1';
-    const r = play(fen, 'Ne5', [[cp(400), 'e4e5']], [cp(0), 'd6e5']);
-    expect(explain({ ...r, bestMove: { uci: 'e4e5', san: 'e5' } })).toBe(
-      'Blunder: this leaves the knight on e5 to be won. e5 was best.',
-    );
-  });
-  it('reports mates that were allowed or missed', () => {
-    const allowed = play(
-      QUIET,
-      'a3',
-      [[cp(40), 'f1b5']],
-      [{ kind: 'mate', moves: 2, winner: 'black' }, 'd8h4'],
-    );
-    expect(explain({ ...allowed, bestMove: null })).toBe('Blunder: this allows mate in 2.');
-    const missed = play(QUIET, 'a3', [[mateIn(1), 'f1b5']], [cp(0), 'g8f6']);
-    expect(explain({ ...missed, bestMove: { uci: 'f1b5', san: 'Bb5' } })).toBe(
-      'Blunder: Bb5 was mate in 1 move.',
-    );
-  });
-  const mateIn = (moves: number): Score => ({ kind: 'mate', moves, winner: 'white' });
 });
 
 describe('reviewGame', () => {

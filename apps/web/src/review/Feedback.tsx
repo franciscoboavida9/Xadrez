@@ -4,21 +4,11 @@ import { ClassIcon } from './classes';
 import { Icon } from './icons';
 import { headline, numbered, type ReviewController } from './useReview';
 
-const LINE_LENGTH = 8;
+const LINE_LABEL = { played: 'After it', best: 'Best line', other: 'Second best' };
 
-/** Numbers a line of moves that starts where `move` was played: "13… Nxe4 14. Bb4 Re8". */
-function lineText(move: ParsedMove, line: string[]): string {
-  const offset = move.color === 'white' ? 0 : 1;
-  return line
-    .slice(0, LINE_LENGTH)
-    .map((san, i) => {
-      const white = (i + offset) % 2 === 0;
-      if (!white && i > 0) return san;
-      const moveNumber = move.moveNumber + Math.floor((i + offset) / 2);
-      return numbered({ moveNumber, color: white ? 'white' : 'black', san });
-    })
-    .join(' ');
-}
+/** Numbers a line of moves: "13… Nxe4 14. Bb4 Re8". */
+const lineText = (line: ParsedMove[]): string =>
+  line.map((move, i) => (move.color === 'white' || i === 0 ? numbered(move) : move.san)).join(' ');
 
 /** The only place with words about a move: verdict, eval and, on demand, the explanation. */
 export function Feedback({ ctl }: { ctl: ReviewController }) {
@@ -55,12 +45,12 @@ export function Feedback({ ctl }: { ctl: ReviewController }) {
         {explained && current && review && (
           <div className="cl-explanation" key={ply}>
             <p>{review.explanation}</p>
-            {review.bestLine.length > 0 && (
-              <p>
-                <span className="cl-line-label">Best line</span>
-                {lineText(current.move, review.bestLine)}
+            {review.lines.map(({ kind, moves }) => (
+              <p key={kind}>
+                <span className="cl-line-label">{LINE_LABEL[kind]}</span>
+                {lineText(moves)}
               </p>
-            )}
+            ))}
           </div>
         )}
       </div>
