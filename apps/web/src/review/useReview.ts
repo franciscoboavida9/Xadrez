@@ -15,7 +15,8 @@ import {
 } from '@chess-review/core';
 import type { GameRecord } from '../storage';
 import { CLASS_LABEL } from './classes';
-import { openLine, playMove, showLine, START, toGame, toStep, viewOf, type Place } from './place';
+import { openLine, showLine, START, toGame, toStep, viewOf, type Place } from './place';
+import { canRetry, leaveRetry, playTry, startRetry } from './retry';
 
 export interface ReviewData {
   record: GameRecord;
@@ -50,16 +51,23 @@ export function useReview(data: ReviewData, from: number | null) {
   const [screen, setScreen] = useState<'summary' | 'review'>(from ? 'review' : 'summary');
   const [place, setPlace] = useState(() => (from ? toGame(game, START, from) : START));
   const [flipped, setFlipped] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  /** The step where autoplay stops: none ahead while it is off. */
+  const [playTo, setPlayTo] = useState(0);
   const { ply } = place;
   const view = useMemo(() => viewOf(game, place), [game, place]);
   const { canNext } = view;
 
-  /** Any move around made by the user: also stops autoplay, unless it starts it. */
-  const act = useCallback((change: (place: Place) => Place, autoplay = false) => {
-    setPlaying(autoplay);
-    setPlace(change);
+  /** Any change made by the user: also stops autoplay, unless it starts it. */
+  const change = useCallback((to: (place: Place) => Place, playTo = 0) => {
+    setPlayTo(playTo);
+    setPlace(to);
   }, []);
+  /** Any move around. It ends a retry. */
+  const act = useCallback(
+    (to: (place: Place) => Place, playTo = 0) =>
+      change((place) => to({ ...place, retry: null }), playTo),
+    [change],
+  );
   const actions = useMemo(() => {
     const step = (target: (now: number) => number) => () =>
       act((place) => toStep(game, place, target(stepOf(place))));
@@ -70,19 +78,27 @@ export function useReview(data: ReviewData, from: number | null) {
       previous: step((now) => now - 1),
       next: step((now) => now + 1),
       end: step(() => Infinity),
-      back: () => act((place) => toGame(game, place, place.ply)),
-      play: (uci: string) => act((place) => playMove(game, place, uci)),
+      back: () => change((place) => leaveRetry(game, place)),
+      play: (uci: string) => change((place) => playTry(game, place, uci)),
+      /** The position before a move of the game, to look for a better one; again after a try. */
+      retryMove: (ply: number) => change((place) => startRetry(game, place, ply)),
+      hint: () =>
+        change((place) => ({
+          ...place,
+          retry: place.retry && { ...place.retry, hints: place.retry.hints + 1 },
+        })),
       /** Opens a line that hangs from the game or the open line, with `at` of its moves on the board. */
       showLine: (line: ParsedMove[], at: number, autoplay = false) =>
-        act((place) => showLine(place, line, at), autoplay),
+        act((place) => showLine(place, line, at), autoplay ? line.length : 0),
       /** Goes on from the position on the board with moves of the engine. */
       follow: (moves: ParsedMove[], at: number) => act((place) => openLine(game, place, moves, at)),
     };
-  }, [act, game]);
+  }, [act, change, game]);
   const { jump } = actions;
   const flip = useCallback(() => setFlipped((value) => !value), []);
-  const isPlaying = playing && canNext;
-  const togglePlay = () => act((place) => (canNext ? place : toStep(game, place, 0)), !isPlaying);
+  const isPlaying = canNext && stepOf(place) < playTo;
+  const togglePlay = () =>
+    act((place) => (canNext ? place : toStep(game, place, 0)), isPlaying ? 0 : Infinity);
   useEffect(() => {
     if (!isPlaying) return;
     const timer = setTimeout(
@@ -119,8 +135,12 @@ export function useReview(data: ReviewData, from: number | null) {
       const action = keys[event.key];
       if (!action) return;
       event.preventDefault();
-      if (screen === 'summary' && event.key.startsWith('Arrow')) setScreen('review');
-      action();
+      // After the event: React draws every key at once otherwise, and the board sets its state again after
+      // each drawing. With keys coming faster than that settles, React takes it for an endless loop.
+      setTimeout(() => {
+        if (screen === 'summary' && event.key.startsWith('Arrow')) setScreen('review');
+        action();
+      });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -158,6 +178,9 @@ export function useReview(data: ReviewData, from: number | null) {
     showSummary: from ? null : showSummary,
     ply,
     last,
+    place,
+    /** Not before the analysis is done: the best move can still change. */
+    canRetry: data.analysis.done && canRetry(place, review.moves[ply - 1]?.classification),
     playing: isPlaying,
     togglePlay,
     orientation: flipped ? otherColor(base) : base,

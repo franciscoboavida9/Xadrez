@@ -65,6 +65,7 @@ const coordinate: CSSProperties = {
 const LOOK = {
   id: 'review',
   pieces: PIECES,
+  // The board's own arrows can stay half drawn, change colour with Shift, and mark no squares.
   allowDrawingArrows: false,
   animationDurationInMs: 180,
   // A click with a slightly moving hand is still a click.
@@ -89,6 +90,8 @@ const DOT =
   'radial-gradient(circle closest-side, var(--board-target) 32%, transparent calc(32% + 1px))';
 const RING =
   'radial-gradient(circle closest-side, transparent 80%, var(--board-target) calc(80% + 1px) 97%, transparent 100%)';
+const MARK =
+  'radial-gradient(circle closest-side, transparent 78%, var(--arrow-drawn) calc(78% + 1px) 94%, transparent calc(94% + 1px))';
 
 interface BoardProps {
   fen: string;
@@ -119,8 +122,21 @@ export const Board = memo(function Board({
   const [promoting, setPromoting] = useState<string | null>(null);
   /** The position after a drop: the piece is there already, so it must not slide. */
   const [dropped, setDropped] = useState<string | null>(null);
+  /** What the user drew with the right mouse button: "e2e4" for an arrow, "e4e4" for a marked square. */
+  const [drawn, setDrawn] = useState<string[]>([]);
+  /** Where the right mouse button went down. */
+  const drawnFrom = useRef<string | null>(null);
+  useEffect(() => {
+    // Comes after the square's own event, and also when the button is let go outside the board.
+    const forget = () => {
+      drawnFrom.current = null;
+    };
+    addEventListener('mouseup', forget);
+    return () => removeEventListener('mouseup', forget);
+  }, []);
   if (shownFen !== fen) {
     setShownFen(fen);
+    setDrawn([]);
     setPicked(null);
     setPromoting(null);
     if (dropped !== fen) setDropped(null);
@@ -137,8 +153,14 @@ export const Board = memo(function Board({
         endSquare: best.slice(2, 4),
         color: 'var(--arrow-best)',
       });
+    for (const squares of drawn) {
+      const [startSquare, endSquare] = [squares.slice(0, 2), squares.slice(2)];
+      const taken = list.some((a) => a.startSquare === startSquare && a.endSquare === endSquare);
+      if (startSquare !== endSquare && !taken)
+        list.push({ startSquare, endSquare, color: 'var(--arrow-drawn)' });
+    }
     return list;
-  }, [move, best]);
+  }, [move, best, drawn]);
 
   const squareStyles: Record<string, CSSProperties> = {};
   /** The last one painted is on top. */
@@ -151,6 +173,8 @@ export const Board = memo(function Board({
     for (const square of [move.from, move.to])
       paint(square, fill(`color-mix(in srgb, ${color} 50%, transparent)`));
   }
+  for (const squares of drawn)
+    if (squares.slice(0, 2) === squares.slice(2)) paint(squares.slice(2), MARK);
   if (picked) {
     paint(picked, fill('var(--board-picked)'));
     const targets = new Map(movesFrom(fen, picked).map(({ to, capture }) => [to, capture]));
@@ -192,6 +216,20 @@ export const Board = memo(function Board({
             onPieceDrop: ({ sourceSquare, targetSquare }) => {
               if (targetSquare) play(sourceSquare, targetSquare, true);
               return false;
+            },
+            onSquareMouseDown: ({ square }, { button }) => {
+              drawnFrom.current = button === 2 ? square : null;
+              if (button === 0 && drawn.length > 0) setDrawn([]);
+            },
+            // Doing it again takes it away.
+            onSquareMouseUp: ({ square }, { button }) => {
+              if (button !== 2 || !drawnFrom.current) return;
+              const squares = drawnFrom.current + square;
+              setDrawn(
+                drawn.includes(squares)
+                  ? drawn.filter((other) => other !== squares)
+                  : [...drawn, squares],
+              );
             },
             onSquareClick: ({ square }) => {
               if (picked && play(picked, square)) return;
