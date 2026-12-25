@@ -26,6 +26,9 @@ const EMPTY: QueueState = {
   paused: false,
 };
 
+/** After so many failures in a row it is the engine, not the games: the rest waits. */
+const MOST_FAILURES = 3;
+
 type Analyse = (id: string, strength: Strength, signal: AbortSignal) => Promise<void>;
 
 /**
@@ -50,8 +53,10 @@ export class AnalysisQueue {
   add(ids: readonly string[]): void {
     const before = this.state.waiting.length ? this.state : { ...EMPTY, paused: this.state.paused };
     const waiting = [...new Set([...before.waiting, ...ids])];
-    const added = waiting.length - before.waiting.length;
-    this.update({ ...before, waiting, total: before.total + added });
+    // One that failed gets another chance, and counts once.
+    const failed = before.failed.filter((id) => !waiting.includes(id));
+    const total = before.done + failed.length + waiting.length;
+    this.update({ ...before, waiting, failed, total });
     void this.run();
   }
 
@@ -84,6 +89,7 @@ export class AnalysisQueue {
   private async run(): Promise<void> {
     if (this.running) return;
     this.running = true;
+    let failures = 0;
     for (;;) {
       const [id] = this.state.waiting;
       if (!id || this.state.paused || this.holds.size > 0) break;
@@ -103,9 +109,11 @@ export class AnalysisQueue {
       const { waiting, done } = this.state;
       // Cancelled just as it finished.
       if (waiting[0] !== id) continue;
+      failures = failed ? failures + 1 : 0;
       this.update({
         waiting: waiting.slice(1),
         ...(failed ? { failed: [...this.state.failed, id] } : { done: done + 1 }),
+        ...(failures === MOST_FAILURES && { paused: true }),
       });
     }
     this.running = false;

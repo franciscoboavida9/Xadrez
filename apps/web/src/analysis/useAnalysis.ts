@@ -9,8 +9,8 @@ const REDRAW_MS = 200;
 
 /**
  * Analyses a game while it is on screen, if `wanted`. Leaving the game stops the analysis, and games
- * in the background wait for it. Used by
- * a component that shows one game at one strength, so nothing here is reset for another.
+ * in the background wait for it. Used by a component that shows one game at one strength, so nothing
+ * here is reset for another.
  * `finished`: this visit's run is over, with the rating that is saved now, or null if the model
  * failed or was not needed. The page's own copy from the store can be a moment behind.
  * `error`: the engine failed on this visit; gone while it is tried again.

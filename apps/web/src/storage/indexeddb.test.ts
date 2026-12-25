@@ -47,6 +47,21 @@ describe('GameStore', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it('does not disturb an open game with the results of others', async () => {
+    const open = vi.fn();
+    const list = vi.fn();
+    store.subscribe(open, '1');
+    const stop = store.subscribe(list);
+    await store.putAnalysis(analysis('2'));
+    expect([open, list].map((f) => f.mock.calls.length)).toEqual([0, 1]);
+    await store.putAnalysis(analysis('1'));
+    await store.addGames([game('3')]);
+    expect([open, list].map((f) => f.mock.calls.length)).toEqual([2, 3]);
+    stop();
+    await store.putAnalysis(analysis('1'));
+    expect([open, list].map((f) => f.mock.calls.length)).toEqual([3, 3]);
+  });
+
   it('lists only games from a given moment on', async () => {
     await store.addGames([game('old', { playedAt: 1 }), game('new', { playedAt: 5 })]);
     expect((await store.listGames(5)).map((g) => g.id)).toEqual(['new']);

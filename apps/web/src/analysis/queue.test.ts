@@ -68,6 +68,30 @@ describe('the queue', () => {
     expect(state()).toBe('a [a] 0/1 failed []');
   });
 
+  it('counts a failed game once when it is added again before the others are done', async () => {
+    queue.add(['a', 'b']);
+    await finish(new Error('engine broke'));
+    queue.add(['a']);
+    expect(state()).toBe('b [b a] 0/2 failed []');
+  });
+
+  it('pauses when game after game fails, and starts counting again', async () => {
+    const broken = new Error('engine does not load');
+    queue.add(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+    await finish(broken);
+    await finish(broken);
+    await finish();
+    await finish(broken);
+    await finish(broken);
+    expect(queue.getState().paused).toBe(false);
+    await finish(broken);
+    expect(queue.getState().paused).toBe(true);
+    expect(state()).toBe('- [g] 1/7 failed [a b d e f]');
+    queue.resume();
+    await finish(broken);
+    expect(queue.getState().paused).toBe(false);
+  });
+
   it('pauses in the middle of a game, and goes on with the same one', async () => {
     queue.add(['a', 'b']);
     queue.pause();
