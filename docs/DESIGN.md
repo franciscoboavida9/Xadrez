@@ -8,7 +8,8 @@
 do not change them unless asked.
 
 In the summary: counts keep their class colour when they are 0, and each player is a column of name,
-picture (green edge for the winner) and accuracy, without the rating.
+picture (green edge for the winner) and accuracy, without the rating. On the PC everything down to the Elo
+fits without scrolling from 650px of window height, also with a row for Brilliant.
 
 ## Guidance from Francisco
 
