@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   clockAt,
   describeMove,
@@ -27,9 +27,13 @@ import { Review, type Panel } from './Review';
 import { Summary } from './Summary';
 import { useReview, type OnBoard, type ReviewData } from './useReview';
 
-/** Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. */
+/**
+ * Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. With
+ * `?ply=` in the address it goes straight to the review of that move.
+ */
 export function GamePanels({ id }: { id: string }) {
   const { username, strength } = useSettings();
+  const from = Number(useSearchParams()[0].get('ply')) || null;
   const loaded = useStored(
     async () => {
       const [record, analysis, rating, book] = await Promise.all([
@@ -110,19 +114,21 @@ export function GamePanels({ id }: { id: string }) {
         </Link>
       </section>
     );
-  return <Loaded data={data} error={error} onRetry={retry} />;
+  return <Loaded data={data} from={from} error={error} onRetry={retry} />;
 }
 
 function Loaded({
   data,
+  from,
   error,
   onRetry,
 }: {
   data: ReviewData;
+  from: number | null;
   error: string | null;
   onRetry: () => void;
 }) {
-  const ctl = useReview(data);
+  const ctl = useReview(data, from);
   const { screen, record, game, ply, last, fen, side } = ctl;
   // On a phone both screens are longer than the window, so each one starts at its top.
   useEffect(() => {

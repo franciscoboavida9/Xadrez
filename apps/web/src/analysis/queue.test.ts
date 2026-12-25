@@ -143,6 +143,24 @@ describe('the queue', () => {
     expect(state()).toBe('a [a b] 0/2 failed []');
   });
 
+  it('counts the time of a game with that before an interruption, and not of failed ones', async () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    queue.add(['a', 'b']);
+    now = 4000;
+    queue.pause();
+    await settle();
+    now = 60_000;
+    queue.resume();
+    now = 63_000;
+    await finish();
+    expect(queue.getState().seconds).toBe(7);
+    now = 90_000;
+    await finish(new Error('broken'));
+    expect(queue.getState().seconds).toBe(7);
+    vi.mocked(performance.now).mockRestore();
+  });
+
   it('does not go on after a hold when it was paused', async () => {
     queue.add(['a']);
     const release = queue.hold();

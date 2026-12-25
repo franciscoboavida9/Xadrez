@@ -282,7 +282,7 @@ function PromotionPicker({
 }
 
 /** Pins something to the top-right corner of a square, kept inside the board. */
-function SquareBadge({
+export function SquareBadge({
   square,
   orientation,
   children,

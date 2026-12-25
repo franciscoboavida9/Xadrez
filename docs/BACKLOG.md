@@ -32,14 +32,13 @@ Small things seen while testing, not fixed:
 
 ## Game list and statistics
 
-| Feature                                      | State | Where on the parked branch                               |
-| -------------------------------------------- | ----- | -------------------------------------------------------- |
-| Trend charts (accuracy and Elo over time)    | Works | `apps/web/src/library/Trends.tsx`                        |
-| Worst blunders this month                    | Works | `apps/web/src/library/LibraryPage.tsx` (`WorstBlunders`) |
-| Elo of analysed games in the list            | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)       |
-| "Load full history"                          | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`        |
-| Batch analysis with pause, resume and cancel | Works | `apps/web/src/analysis/queue.ts`, `BatchPanel`           |
-| Backup export and import                     | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts`  |
+Trend charts, worst blunders and analysing many games came back as the Progress tab (25 December).
+
+| Feature                           | State | Where on the parked branch                              |
+| --------------------------------- | ----- | ------------------------------------------------------- |
+| Elo of analysed games in the list | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)      |
+| "Load full history"               | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`       |
+| Backup export and import          | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts` |
 
 ## Review
 

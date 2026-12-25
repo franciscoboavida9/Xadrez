@@ -7,6 +7,7 @@ import type {
   MonthRecord,
   ProfileRecord,
   RatingRecord,
+  ResultRecord,
 } from './types';
 
 class Database extends Dexie {
@@ -18,6 +19,7 @@ class Database extends Dexie {
   partials!: Dexie.Table<PartialRecord, [string, number]>;
   months!: EntityTable<MonthRecord, 'id'>;
   profiles!: EntityTable<ProfileRecord, 'username'>;
+  results!: EntityTable<ResultRecord, 'key'>;
 
   constructor(name: string) {
     super(name);
@@ -35,6 +37,7 @@ class Database extends Dexie {
       .upgrade((tx) => tx.table('analyses').clear());
     // Engine results are also saved one position at a time, so a game that was left carries on.
     this.version(3).stores({ partials: '[key+index]' });
+    this.version(4).stores({ results: 'key' });
   }
 }
 
@@ -85,9 +88,8 @@ export class GameStore {
   }
 
   getAnalysis = (key: string) => this.db.analyses.get(key);
-  /** The ones that exist, in no fixed relation to `keys`. */
-  getAnalyses = async (keys: string[]): Promise<AnalysisRecord[]> =>
-    (await this.db.analyses.bulkGet(keys)).filter((analysis) => analysis !== undefined);
+  /** Of every finished analysis. */
+  listAnalysisKeys = (): Promise<string[]> => this.db.analyses.toCollection().primaryKeys();
   /** Saves a finished analysis, and forgets the positions that were saved on the way. */
   async putAnalysis(analysis: AnalysisRecord): Promise<void> {
     await this.db.transaction('rw', this.db.analyses, this.db.partials, async () => {
@@ -124,6 +126,11 @@ export class GameStore {
     await this.db.ratings.put({ key: ratingKey(gameId), gameId, maia, updatedAt: Date.now() });
     this.changed(gameId);
   }
+
+  /** The ones that exist, in no fixed relation to `keys`. */
+  getResults = async (keys: string[]): Promise<ResultRecord[]> =>
+    (await this.db.results.bulkGet(keys)).filter((result) => result !== undefined);
+  putResult = async (result: ResultRecord) => void (await this.db.results.put(result));
 
   /** Every month fetched so far. */
   listMonths = () => this.db.months.toArray();

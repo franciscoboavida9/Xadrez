@@ -46,6 +46,16 @@ export function outcomeFor(game: GameInfo, color: Color): Outcome {
   return (game.result === '1-0') === (color === 'white') ? 'win' : 'loss';
 }
 
+/** The day it was played: "22 Dec", with the year when that is not this one. */
+export function dayOf(game: GameInfo): string {
+  const played = new Date(game.playedAt);
+  return played.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(played.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+  });
+}
+
 export function formatTimeControl(timeControl: string | null): string {
   if (!timeControl) return '';
   const daily = /^1\/(\d+)$/.exec(timeControl);

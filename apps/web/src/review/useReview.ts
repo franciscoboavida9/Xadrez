@@ -42,12 +42,13 @@ const stepOf = (place: Place) => (place.line ? place.at : place.ply);
 
 /**
  * Everything the review needs: where we are in the game or in a side line, and how to move around.
+ * It starts with the summary, or `from` a move of the game.
  */
-export function useReview(data: ReviewData) {
+export function useReview(data: ReviewData, from: number | null) {
   const { record, game, review, me } = data;
   const last = game.moves.length;
-  const [screen, setScreen] = useState<'summary' | 'review'>('summary');
-  const [place, setPlace] = useState(START);
+  const [screen, setScreen] = useState<'summary' | 'review'>(from ? 'review' : 'summary');
+  const [place, setPlace] = useState(() => (from ? toGame(game, START, from) : START));
   const [flipped, setFlipped] = useState(false);
   const [playing, setPlaying] = useState(false);
   const { ply } = place;
@@ -153,7 +154,8 @@ export function useReview(data: ReviewData) {
     lookUp: record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/')),
     screen,
     startReview,
-    showSummary,
+    /** Null when the game was opened at a move: then the way back is where the user came from. */
+    showSummary: from ? null : showSummary,
     ply,
     last,
     playing: isPlaying,

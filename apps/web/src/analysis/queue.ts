@@ -12,6 +12,8 @@ export interface QueueState {
   /** Of all games since the queue was last empty. */
   total: number;
   done: number;
+  /** What the done ones took together. */
+  seconds: number;
   /** Games that could not be analysed. They can be added again. */
   failed: readonly string[];
   paused: boolean;
@@ -22,6 +24,7 @@ const EMPTY: QueueState = {
   waiting: [],
   total: 0,
   done: 0,
+  seconds: 0,
   failed: [],
   paused: false,
 };
@@ -41,6 +44,8 @@ export class AnalysisQueue {
   private readonly holds = new Set<symbol>();
   private controller = new AbortController();
   private running = false;
+  /** What the current game took so far, also before it was interrupted. */
+  private spent = { id: '', seconds: 0 };
 
   constructor(private readonly analyse: Analyse) {}
 
@@ -90,12 +95,15 @@ export class AnalysisQueue {
     if (this.running) return;
     this.running = true;
     let failures = 0;
+
     for (;;) {
       const [id] = this.state.waiting;
       if (!id || this.state.paused || this.holds.size > 0) break;
       const { signal } = (this.controller = new AbortController());
       this.update({ current: id });
       let failed = false;
+      const start = performance.now();
+      if (this.spent.id !== id) this.spent = { id, seconds: 0 };
       try {
         let strength;
         // With other settings since, the list looks for another analysis: that one is made too.
@@ -105,14 +113,18 @@ export class AnalysisQueue {
         if (signal.aborted) continue;
         console.warn('Game', id, 'could not be analysed:', error);
         failed = true;
+      } finally {
+        this.spent.seconds += (performance.now() - start) / 1000;
       }
-      const { waiting, done } = this.state;
+      const { waiting, done, seconds } = this.state;
       // Cancelled just as it finished.
       if (waiting[0] !== id) continue;
       failures = failed ? failures + 1 : 0;
       this.update({
         waiting: waiting.slice(1),
-        ...(failed ? { failed: [...this.state.failed, id] } : { done: done + 1 }),
+        ...(failed
+          ? { failed: [...this.state.failed, id] }
+          : { done: done + 1, seconds: seconds + this.spent.seconds }),
         ...(failures === MOST_FAILURES && { paused: true }),
       });
     }

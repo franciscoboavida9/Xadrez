@@ -6,15 +6,15 @@ import { Avatar, Flag } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
 import { Tabs } from '../review/Tabs';
 import type { ByColor } from '@chess-review/core';
-import { useSettings } from '../settings';
+import { useQueue } from '../analysis/queue';
 import { useStacked } from '../stacked';
-import { store, type GameInfo } from '../storage';
+import type { GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
-import { ownAccuracies } from './accuracy';
 import { Filters, SPEED } from './Filters';
 import { PgnForm, SettingsForm } from './forms';
 import {
   colorOf,
+  dayOf,
   formatTimeControl,
   matches,
   NO_FILTER,
@@ -26,7 +26,10 @@ import { Glyph } from './glyphs';
 import { createJobs, shared, whileVisible } from './jobs';
 import { left } from './left';
 import { useProfile } from './profiles';
-import { olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
+import { Progress } from './Progress';
+import { useResults } from './results';
+import { gamesSince, olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
+import type { WorstBlunder } from './trend';
 
 const TABS = [
   { name: '/', label: 'Games', icon: 'games' },
@@ -34,7 +37,14 @@ const TABS = [
 ] as const;
 
 /** Step 1: pick a game, or look at how all of them went. */
-export function GameList({ username }: { username: string }) {
+export function GameList({
+  username,
+  onBlunder,
+}: {
+  username: string;
+  /** The blunder for the big board, or null for none. */
+  onBlunder: (blunder: WorstBlunder | null) => void;
+}) {
   const path = useLocation().pathname === '/progress' ? '/progress' : '/';
   const navigate = useNavigate();
   const listed = path === '/';
@@ -42,10 +52,8 @@ export function GameList({ username }: { username: string }) {
   const [filter, setFilter] = useState(left.username === username ? left.filter : NO_FILTER);
   const { games, busy, status, hasMore, sync, loadMore } = useGames(username, filter);
   const shown = games?.filter((game) => matches(game, filter, username));
-  const { strength } = useSettings();
-  const analysed = useKept(
-    useStored(async () => games && ownAccuracies(games, strength), [games, strength]),
-  );
+  const results = useResults(games);
+  const { total, waiting } = useQueue();
   const [open, setOpen] = useState<'settings' | 'pgn' | null>(null);
   /** The status of a failed sync that was asked for in Progress, where the status is not shown. */
   const [failure, setFailure] = useState<string | null>(null);
@@ -95,7 +103,30 @@ export function GameList({ username }: { username: string }) {
         if (listed) remember();
         void navigate(next);
       }}
+      busy={
+        waiting.length > 0
+          ? {
+              '/progress': (
+                <>
+                  <Icon name="progress" size={20} />
+                  {total - waiting.length} / {total}
+                </>
+              ),
+            }
+          : undefined
+      }
       className={stacked ? 'cl-tabbar' : undefined}
+    />
+  );
+  const filters = (
+    <Filters
+      filter={filter}
+      openings={openingGroups(games ?? [])}
+      onChange={(next) => {
+        setFilter(next);
+        Object.assign(left, { scroll: 0, blunder: 0, progressScroll: 0 });
+        list.current?.scrollTo({ top: 0 });
+      }}
     />
   );
   return (
@@ -125,28 +156,23 @@ export function GameList({ username }: { username: string }) {
           <PgnForm />
         </div>
       )}
-      <Filters
-        filter={filter}
-        openings={openingGroups(games ?? [])}
-        onChange={(next) => {
-          setFilter(next);
-          left.scroll = 0;
-          list.current?.scrollTo({ top: 0 });
-        }}
-      />
-      {listed && (
+      {listed ? (
         <>
+          {filters}
           <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>
             {shown?.map((game, i) => {
               const day = dayOf(game);
               const previous = shown[i - 1];
+              const numbers = results?.numbers.get(game.id);
               return (
                 <GameRow
                   key={game.id}
                   game={game}
                   username={username}
                   day={previous && dayOf(previous) === day ? null : day}
-                  accuracies={analysed && (analysed.get(game.id) ?? game.chesscomAccuracy)}
+                  accuracies={
+                    numbers === undefined ? undefined : (numbers?.accuracy ?? game.chesscomAccuracy)
+                  }
                 />
               );
             })}
@@ -170,6 +196,14 @@ export function GameList({ username }: { username: string }) {
             </button>
           </footer>
         </>
+      ) : (
+        <Progress
+          username={username}
+          listed={shown}
+          filter={filter}
+          filters={filters}
+          onBlunder={onBlunder}
+        />
       )}
       {stacked && tabs}
     </section>
@@ -183,12 +217,6 @@ function useKept<T>(loaded: T | undefined): T | undefined {
   return kept;
 }
 
-/** The player's chess.com games since the start of a "yyyy/mm" month, newest first. */
-async function gamesSince(username: string, month: string): Promise<GameInfo[]> {
-  const games = await store.listGames(startOfMonth(month));
-  return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
-}
-
 /**
  * One player's games from the newest month with games. "Load more" goes back a month, or as far as
  * the next game that `filter` shows.
@@ -197,7 +225,8 @@ function useGames(username: string, filter: GameFilter) {
   /** Oldest month shown, "yyyy/mm". */
   const [oldest, setOldest] = useState(left.username === username ? left.oldest : null);
   useEffect(() => {
-    if (left.username !== username) left.scroll = 0;
+    if (left.username !== username)
+      Object.assign(left, { scroll: 0, blunder: 0, progressScroll: 0 });
     Object.assign(left, { username, oldest, filter });
   }, [username, oldest, filter]);
   const [status, setStatus] = useState('Checking chess.com for new games…');
@@ -248,7 +277,7 @@ function useGames(username: string, filter: GameFilter) {
           return `${username} · all games loaded`;
         }
         setOldest(month);
-        found = (await gamesSince(username, month)).some(
+        found = (await gamesSince(username, startOfMonth(month))).some(
           (game) => game.playedAt < before && matches(game, filter, username),
         );
         // Picking another filter ends the search, and so does opening a game.
@@ -262,21 +291,15 @@ function useGames(username: string, filter: GameFilter) {
     });
 
   const games = useKept(
-    useStored(async () => (oldest ? gamesSince(username, oldest) : []), [oldest, username]),
+    useStored(
+      async () => (oldest ? gamesSince(username, startOfMonth(oldest)) : []),
+      [oldest, username],
+    ),
   );
   return { games, busy, status, hasMore, sync, loadMore };
 }
 
 const OUTCOME = { win: 'Won', loss: 'Lost', draw: 'Drew' };
-
-function dayOf(game: GameInfo): string {
-  const played = new Date(game.playedAt);
-  return played.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    ...(played.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
-  });
-}
 
 /** Whether an element has been on screen for a moment, so not just scrolled past. */
 function useSeen<T extends Element>() {

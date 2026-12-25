@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameStore } from './indexeddb';
-import type { AnalysisRecord, GameRecord } from './types';
+import type { AnalysisRecord, GameRecord, ResultRecord } from './types';
 
 const game = (id: string, change: Partial<GameRecord> = {}): GameRecord => ({
   id,
@@ -106,6 +106,26 @@ describe('GameStore', () => {
     await store.putRating('1', maia);
     expect((await store.getRating('1'))!.maia).toEqual(maia);
     expect(await store.getRating('2')).toBeUndefined();
+  });
+
+  it('keeps everything of version 3, and gets a place for the results', async () => {
+    const old = new Dexie('test-version-3');
+    old.version(3).stores({
+      games: 'id, playedAt',
+      pgns: 'id',
+      analyses: 'key',
+      ratings: 'key',
+      partials: '[key+index]',
+      months: 'id',
+      profiles: 'username',
+    });
+    await old.table('analyses').put(analysis('1'));
+    old.close();
+    const upgraded = new GameStore('test-version-3');
+    expect(await upgraded.listAnalysisKeys()).toEqual(['1|sf|fast']);
+    const result = { key: '1|sf|fast', rules: 'a', result: {} } as ResultRecord;
+    await upgraded.putResult(result);
+    expect(await upgraded.getResults(['1|sf|fast', '2|sf|fast'])).toEqual([result]);
   });
 
   it('upgrades the first version: drops its analyses and ratings, keeps the rest', async () => {
