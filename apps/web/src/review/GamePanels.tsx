@@ -20,6 +20,7 @@ import { useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import { store } from '../storage';
 import { useStored } from '../storage/hooks';
+import { answerOf } from './answer';
 import { BoardPanel } from './Board';
 import { Loading } from './Loading';
 import { PlayerBar } from './PlayerBar';
@@ -137,6 +138,7 @@ function Loaded({
   }, [screen]);
 
   const reviewing = screen === 'review';
+  const { bestLine } = useSettings();
   const stacked = useStacked();
   const { done } = data.analysis;
   // The loading bar gets a moment to fill up before the summary comes.
@@ -165,17 +167,20 @@ function Loaded({
   const on = retry?.on ?? found;
   /** Until a retry is solved nothing on the page may say what the better move is. */
   const hidden = retry !== null && retry.status !== 'solved';
-  const live = useLiveEval(analysing && !hidden ? { fen, ...path } : null);
+  // The engine's lines are the answer: a retry begins in the review, and opening the analysis ends it.
+  if (hidden && panel === 'analysis') setPanel('review');
+  const openPanel = (next: Panel) => {
+    if (hidden && next === 'analysis') ctl.back();
+    setPanel(next);
+  };
+  const live = useLiveEval(analysing ? { fen, ...path } : null);
   // What the review itself found here, until the engine has more.
-  const evaluation = hidden
-    ? null
-    : live?.fen === fen
-      ? live
-      : ((line?.review ?? ctl.review).evals[path.moves.length] ?? null);
+  const evaluation =
+    live?.fen === fen ? live : ((line?.review ?? ctl.review).evals[path.moves.length] ?? null);
   const top = analysing ? evaluation?.lines[0] : undefined;
   const type = (reviewing && on.review?.classification) || null;
   // In the review what was better than this move, in the analysis what to play now.
-  const arrow = analysing ? top?.pv[0] : reviewing && type !== 'book' && on.review?.best?.uci;
+  const arrow = analysing ? top?.pv[0] : reviewing && answerOf(on, true).better?.uci;
   const toMove: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const bar = (color: Color) => (
     <PlayerBar
@@ -194,9 +199,10 @@ function Loaded({
           fen={fen}
           orientation={ctl.orientation}
           score={(top ?? on).score}
-          move={reviewing ? on.move : null}
+          move={reviewing && retry?.status !== 'looking' ? on.move : null}
           type={type}
-          best={arrow || null}
+          best={(bestLine && arrow) || null}
+          hint={retry?.hint}
           onMove={reviewing ? ctl.play : undefined}
           bars={stacked ? undefined : { white: bar('white'), black: bar('black') }}
         />
@@ -220,10 +226,11 @@ function Loaded({
           <Review
             ctl={ctl}
             on={on}
+            retry={retry}
             line={line?.review ?? null}
             evaluation={evaluation}
             panel={panel}
-            onPanel={setPanel}
+            onPanel={openPanel}
           />
         )}
       </div>

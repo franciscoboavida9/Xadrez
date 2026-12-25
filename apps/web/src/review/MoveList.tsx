@@ -19,7 +19,9 @@ export function MoveList({
   /** Review of the open line. */
   open: GameReview | null;
 }) {
-  const { game, review, ply, jump, side, tries } = ctl;
+  const { game, review, jump, side, tries } = ctl;
+  /** While the user looks for a better move it stays at the one they try again. */
+  const ply = ctl.place.retry?.ply ?? ctl.ply;
   const box = useRef<HTMLDivElement>(null);
   /** The game's move to mark: none while a move of a line is marked instead. */
   const marked = !side ? ply : side.at ? null : side.start;

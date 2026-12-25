@@ -16,9 +16,6 @@ most items need some rework to fit in again.
 
 Left out on purpose when the Review and Analysis tabs were built. Francisco wants to look at these again:
 
-- **Retry:** find the better move yourself after a mistake. Suggested as the next one. An older version is on the
-  parked branch (see "Review" below), from before pieces could be moved in the review.
-- **Hints** while retrying.
 - **Engine settings** in the analysis: how many lines (phone 1-3, PC 1-5), how deep (Quick, Normal, Deep: 1, 3 or 10M
   nodes, 3M is today's). Of two prototypes Francisco liked the one in the settings on the first page, but wants that
   page to stay simple: look at it again another day (25 December).
@@ -44,12 +41,11 @@ Trend charts, worst blunders and analysing many games came back as the Progress 
 
 ## Review
 
-| Feature                                           | State                                     | Where on the parked branch                      |
-| ------------------------------------------------- | ----------------------------------------- | ----------------------------------------------- |
-| Retry: find the better move yourself              | Works with the mouse, not with a keyboard | `apps/web/src/review/useReview.ts`, `Board.tsx` |
-| "Next key moment" button                          | Works                                     | `apps/web/src/review/useReview.ts` (`keyPlies`) |
-| Design B, library: light, dashboard-like          | Works                                     | `apps/web/src/review/designs/library/`          |
-| Design C, maia: gradients, Elo as the hero number | Works; its font only exists on Windows    | `apps/web/src/review/designs/maia/`             |
+| Feature                                           | State                                  | Where on the parked branch                      |
+| ------------------------------------------------- | -------------------------------------- | ----------------------------------------------- |
+| "Next key moment" button                          | Works                                  | `apps/web/src/review/useReview.ts` (`keyPlies`) |
+| Design B, library: light, dashboard-like          | Works                                  | `apps/web/src/review/designs/library/`          |
+| Design C, maia: gradients, Elo as the hero number | Works; its font only exists on Windows | `apps/web/src/review/designs/maia/`             |
 
 ## Never built
 

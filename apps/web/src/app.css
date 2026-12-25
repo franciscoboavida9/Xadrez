@@ -919,6 +919,8 @@ textarea.cl-field {
 .cl-verdict {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto;
+  /* As high without the score. */
+  grid-template-rows: minmax(34px, auto) auto;
   column-gap: 12px;
   align-items: center;
 }
@@ -966,9 +968,19 @@ textarea.cl-field {
   grid-auto-flow: column;
   gap: 10px;
 }
+/* Nothing comes where Retry was: a double click would press it. */
+.cl-actions:where([data-retry]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cl-actions[data-retry] .cl-btn-primary {
+  grid-column: 4;
+}
 /* Review and analysis: two tabs in the bar on top */
 .cl-head:has(> .cl-tool) {
   grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.cl-head .cl-tool[aria-pressed='true'] {
+  color: var(--accent);
 }
 .cl-tabs {
   display: grid;
@@ -1324,9 +1336,6 @@ textarea.cl-field {
     min-height: 44px;
     background: none;
   }
-  .cl-head .cl-tool[aria-pressed='true'] {
-    color: var(--accent);
-  }
 
   .board-row > .eval-bar {
     order: 1;
@@ -1436,9 +1445,8 @@ textarea.cl-field {
   .cl-actions {
     order: 5;
     flex-shrink: 0;
-    grid-template-columns: 1fr 1fr 2fr;
-    grid-auto-flow: row;
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.7fr);
+    gap: 4px;
     height: 60px;
     padding: 2px 8px 8px;
   }

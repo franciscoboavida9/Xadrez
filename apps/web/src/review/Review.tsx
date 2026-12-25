@@ -1,4 +1,5 @@
 import type { GameReview, PositionEval } from '@chess-review/core';
+import { updateSettings, useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import { ClassIcon } from './classes';
 import { EngineLines } from './EngineLines';
@@ -7,6 +8,7 @@ import { Actions, Feedback } from './Feedback';
 import { Icon, type IconName } from './icons';
 import { MoveList } from './MoveList';
 import { BackToGames, PanelHead } from './PanelHead';
+import type { RetryView } from './retry';
 import { Tabs } from './Tabs';
 import { headline, type OnBoard, type ReviewController } from './useReview';
 
@@ -19,6 +21,7 @@ export type Panel = 'review' | 'analysis';
 export function Review({
   ctl,
   on,
+  retry,
   line,
   evaluation,
   panel,
@@ -26,6 +29,7 @@ export function Review({
 }: {
   ctl: ReviewController;
   on: OnBoard;
+  retry: RetryView | null;
   /** Review of the open line. */
   line: GameReview | null;
   /** Best lines for the position on the board. */
@@ -35,6 +39,7 @@ export function Review({
 }) {
   const stacked = useStacked();
   const analysing = panel === 'analysis';
+  const actions = <Actions ctl={ctl} on={on} retry={retry} />;
   const moves = <MoveList ctl={ctl} open={line} />;
   return (
     <section className="cl-panel cl-review" aria-label="Move by move review">
@@ -49,8 +54,8 @@ export function Review({
         </>
       ) : (
         <div className="cl-card">
-          <Feedback ctl={ctl} on={on} />
-          {!stacked && <Actions ctl={ctl} on={on} />}
+          <Feedback ctl={ctl} on={on} retry={retry} />
+          {!stacked && actions}
         </div>
       )}
       {stacked ? (
@@ -60,7 +65,7 @@ export function Review({
             {moves}
             {moveButton('Next move', 'next', ctl.next, !ctl.canNext)}
           </nav>
-          <Actions ctl={ctl} on={on} />
+          {actions}
         </>
       ) : (
         <>
@@ -107,16 +112,29 @@ function Head({
   ) : (
     <BackToGames />
   );
-  const flip = (
-    <button
-      type="button"
-      className="cl-tool"
-      aria-label="Flip board"
-      title="Flip board (F)"
-      onClick={ctl.flip}
-    >
-      <Icon name="flip" />
-    </button>
+  const { bestLine } = useSettings();
+  const boardTools = (
+    <>
+      <button
+        type="button"
+        className="cl-tool"
+        aria-label="Best move line"
+        title="Best move line"
+        aria-pressed={bestLine}
+        onClick={() => updateSettings({ bestLine: !bestLine })}
+      >
+        <Icon name="line" />
+      </button>
+      <button
+        type="button"
+        className="cl-tool"
+        aria-label="Flip board"
+        title="Flip board (F)"
+        onClick={ctl.flip}
+      >
+        <Icon name="flip" />
+      </button>
+    </>
   );
   if (useStacked()) {
     const analysing = panel === 'analysis';
@@ -135,7 +153,7 @@ function Head({
             >
               <Icon name="engine" />
             </button>
-            {flip}
+            {boardTools}
           </>
         }
       />
@@ -150,7 +168,7 @@ function Head({
         onSelect={onPanel}
         busy={busy ? { review: busy } : undefined}
       />
-      {flip}
+      <span>{boardTools}</span>
     </header>
   );
 }

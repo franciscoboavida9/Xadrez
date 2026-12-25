@@ -31,6 +31,8 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   follow a brilliant move, Best shows the better one. **Analysis**: the engine's three best lines for the position on
   the board. In both the pieces can be moved, and the user's own moves get labels too. The mouse on a move of a
   line shows a small board. `DESIGN.md` has the rules, `CALIBRATION.md` how the lines are cut.
+- Retry with hints after a bad move, and a switch for the green line of the best move (25 December). `review/retry.ts`
+  has the rules, `review/answer.ts` what may be told while the line is off, `DESIGN.md` how it looks.
 - Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the
   window without scrolling. Same components, below 1024 px (`useStacked`, and the end of `app.css`). `DESIGN.md` has
   the rules, and `scripts/phone-check.ts` tests them, also in Safari's engine.
@@ -80,7 +82,7 @@ Francisco wants to keep improving the UI, and maybe add a backend later. Ask wha
 
 1. UI improvements. Board and pieces stay as they are.
 2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
-3. "Saved for later" at the top of `BACKLOG.md`: retry, hints, engine settings. Then decide
+3. "Saved for later" at the top of `BACKLOG.md`: engine settings, next key moment. Then decide
    what else comes back from there.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.

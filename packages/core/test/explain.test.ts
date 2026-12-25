@@ -28,13 +28,13 @@ function details(fen: string, moves: string, lines: Line[]) {
   });
   const review = reviewGame(game, evals, {});
   const { classification } = review.moves.at(-1)!;
-  const { best, lines: shown, explanation } = describeMove(game, review, game.moves.length);
+  const { best, lines: shown, ...texts } = describeMove(game, review, game.moves.length);
   return {
     classification,
     best: best?.san,
     lines: shown.map(({ kind, moves }) => [kind, moves.map((move) => move.san).join(' ')]),
     plies: shown.map((line) => line.moves[0]!.ply),
-    explanation,
+    ...texts,
   };
 }
 
@@ -332,6 +332,45 @@ describe('explanations', () => {
     expect(blunder(QUIET, 'a3', [mate(1, 'white'), 'f1b5'], [cp(0), 'g8f6'])).toBe(
       'Blunder: Bb5 was mate in 1 move.',
     );
+  });
+
+  it('has a text that never names the better move', () => {
+    const [fen, quiet] = ['4k3/pppp1ppp/8/8/3Nn3/8/PPP2PPP/3RK3 b - - 0 1', 'a7a6 a2a3 b7b6 b2b3'];
+    const missed: Line[] = [
+      [cp(0), quiet],
+      [cp(500), 'b2c3 e8e7 e1e2 a7a6'],
+      [cp(40), 'c3b5 a2a3'],
+    ];
+    const after: Line = [cp(40), 'g8f6 d2d3 f8c5 c2c3 d7d6'];
+    const texts = [
+      details(fen, 'Nc3 Nb5', missed),
+      details(NOISE, 'Rxh7', [
+        [mate(1, 'white'), 'd7f7'],
+        [cp(20), 'f8g8 g1f1'],
+      ]),
+      details(QUIET, 'Bc4', [[cp(50), 'f1b5 a7a6'], after]),
+      details(QUIET, 'Bc4', [[cp(75), 'f1b5 a7a6'], after]),
+      details(FORK, 'Re5', [
+        [cp(-651), 'e1f1 f2c5'],
+        [cp(-1010), 'c4f4 c1c2 f4e5 d6d2 e5e4'],
+      ]),
+      details(QUIET, 'a3', [
+        [cp(400), 'f1b5'],
+        [cp(0), 'g8f6'],
+      ]),
+    ];
+    expect(texts.map(({ unnamed }) => unnamed)).toEqual([
+      'Miss: another move would have won a knight.',
+      'Blunder: another move was mate in 1 move.',
+      'Excellent: almost as good as the best move.',
+      'Good, but another move was a little stronger.',
+      'Inaccuracy: this loses a rook.',
+      'Blunder: this turns a clear advantage into a balanced position.',
+    ]);
+    for (const { best, explanation, unnamed } of texts) {
+      expect(explanation).toContain(best);
+      expect(unnamed).not.toContain(best);
+    }
   });
 
   it('says what a brilliant move offers', () => {

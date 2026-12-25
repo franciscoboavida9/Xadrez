@@ -11,7 +11,8 @@ const H = 100;
  * grows from left to right while the analysis runs.
  */
 export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: number | string }) {
-  const { game, review, ply, last, jump } = ctl;
+  const { game, review, last, jump } = ctl;
+  const ply = ctl.place.retry?.ply ?? ctl.ply;
   const [hover, setHover] = useState<number | null>(null);
   const points = useMemo(
     () =>

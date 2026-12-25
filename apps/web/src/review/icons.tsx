@@ -26,6 +26,8 @@ const PATHS = {
   filter: <path d="M4 5h16l-6 7.500V19l-4-2v-4.500z" />,
   games: <path d="M4 6h16M4 12h16M4 18h16" />,
   progress: <path d="M4 4v16h16M8 15l4-5 3 3 5-7" />,
+  retry: <path d="M4 12a8 8 0 1 0 2.600-5.900L4 8.500M4 3.500v5h5" />,
+  line: <path d="M5 19 18 6M9 6h9v9" />,
   settings: <path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" />,
 } satisfies Record<string, ReactNode>;
 
