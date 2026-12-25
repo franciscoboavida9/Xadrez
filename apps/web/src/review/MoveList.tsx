@@ -50,9 +50,17 @@ export function MoveList({
       }
       const move = active.getBoundingClientRect();
       const { top, left } = list.getBoundingClientRect();
-      list.scrollBy({
-        top: move.top - top - list.clientHeight / 2,
-        left: move.left - left - (list.clientWidth - move.width) / 2,
+      // Kept between the ends of the list: Safari on an iPhone scrolls past them when asked to.
+      const within = (to: number, end: number) => Math.max(0, Math.min(to, end));
+      list.scrollTo({
+        top: within(
+          list.scrollTop + move.top - top - list.clientHeight / 2,
+          list.scrollHeight - list.clientHeight,
+        ),
+        left: within(
+          list.scrollLeft + move.left - left - (list.clientWidth - move.width) / 2,
+          list.scrollWidth - list.clientWidth,
+        ),
         behavior,
       });
     };
