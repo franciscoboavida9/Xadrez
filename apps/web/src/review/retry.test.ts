@@ -107,6 +107,7 @@ describe('a retry', () => {
       best: null,
       lines: [],
       explanation: '',
+      unnamed: '',
     });
     expect(on.score).toEqual({ kind: 'cp', cp: -900 });
   });

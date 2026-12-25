@@ -102,6 +102,8 @@ interface BoardProps {
   type: Classification | null;
   /** The better or best move to draw as a green arrow (UCI). */
   best: string | null;
+  /** A square to point at, or two (UCI). Empty for none. */
+  hint?: string;
   /** Plays a move (UCI) in the position it was made in. Without it the board is inert. */
   onMove?: (uci: string, fen: string) => void;
 }
@@ -113,6 +115,7 @@ export const Board = memo(function Board({
   move,
   type,
   best,
+  hint = '',
   onMove,
 }: BoardProps) {
   const [shownFen, setShownFen] = useState(fen);
@@ -175,6 +178,7 @@ export const Board = memo(function Board({
   }
   for (const squares of drawn)
     if (squares.slice(0, 2) === squares.slice(2)) paint(squares.slice(2), MARK);
+  for (const square of hint.match(/../g) ?? []) paint(square, fill('var(--board-picked)'));
   if (picked) {
     paint(picked, fill('var(--board-picked)'));
     const targets = new Map(movesFrom(fen, picked).map(({ to, capture }) => [to, capture]));

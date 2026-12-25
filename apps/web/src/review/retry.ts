@@ -83,6 +83,11 @@ export function retryView({ evals }: GameReview, place: Place, on: OnBoard, fail
     on:
       status === 'solved'
         ? on
-        : { ...on, score, review: review && { ...review, best: null, lines: [], explanation: '' } },
+        : {
+            ...on,
+            score,
+            review: review && { ...review, best: null, lines: [], explanation: '', unnamed: '' },
+          },
   };
 }
+export type RetryView = NonNullable<ReturnType<typeof retryView>>;
