@@ -47,6 +47,8 @@ export function GameList({ username }: { username: string }) {
     useStored(async () => games && ownAccuracies(games, strength), [games, strength]),
   );
   const [open, setOpen] = useState<'settings' | 'pgn' | null>(null);
+  /** The status of a failed sync that was asked for in Progress, where the status is not shown. */
+  const [failure, setFailure] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const filled = Boolean(games?.length);
   useLayoutEffect(() => {
@@ -67,7 +69,7 @@ export function GameList({ username }: { username: string }) {
       aria-label="Sync"
       title="Check chess.com for new games"
       disabled={busy}
-      onClick={sync}
+      onClick={() => void sync().then((failed) => !listed && setFailure(failed))}
     >
       <Icon name="sync" size={22} />
     </button>
@@ -111,18 +113,24 @@ export function GameList({ username }: { username: string }) {
           {settingsButton}
         </header>
       )}
-      {listed && (
+      {(listed || status === failure) && (
         <p className="cl-status cl-sync" role="status" title={status}>
           {status}
         </p>
       )}
       {open === 'settings' && <SettingsForm />}
-      {listed && open === 'pgn' && <PgnForm />}
+      {open === 'pgn' && (
+        // Only hidden, so a pasted game is still there after a look at Progress.
+        <div hidden={!listed}>
+          <PgnForm />
+        </div>
+      )}
       <Filters
         filter={filter}
         openings={openingGroups(games ?? [])}
         onChange={(next) => {
           setFilter(next);
+          left.scroll = 0;
           list.current?.scrollTo({ top: 0 });
         }}
       />
@@ -220,6 +228,14 @@ function useGames(username: string, filter: GameFilter) {
   }, [sync]);
   useEffect(() => whileVisible(() => void quietly(check)), [quietly, check]);
 
+  /** What "Load more" may look for: nothing once the list is closed. */
+  const wanted = useRef<GameFilter | null>(null);
+  useEffect(() => {
+    wanted.current = filter;
+    return () => {
+      wanted.current = null;
+    };
+  }, [filter]);
   const loadMore = () =>
     run('Loading older games…', async () => {
       let month = oldest;
@@ -235,8 +251,8 @@ function useGames(username: string, filter: GameFilter) {
         found = (await gamesSince(username, month)).some(
           (game) => game.playedAt < before && matches(game, filter, username),
         );
-        // Picking another filter ends the search.
-      } while (!found && left.filter === filter);
+        // Picking another filter ends the search, and so does opening a game.
+      } while (!found && wanted.current === filter);
       const name = new Date(startOfMonth(month)).toLocaleDateString('en-GB', {
         month: 'long',
         year: 'numeric',

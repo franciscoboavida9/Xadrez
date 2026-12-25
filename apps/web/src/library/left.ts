@@ -1,5 +1,4 @@
-import type { GameFilter } from './games';
-import { NO_FILTER } from './games';
+import { NO_FILTER, type GameFilter } from './games';
 
 /** Where the list was left, so coming back from a game shows the same place. */
 export const left = {

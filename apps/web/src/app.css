@@ -173,6 +173,16 @@
   white-space: normal;
   text-align: center;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .cl-tool:disabled .cl-icon-sync {
+    animation: cl-turn 1s linear infinite;
+  }
+}
+@keyframes cl-turn {
+  to {
+    rotate: -1turn;
+  }
+}
 .cl-speeds {
   display: grid;
   flex-shrink: 0;
@@ -200,7 +210,8 @@
   text-overflow: ellipsis;
 }
 /* Without the line with the status above them. */
-.cl-head + .cl-speeds {
+.cl-head + .cl-speeds,
+.cl-head + [hidden] + .cl-speeds {
   padding-top: 12px;
 }
 .cl-games {
@@ -947,7 +958,7 @@ textarea.cl-field {
   }
 }
 
-/* Stacked: the list and the summary need no board, and the main buttons stay at the bottom of the window */
+/* Stacked: the list and the summary need no board. The tabs and Start Review stay at the bottom of the window */
 @media (max-width: 1023px) {
   .cl-scroll {
     --summary-graph: 56px;
@@ -956,7 +967,7 @@ textarea.cl-field {
     display: none;
   }
   .app:has(.cl-tabbar) {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-bottom: 76px;
   }
   .cl-tabbar {
     position: fixed;
@@ -964,7 +975,6 @@ textarea.cl-field {
     z-index: 20;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--line);
     background: var(--surface-dark);
   }

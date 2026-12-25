@@ -23,7 +23,7 @@ export function PanelHead({
 }
 
 export const BackToGames = () => (
-  <Link to={left.path} className="cl-tool" aria-label="Back to my games" title="Back to my games">
+  <Link to={left.path} className="cl-tool" aria-label="Back" title="Back">
     <Icon name="back" />
   </Link>
 );
