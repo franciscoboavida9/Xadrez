@@ -4,7 +4,13 @@
  * chess.com answers headless browsers with a bot challenge, so its API is replayed from the games
  * that scripts/games.ts downloaded. Everything else is the real app.
  */
-import { chromium, type Locator, type Page } from '@playwright/test';
+import {
+  chromium,
+  type BrowserContextOptions,
+  type BrowserType,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { parsePgn, type ChessComGame } from '../packages/core/src';
 import { allGames, PLAYER } from './games';
 
@@ -12,10 +18,11 @@ export const URL_BASE = process.env['APP_URL'] ?? 'http://localhost:5173';
 
 export async function openApp(
   viewport = { width: 1440, height: 1000 },
+  { engine = chromium, ...device }: BrowserContextOptions & { engine?: BrowserType } = {},
 ): Promise<{ page: Page; errors: string[]; close: () => Promise<void> }> {
   const games = await allGames();
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  const browser = await engine.launch();
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...device, viewport });
   // The app asks for a username first; the saved games are this player's.
   await context.addInitScript((username) => {
     if (!localStorage.getItem('chess-review-settings'))
