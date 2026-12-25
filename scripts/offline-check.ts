@@ -236,6 +236,10 @@ async function withoutInternet(page: Page) {
   await page.reload();
   await page.locator(DONE).waitFor();
   check('offline: it is saved', true);
+  // Its worker works out the numbers of that game now, for the first time.
+  await page.goto(`${URL_BASE}/progress`);
+  await page.locator('.cl-figures').waitFor();
+  check('offline: Progress', true);
   const warnings: string[] = [];
   page.on('console', (message) => warnings.push(message.text()));
   await paste(page, '1. d4 d5 2. c4 e6');
