@@ -883,7 +883,7 @@ textarea.cl-field {
 /* A brilliant move is a seventh row in the summary. */
 @media (min-width: 1024px) and (max-height: 800px) {
   :where(.cl-counts:has([data-testid='count-brilliant'])) .cl-count-row {
-    min-height: 28px;
+    min-height: 27px;
   }
 }
 /* A laptop with the browser's bars, or with Windows at 125%: the whole summary still fits, down to 650px. */
