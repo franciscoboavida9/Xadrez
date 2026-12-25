@@ -43,6 +43,8 @@ export interface ChessComClientOptions {
 
 const BASE = 'https://api.chess.com/pub/player';
 const MAX_RETRIES = 4;
+/** Longest wait chess.com can ask for before the request fails instead, in seconds. */
+const MAX_RETRY_AFTER = 60;
 const player = (username: string) => `${BASE}/${encodeURIComponent(username.trim().toLowerCase())}`;
 
 /** What a player's public profile says about them, as far as the app uses it. */
@@ -124,7 +126,8 @@ export class ChessComClient {
       const response = await this.fetchFn(url, { cache: 'no-cache', signal }).catch(timedOut);
       if (response.ok) return (await response.json().catch(timedOut)) as T;
       const retryable = response.status === 429 || response.status >= 500;
-      if (!retryable || attempt >= MAX_RETRIES) {
+      const retryAfter = Number(response.headers.get('retry-after'));
+      if (!retryable || attempt >= MAX_RETRIES || retryAfter > MAX_RETRY_AFTER) {
         throw new ChessComError(
           response.status === 404
             ? 'chess.com does not know this player or month.'
@@ -132,7 +135,6 @@ export class ChessComClient {
           response.status,
         );
       }
-      const retryAfter = Number(response.headers.get('retry-after'));
       await this.sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
     }
   }

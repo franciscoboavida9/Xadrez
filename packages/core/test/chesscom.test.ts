@@ -106,4 +106,13 @@ describe('ChessComClient', () => {
     await expect(client.listMonths('nobody')).rejects.toBeInstanceOf(ChessComError);
     expect(await client.listMonths('a')).toEqual([]);
   });
+
+  it('gives up when chess.com asks for a long wait', async () => {
+    const sleep = vi.fn(async () => {});
+    const fetch = vi.fn(async () => json({}, 429, { 'retry-after': '3600' }));
+    const client = new ChessComClient({ fetch, sleep });
+    await expect(client.listMonths('a')).rejects.toMatchObject({ status: 429 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
 });

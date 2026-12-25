@@ -125,6 +125,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 - The API is public and can be called straight from the browser. Requests go one at a time, and wait and try
   again when chess.com says it is too much.
+- The list checks for new games when it opens, every minute while the page is visible, and when it comes back
+  (`library/jobs.ts`). These extra checks show nothing until they succeed, and a failed one shows nothing at all.
 - Do not send any custom header (`If-None-Match`, for example): chess.com refuses it (403). The browser's
   own cache does that job, and unchanged months come back as 304.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the
