@@ -126,6 +126,14 @@ export const Board = memo(function Board({
   const [drawn, setDrawn] = useState<string[]>([]);
   /** Where the right mouse button went down. */
   const drawnFrom = useRef<string | null>(null);
+  useEffect(() => {
+    // Comes after the square's own event, and also when the button is let go outside the board.
+    const forget = () => {
+      drawnFrom.current = null;
+    };
+    addEventListener('mouseup', forget);
+    return () => removeEventListener('mouseup', forget);
+  }, []);
   if (shownFen !== fen) {
     setShownFen(fen);
     setDrawn([]);
@@ -217,7 +225,6 @@ export const Board = memo(function Board({
             onSquareMouseUp: ({ square }, { button }) => {
               if (button !== 2 || !drawnFrom.current) return;
               const squares = drawnFrom.current + square;
-              drawnFrom.current = null;
               setDrawn(
                 drawn.includes(squares)
                   ? drawn.filter((other) => other !== squares)
