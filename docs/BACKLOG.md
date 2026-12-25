@@ -20,7 +20,7 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
   parked branch (see "Review" below), from before pieces could be moved in the review.
 - **Hints** while retrying.
 - **Engine settings** in the analysis: how many lines, how deep.
-- **Saving the lines you try.** Now they are gone when the game is closed.
+- **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 - **Drawing arrows** on the board.
 - **Moving pieces with the keyboard.**
 
@@ -51,6 +51,7 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 
 ## Looked at and rejected
 
+- Saving the lines you try: it only complicates things (25 December). They are gone when the game is closed.
 - Preparing the newest game while the list is on screen: another game opened meanwhile took 18% longer
   (`CALIBRATION.md`).
 - Rust: only about 5% of the analysis time is outside the engine. A native engine would be faster, but needs
