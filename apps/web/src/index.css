@@ -98,6 +98,7 @@ textarea {
   --board-target: rgb(20 12 4 / 0.45);
   --arrow-played: #f0a020;
   --arrow-best: #81b64c;
+  --arrow-drawn: #3b9fe0;
   --eval-bar-width: 26px;
   --eval-white: #fff;
   --eval-black: #403d39;

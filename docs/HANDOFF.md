@@ -77,7 +77,7 @@ Francisco wants to keep improving the UI, and maybe add a backend later. Ask wha
 
 1. UI improvements. Board and pieces stay as they are.
 2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
-3. "Saved for later" at the top of `BACKLOG.md`: retry, hints, engine settings, saving lines, arrows. Then decide
+3. "Saved for later" at the top of `BACKLOG.md`: retry, hints, engine settings, saving lines. Then decide
    what else comes back from there.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.

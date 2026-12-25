@@ -91,6 +91,9 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
   replaces, and only while they look at that move. Judged by colour, without icons or text.
 - The mouse on a move of a line shows a small board with the position after it, for whoever does not read the
   notation. Touch has no hover; there a tap plays the move on the board.
+- With a mouse the user can draw: dragging with the right button gives a blue arrow, a right click a blue ring around
+  the piece, and the same again takes it away (25 December). A left click or another position clears them all. No
+  button, and nothing on phones. Where the app already has an arrow, that one stays.
 - The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
 
 ## Player bars (third message)
