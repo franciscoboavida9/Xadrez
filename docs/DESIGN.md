@@ -153,3 +153,6 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
   of gone, so the buttons keep their places.
 
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
+
+The tabs **Games** and **Progress** are in a bar at the bottom of the window, so "Load more" is at the end of the list
+instead of always in sight. A game has no such bar.

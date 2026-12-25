@@ -36,7 +36,6 @@ Small things seen while testing, not fixed:
 | -------------------------------------------- | ----- | -------------------------------------------------------- |
 | Trend charts (accuracy and Elo over time)    | Works | `apps/web/src/library/Trends.tsx`                        |
 | Worst blunders this month                    | Works | `apps/web/src/library/LibraryPage.tsx` (`WorstBlunders`) |
-| Filters: colour, opening                     | Works | `apps/web/src/library/LibraryPage.tsx`                   |
 | Elo of analysed games in the list            | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)       |
 | "Load full history"                          | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`        |
 | Batch analysis with pause, resume and cancel | Works | `apps/web/src/analysis/queue.ts`, `BatchPanel`           |

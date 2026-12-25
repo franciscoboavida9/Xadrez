@@ -7,6 +7,7 @@ import { Actions, Feedback } from './Feedback';
 import { Icon, type IconName } from './icons';
 import { MoveList } from './MoveList';
 import { PanelHead } from './PanelHead';
+import { Tabs } from './Tabs';
 import { headline, type OnBoard, type ReviewController } from './useReview';
 
 export type Panel = 'review' | 'analysis';
@@ -141,27 +142,12 @@ function Head({
   return (
     <header className="cl-head">
       {back}
-      <div className="cl-tabs" role="tablist">
-        {PANELS.map(({ name, label, icon }) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={panel === name}
-            aria-label={label}
-            onClick={() => onPanel(name)}
-          >
-            {busy && name === 'review' ? (
-              busy
-            ) : (
-              <>
-                <Icon name={icon} size={20} />
-                {label}
-              </>
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        tabs={PANELS}
+        selected={panel}
+        onSelect={onPanel}
+        busy={busy ? { review: busy } : undefined}
+      />
       {flip}
     </header>
   );

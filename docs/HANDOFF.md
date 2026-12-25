@@ -16,8 +16,12 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   final review; only in a pasted game without ratings it follows a moment later.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
-- A filter above the list, one button per time control (22 December). Pressing the active one shows all games
-  again. With a filter on, "Load more" goes back month by month until it finds a game of that kind.
+- Two tabs, **Games** (`/`) and **Progress** (`/progress`), on top of the panel, or at the bottom of a phone
+  (25 December). Progress has only the filters so far. `library/left.ts` remembers the tab, the filters and the
+  scroll position for the way back from a game.
+- Filters above both tabs: one button per time control (22 December), and a fifth that opens colour and opening
+  (25 December). Pressing an active one shows all games again. With a filter on, "Load more" goes back month by month
+  until it finds a game that fits. Openings are grouped by the first part of their name (`openingGroup`).
 - The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
   the username are in the settings, with one Save button.
 - Two panels in the review, as tabs (24 December). **Review**: Explain plays the moves that punish a mistake or
