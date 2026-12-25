@@ -1,4 +1,5 @@
 import { lineMoves, type ParsedGame, type ParsedMove } from '@chess-review/core';
+import type { Retry } from './retry';
 
 /** Where the user is: in the game, or in a side line that hangs from one of its positions. */
 export interface Place {
@@ -10,9 +11,11 @@ export interface Place {
   at: number;
   /** What was tried in this game, oldest first, as far as it was played. None of them is the beginning of another. */
   tries: ParsedMove[][];
+  /** Set while the user looks for a better move than the game's. */
+  retry: Retry | null;
 }
 
-export const START: Place = { ply: 0, line: null, at: 0, tries: [] };
+export const START: Place = { ply: 0, line: null, at: 0, tries: [], retry: null };
 
 /** The ply a line hangs from. */
 const startOf = (line: ParsedMove[]) => line[0]!.ply - 1;
@@ -28,7 +31,7 @@ function withLine(tries: ParsedMove[][], line: ParsedMove[]): ParsedMove[][] {
 }
 
 /** Everything the page shows about a place. */
-export function viewOf(game: ParsedGame, { ply, line, at, tries }: Place) {
+export function viewOf(game: ParsedGame, { ply, line, at, tries, retry }: Place) {
   const start = line ? startOf(line) : ply;
   const played = [...game.moves.slice(0, start), ...(line ?? []).slice(0, at)];
   const shown = played.at(-1) ?? null;
@@ -37,11 +40,14 @@ export function viewOf(game: ParsedGame, { ply, line, at, tries }: Place) {
     /**
      * The lines to list: the open one and the user's other tries from the same position, or in the
      * game those instead of the move on the board. At its end also those that go on from there.
+     * In a retry only the open one: an earlier try can be the answer.
      */
     tries: (line ? withLine(tries, line) : tries).filter((other) =>
-      line
-        ? startOf(other) === start
-        : startOf(other) === ply - 1 || (startOf(other) === ply && ply === game.moves.length),
+      retry
+        ? other === line
+        : line
+          ? startOf(other) === start
+          : startOf(other) === ply - 1 || (startOf(other) === ply && ply === game.moves.length),
     ),
     shown,
     fen: shown?.fenAfter ?? game.initialFen,

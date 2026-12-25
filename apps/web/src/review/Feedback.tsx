@@ -6,7 +6,7 @@ import { aheadIn, headline, numbered, type OnBoard, type ReviewController } from
 
 /** What the verdict does not say yet: the explanation without the label in front. */
 function reason({ review }: OnBoard, opening: string | undefined): string {
-  if (!review || review.classification === 'best') return '';
+  if (!review?.explanation || review.classification === 'best') return '';
   if (review.classification === 'book') return opening ?? '';
   const text = review.explanation.replace(`${CLASS_LABEL[review.classification]}: `, '');
   return text[0]!.toUpperCase() + text.slice(1);
