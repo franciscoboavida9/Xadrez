@@ -1,3 +1,4 @@
+import { ChessComError } from '@chess-review/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createJobs, shared, whileVisible } from './jobs';
 
@@ -26,7 +27,6 @@ describe('whileVisible', () => {
   });
 
   it('checks every minute, but not at once', () => {
-    window.dispatchEvent(new Event('pageshow'));
     expect(check).not.toHaveBeenCalled();
     vi.advanceTimersByTime(3 * MINUTE);
     expect(check).toHaveBeenCalledTimes(3);
@@ -38,14 +38,11 @@ describe('whileVisible', () => {
     expect(check).not.toHaveBeenCalled();
   });
 
-  it('checks once on coming back, and then a minute later', () => {
-    vi.advanceTimersByTime(MINUTE - 1);
+  it('checks on coming back, with either event', () => {
     show(false);
     show(true);
-    window.dispatchEvent(new Event('pageshow'));
-    vi.advanceTimersByTime(MINUTE - 1);
     expect(check).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(1);
+    window.dispatchEvent(new Event('pageshow'));
     expect(check).toHaveBeenCalledTimes(2);
   });
 
@@ -53,6 +50,7 @@ describe('whileVisible', () => {
     stop();
     show(false);
     show(true);
+    window.dispatchEvent(new Event('pageshow'));
     vi.advanceTimersByTime(MINUTE);
     expect(check).not.toHaveBeenCalled();
   });
@@ -85,6 +83,34 @@ describe('createJobs', () => {
     expect(shown).toEqual([]);
     await jobs.run('Checking', fail);
     expect(shown).toEqual([true, 'Checking', 'Could not sync: offline', false]);
+  });
+
+  it('pauses the checks for five minutes after a 429, and only then', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const check = vi.fn(async () => 'checked');
+    const fail = (error: Error) => () => Promise.reject(error);
+    await jobs.quietly(fail(new TypeError('Failed to fetch')));
+    await jobs.quietly(fail(new ChessComError('down', 503)));
+    await jobs.quietly(check);
+    expect(check).toHaveBeenCalledTimes(1);
+    for (const ask of [jobs.quietly, (work: () => Promise<string>) => jobs.run('Checking', work)]) {
+      check.mockClear();
+      await ask(fail(new ChessComError('too much', 429)));
+      vi.setSystemTime(Date.now() + 5 * MINUTE - 1);
+      await jobs.quietly(check);
+      expect(check).not.toHaveBeenCalled();
+      vi.setSystemTime(Date.now() + 1);
+      await jobs.quietly(check);
+      expect(check).toHaveBeenCalledTimes(1);
+    }
+    vi.useRealTimers();
+  });
+
+  it('gives two checks at once one request', async () => {
+    const work = vi.fn(async () => 'checked');
+    const sync = shared(work);
+    await Promise.all([jobs.quietly(sync), jobs.quietly(sync)]);
+    expect(work).toHaveBeenCalledTimes(1);
   });
 
   it('does not check while a job runs', async () => {

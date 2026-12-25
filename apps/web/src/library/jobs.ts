@@ -1,3 +1,5 @@
+import { ChessComError } from '@chess-review/core';
+
 /** `work`, but asking again while it runs gives the same answer instead of a second run. */
 export function shared<T>(work: () => Promise<T>): () => Promise<T> {
   let running: Promise<T> | null = null;
@@ -11,6 +13,13 @@ export function shared<T>(work: () => Promise<T>): () => Promise<T> {
 export function createJobs(setStatus: (status: string) => void, setBusy: (busy: boolean) => void) {
   let working = false;
   let count = 0;
+  let quietUntil = 0;
+  /** When chess.com says it is too much, the checks nobody asked for wait a while. */
+  const failed = (error: unknown) => {
+    if (error instanceof ChessComError && error.status === 429)
+      quietUntil = Date.now() + 5 * 60_000;
+    return null;
+  };
   return {
     async run(message: string, work: () => Promise<string>): Promise<void> {
       if (working) return;
@@ -21,6 +30,7 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
       try {
         setStatus(await work());
       } catch (error) {
+        failed(error);
         setStatus(`Could not sync: ${error instanceof Error ? error.message : String(error)}`);
       } finally {
         working = false;
@@ -29,9 +39,9 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
     },
     /** Shows only a good result, and only if the user did not start anything meanwhile. */
     async quietly(work: () => Promise<string>): Promise<void> {
-      if (working) return;
+      if (working || Date.now() < quietUntil) return;
       const before = count;
-      const status = await work().catch(() => null);
+      const status = await work().catch(failed);
       if (status !== null && count === before) setStatus(status);
     },
   };
@@ -39,27 +49,14 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
 
 /** Calls `check` every minute while the page is visible, and when it comes back. Returns a stop. */
 export function whileVisible(check: () => void): () => void {
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const start = () => (timer = setInterval(check, 60_000));
-  const stop = () => {
-    clearInterval(timer);
-    timer = undefined;
-  };
-  const follow = () => {
-    if (document.hidden) stop();
-    // Coming back can give both events. Only the first one checks, and the minute starts again.
-    else if (timer === undefined) {
-      start();
-      check();
-    }
-  };
-  if (!document.hidden) start();
-  document.addEventListener('visibilitychange', follow);
+  const tick = () => void (document.hidden || check());
+  const timer = setInterval(tick, 60_000);
+  document.addEventListener('visibilitychange', tick);
   // Safari can bring a page back from its cache with only this one.
-  window.addEventListener('pageshow', follow);
+  window.addEventListener('pageshow', tick);
   return () => {
-    stop();
-    document.removeEventListener('visibilitychange', follow);
-    window.removeEventListener('pageshow', follow);
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', tick);
+    window.removeEventListener('pageshow', tick);
   };
 }
