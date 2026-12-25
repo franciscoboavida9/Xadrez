@@ -17,5 +17,13 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Once the first screen is there, load the engine and opening book for later.
-setTimeout(warmUp, 1500);
+// Once the first screen is there, load the engine and opening book for later, and keep a copy of the
+// app for when there is no internet. That uses what is downloaded by then.
+setTimeout(() => {
+  warmUp();
+  if (import.meta.env['VITE_OFFLINE'] && import.meta.env.PROD)
+    navigator.serviceWorker
+      ?.register('/sw.js')
+      // The app works without it, and the next visit tries again.
+      .catch(() => undefined);
+}, 1500);

@@ -121,6 +121,18 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
 - Pasted games open directly but are not in the list.
 
+## Without internet
+
+- After one visit the app opens without internet, with the saved games and new analyses (`apps/web/sw.js`, a service
+  worker; not in dev). The page itself always comes from the server first, for at most 3 seconds, so a deploy shows on
+  the next load. The old copy is deleted once all tabs were closed.
+- The rating model and the flags are only kept once they were used.
+- **To take it away from everybody:** set `OFFLINE=off` in Vercel's environment variables and deploy again. Every
+  browser removes its copies on its next visit; saved games and analyses stay. Leave it that way for as long as
+  someone may still have the old one, and never just delete `sw.js`: browsers would keep what they have.
+- `scripts/offline-check.ts` goes through all of this with production builds, in about 45 seconds. Run it after
+  changing `sw.js`, `vite.config.ts` or `vercel.json`.
+
 ## chess.com
 
 - The API is public and can be called straight from the browser. Requests go one at a time, and wait and try
