@@ -362,24 +362,22 @@ async function switchOff(page: Page) {
   await list(other);
   site.dist = off;
   await page.goto(URL_BASE);
-  await until(
-    page,
-    'OFFLINE=off removes the worker and the copies, with two tabs open',
-    async () => {
-      const state = await workers(page);
-      return (state === 'none' && (await cacheNames(page)).length === 0) || state;
-    },
-  );
+  await until(page, 'OFFLINE=off removes the worker, with two tabs open', async () => {
+    const state = await workers(page);
+    return state === 'none' || state;
+  });
   // An old tab that was just opened does this after the switch.
   await other.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => undefined));
   await page.reload();
-  await page.waitForTimeout(2500);
-  const names = await cacheNames(page);
-  check('no copies come back', names.length === 0, names);
+  await until(page, 'and the copies, also when an old tab registers it again', async () => {
+    const names = await cacheNames(page);
+    return (names.length === 0 && (await workers(page)) === 'none') || names;
+  });
   await list(page);
   check('the saved games are still there', true);
   await other.reload();
   await list(other);
+  await other.waitForTimeout(2500);
   check('the other tab opens too, without copies', (await cacheNames(other)).length === 0);
   await offline();
   const answer = await page.reload().catch(() => null);

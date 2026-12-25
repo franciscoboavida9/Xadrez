@@ -1,10 +1,8 @@
 /**
- * Takes the place of sw.js in a build with OFFLINE=off: removes the copies, and then itself. Unlike
- * sw.js it does not wait until all tabs are closed, since it has to reach everybody. Open tabs then get
- * their files from the server; one of an older build may need a reload. When such a tab registers this
- * late, Chromium keeps it, but it holds no copies and answers no requests.
+ * Takes the place of sw.js in a build with OFFLINE=off, whose page removes the worker and the copies
+ * (main.tsx). This does the same once all tabs are closed, for when that page cannot open any more. No
+ * `skipWaiting` here either, for the reason in sw.js: one run of offline-check.ts in about ten hung.
  */
-addEventListener('install', () => skipWaiting());
 addEventListener('activate', (event) =>
   event.waitUntil(
     caches

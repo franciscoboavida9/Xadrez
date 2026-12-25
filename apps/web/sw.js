@@ -8,8 +8,8 @@
  * in any cache and never those of another build. A new build is saved next to the one before, and
  * takes over, and deletes it, once all pages were closed. Until then it already is the build that opens.
  * It does not take over sooner (`skipWaiting`), because that would delete files which an open page of
- * the build before may still load. Doing it only when a single page is left was tried: it often did
- * not happen, and in some runs of offline-check.ts no page opened any more.
+ * the build before may still load. Doing it only when a single page is left was tried: in some runs of
+ * offline-check.ts in Chromium the new version then stayed waiting, and no page opened any more.
  */
 const CACHE = `app-${BUILD.version}`;
 /** The files that are kept once used have no hash in their address, so the name has one of them all. */
@@ -64,16 +64,14 @@ async function openPage(request) {
 async function openFile(request) {
   const saved = await caches.match(request, { ignoreSearch: true, ignoreVary: true });
   if (saved) return saved;
-  const { pathname } = new URL(request.url);
-  const later = BUILD.later.includes(pathname);
+  if (!BUILD.later.includes(new URL(request.url).pathname)) return fetch(request);
   // The browser's own cache may still have one from before, for a month.
-  const response = await fetch(request, later ? { cache: 'no-cache' } : undefined);
-  const name = BUILD.files[pathname] ? CACHE : later && USED;
-  if (response.ok && name) {
+  const response = await fetch(request, { cache: 'no-cache' });
+  if (response.ok) {
     const copy = response.clone();
     // Without room for it the app still works.
     caches
-      .open(name)
+      .open(USED)
       .then((cache) => cache.put(request, copy))
       .catch(() => undefined);
   }
