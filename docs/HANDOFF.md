@@ -95,6 +95,9 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   waits in the queue. They are gone when the game is closed.
 - Leaving a game or a position stops its search at once. A search that was cut off throws, so half a result is
   never saved.
+- **Many games in the background** (`analysis/queue.ts`, no button for it yet): one after the other with half of the
+  engines and no first look. A game that is opened gets all engines first. The queue is gone when the page is
+  closed, but its results are not: a half-finished game carries on when it is added again.
 - The review has no MultiPV: it costs more and did not make the labels better. The second-best move is searched
   only where it decides between Best, Great and Brilliant.
 - **Elo:** how well a player played in this game: their real rating, moved by the accuracy (`gameElo` in
