@@ -8,7 +8,6 @@ import {
   type PlayerStats,
 } from '@chess-review/core';
 import { useProfile } from '../library/profiles';
-import { useStacked } from '../stacked';
 import { ClassIcon, classColor, CLASS_LABEL, summaryClasses } from './classes';
 import { EvalGraph } from './EvalGraph';
 import { Icon } from './icons';
@@ -62,7 +61,7 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
 
       <div className="cl-scroll">
         <div className="cl-summary-graph">
-          <EvalGraph ctl={{ ...ctl, jump: openAt }} height={useStacked() ? 56 : 72} />
+          <EvalGraph ctl={{ ...ctl, jump: openAt }} height="var(--summary-graph)" />
         </div>
         <div className="cl-players">
           <Row label="Players">
@@ -209,7 +208,7 @@ function CountRow({ type, mine, theirs }: { type: Classification; mine: number; 
       <span className="cl-label">{CLASS_LABEL[type]}</span>
       {count(mine)}
       <span className="cl-count-icon" aria-hidden="true">
-        <ClassIcon type={type} size={26} />
+        <ClassIcon type={type} size="100%" />
       </span>
       {count(theirs)}
     </div>

@@ -10,7 +10,7 @@ const H = 100;
  * Clickable area chart of White's chances, with dots on key moments and a marker for "now". It
  * grows from left to right while the analysis runs.
  */
-export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: number }) {
+export function EvalGraph({ ctl, height }: { ctl: ReviewController; height: number | string }) {
   const { game, review, ply, last, jump } = ctl;
   const [hover, setHover] = useState<number | null>(null);
   const points = useMemo(
