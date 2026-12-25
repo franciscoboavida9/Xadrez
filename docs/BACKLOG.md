@@ -26,8 +26,6 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 
 Small things seen while testing, not fixed:
 
-- 60 presses of the right arrow key without any pause give a React error (#185) in the console. The page keeps
-  working, and it was there before the tabs. At 30 ms per press it does not happen.
 - If Best is the beginning of a longer line you tried, both are listed while it is open.
 
 ## Game list and statistics

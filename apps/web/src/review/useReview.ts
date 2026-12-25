@@ -118,8 +118,12 @@ export function useReview(data: ReviewData) {
       const action = keys[event.key];
       if (!action) return;
       event.preventDefault();
-      if (screen === 'summary' && event.key.startsWith('Arrow')) setScreen('review');
-      action();
+      // After the event: React draws every key at once otherwise, and the board sets its state again after
+      // each drawing. With keys coming faster than that settles, React takes it for an endless loop.
+      setTimeout(() => {
+        if (screen === 'summary' && event.key.startsWith('Arrow')) setScreen('review');
+        action();
+      });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
