@@ -1,5 +1,6 @@
 import {
   estimateElo,
+  needsMaia,
   parsePgn,
   reviewGame,
   type ByColor,
@@ -23,13 +24,16 @@ export interface Blunder {
 /** What the lists and charts show of an analysed game: the numbers of its summary. */
 export interface GameNumbers {
   accuracy: ByColor<number>;
-  /** Null without any moves. */
+  /** Null without any moves, and for both while it waits for the rating model. */
   elo: ByColor<number | null>;
   /** The Elo says little then, and so does the accuracy. */
   tooShort: boolean;
   /** Each player's worst one. */
   blunder: ByColor<Blunder | null>;
 }
+
+/** Whether the Elo is still to come, like in the summary: nobody has a rating to start from. */
+export const eloPending = ({ elo }: GameNumbers) => elo.white === null && elo.black === null;
 
 export function resultOf(
   pgn: string,
@@ -52,7 +56,7 @@ export function resultOf(
   };
   return {
     accuracy: { white: stats.white.accuracy, black: stats.black.accuracy },
-    elo,
+    elo: needsMaia(game) && !maia ? { white: null, black: null } : elo,
     tooShort,
     blunder: { white: worst('white'), black: worst('black') },
   };

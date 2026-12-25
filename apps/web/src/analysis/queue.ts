@@ -95,7 +95,6 @@ export class AnalysisQueue {
     if (this.running) return;
     this.running = true;
     let failures = 0;
-
     for (;;) {
       const [id] = this.state.waiting;
       if (!id || this.state.paused || this.holds.size > 0) break;

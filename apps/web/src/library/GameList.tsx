@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
@@ -24,7 +24,7 @@ import {
 } from './games';
 import { Glyph } from './glyphs';
 import { createJobs, shared, whileVisible } from './jobs';
-import { left } from './left';
+import { leaveNothing, left } from './left';
 import { useProfile } from './profiles';
 import { Progress } from './Progress';
 import { useResults } from './results';
@@ -52,22 +52,28 @@ export function GameList({
   const [filter, setFilter] = useState(left.username === username ? left.filter : NO_FILTER);
   const { games, busy, status, hasMore, sync, loadMore } = useGames(username, filter);
   const shown = games?.filter((game) => matches(game, filter, username));
-  const results = useResults(games);
+  /** The charts are about every saved game, not only the months in the list. */
+  const saved = useStored(
+    async () => (listed ? undefined : gamesSince(username, 0)),
+    [listed, username],
+  );
+  const results = useResults(listed ? games : saved);
   const { total, waiting } = useQueue();
   const [open, setOpen] = useState<'settings' | 'pgn' | null>(null);
   /** The status of a failed sync that was asked for in Progress, where the status is not shown. */
   const [failure, setFailure] = useState<string | null>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const filled = Boolean(games?.length);
+  /** What scrolls: the list, or the charts. */
+  const scroller = useRef<HTMLUListElement & HTMLDivElement>(null);
+  const filled = Boolean(listed ? games?.length : results?.numbers.size);
   useLayoutEffect(() => {
     left.path = path;
-    if (!listed || !filled || left.username !== username) return;
-    // On a phone the page scrolls instead of the list.
-    list.current?.scrollTo({ top: left.scroll });
-    scrollTo({ top: left.scroll });
-  }, [path, listed, filled, username]);
+    if (!filled || left.username !== username) return;
+    // On a phone the page scrolls instead.
+    scroller.current?.scrollTo({ top: left.scroll[path] });
+    scrollTo({ top: left.scroll[path] });
+  }, [path, filled, username]);
   const remember = () => {
-    left.scroll = Math.max(list.current?.scrollTop ?? 0, scrollY);
+    left.scroll[path] = Math.max(scroller.current?.scrollTop ?? 0, scrollY);
   };
   const toggle = (form: 'settings' | 'pgn') => setOpen(open === form ? null : form);
   const syncButton = (
@@ -100,7 +106,7 @@ export function GameList({
       selected={path}
       onSelect={(next) => {
         if (next === path) return;
-        if (listed) remember();
+        remember();
         void navigate(next);
       }}
       busy={
@@ -124,8 +130,8 @@ export function GameList({
       openings={openingGroups(games ?? [])}
       onChange={(next) => {
         setFilter(next);
-        Object.assign(left, { scroll: 0, blunder: 0, progressScroll: 0 });
-        list.current?.scrollTo({ top: 0 });
+        leaveNothing();
+        scroller.current?.scrollTo({ top: 0 });
       }}
     />
   );
@@ -159,7 +165,7 @@ export function GameList({
       {listed ? (
         <>
           {filters}
-          <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>
+          <ul className="cl-games" data-testid="game-list" ref={scroller} onClick={remember}>
             {shown?.map((game, i) => {
               const day = dayOf(game);
               const previous = shown[i - 1];
@@ -200,8 +206,12 @@ export function GameList({
         <Progress
           username={username}
           listed={shown}
+          saved={saved}
+          results={results}
           filter={filter}
           filters={filters}
+          scroller={scroller}
+          onLeave={remember}
           onBlunder={onBlunder}
         />
       )}
@@ -225,8 +235,7 @@ function useGames(username: string, filter: GameFilter) {
   /** Oldest month shown, "yyyy/mm". */
   const [oldest, setOldest] = useState(left.username === username ? left.oldest : null);
   useEffect(() => {
-    if (left.username !== username)
-      Object.assign(left, { scroll: 0, blunder: 0, progressScroll: 0 });
+    if (left.username !== username) leaveNothing();
     Object.assign(left, { username, oldest, filter });
   }, [username, oldest, filter]);
   const [status, setStatus] = useState('Checking chess.com for new games…');
@@ -321,7 +330,8 @@ function useSeen<T extends Element>() {
   return { ref, seen };
 }
 
-function GameRow({
+/** Not drawn again while the numbers of other games come in. */
+const GameRow = memo(function GameRow({
   game,
   username,
   day,
@@ -387,4 +397,4 @@ function GameRow({
       </Link>
     </li>
   );
-}
+});

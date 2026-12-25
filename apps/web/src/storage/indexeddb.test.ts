@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAIA_KEY } from '@chess-review/core';
 import { GameStore } from './indexeddb';
 import type { AnalysisRecord, GameRecord, ResultRecord } from './types';
 
@@ -119,9 +120,19 @@ describe('GameStore', () => {
       months: 'id',
       profiles: 'username',
     });
+    const { pgn, ...info } = game('1');
+    const [position] = analysis('2').evals;
+    await old.table('games').put(info);
+    await old.table('pgns').put({ id: '1', pgn });
     await old.table('analyses').put(analysis('1'));
+    await old.table('partials').put({ key: '2|sf|fast', index: 0, evaluation: position });
+    const maia = { curves: { white: [-1], black: null }, moves: { white: 1, black: 0 } };
+    await old.table('ratings').put({ key: `1|${MAIA_KEY}`, gameId: '1', maia, updatedAt: 1 });
     old.close();
     const upgraded = new GameStore('test-version-3');
+    expect(await upgraded.getGame('1')).toEqual(game('1'));
+    expect(await upgraded.getPartial('2|sf|fast')).toEqual([position]);
+    expect((await upgraded.getRating('1'))!.maia).toEqual(maia);
     expect(await upgraded.listAnalysisKeys()).toEqual(['1|sf|fast']);
     const result = { key: '1|sf|fast', rules: 'a', result: {} } as ResultRecord;
     await upgraded.putResult(result);

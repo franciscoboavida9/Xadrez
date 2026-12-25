@@ -23,6 +23,11 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 - **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 - **Moving pieces with the keyboard.**
 
+Seen while testing, not fixed: more than 50 fast taps on Next (one every 0.1 s) can print "Maximum update depth exceeded"
+in the console, only on the development server. The board library sets its state in an effect for every new position, and
+React counts those until one step has settled. The production build does not have that count, and nothing goes wrong.
+Run `phone-check.ts` with `npm run preview`, or it fails on this in WebKit.
+
 ## Game list and statistics
 
 Trend charts, worst blunders and analysing many games came back as the Progress tab (25 December).

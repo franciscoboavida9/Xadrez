@@ -1,16 +1,15 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode, type Ref } from 'react';
 import { CONFIG } from '@chess-review/core';
 import { queue, useQueue } from '../analysis/queue';
 import { IS_PHONE } from '../engine/stockfish';
 import { Icon } from '../review/icons';
 import { useSettings } from '../settings';
 import type { GameInfo } from '../storage';
-import { useStored } from '../storage/hooks';
+
 import { Blunders } from './Blunders';
 import { matches, type GameFilter } from './games';
 import { left } from './left';
-import { useResults } from './results';
-import { gamesSince } from './sync';
+import type { Results } from './results';
 import { TrendChart } from './TrendChart';
 import {
   figureOf,
@@ -33,20 +32,28 @@ const MOST_BLUNDERS = 5;
 export function Progress({
   username,
   listed,
+  saved,
+  results,
   filter,
   filters,
+  scroller,
+  onLeave,
   onBlunder,
 }: {
   username: string;
   /** The games of the list, the ones that "Analyse" is for. */
   listed: GameInfo[] | undefined;
+  /** Every game that is saved here, and what is known of them. */
+  saved: GameInfo[] | undefined;
+  results: Results | undefined;
   filter: GameFilter;
   /** The buttons for it. */
   filters: ReactNode;
+  scroller: Ref<HTMLDivElement>;
+  /** Before a game is opened. */
+  onLeave: () => void;
   onBlunder: (blunder: WorstBlunder | null) => void;
 }) {
-  const saved = useStored(() => gamesSince(username, 0), [username]);
-  const results = useResults(saved);
   const { games, played, blunders } = useMemo(() => {
     const games = saved?.filter((game) => matches(game, filter, username)) ?? [];
     const numbers = results?.numbers ?? new Map<string, null>();
@@ -58,18 +65,12 @@ export function Progress({
   }, [saved, results, filter, username]);
   const { waiting } = useQueue();
 
-  const stats = useRef<HTMLDivElement>(null);
-  const filled = played.length > 0;
-  useLayoutEffect(() => {
-    if (!filled) return;
-    // On a phone the page scrolls instead.
-    stats.current?.scrollTo({ top: left.progressScroll });
-    scrollTo({ top: left.progressScroll });
-  }, [filled]);
-
   if (!results) return null;
   const todo = listed?.filter(({ id }) => results.todo.has(id)).map(({ id }) => id) ?? [];
-  const nothing = games.every(({ id }) => results.numbers.get(id) === null);
+  const analysed = games.filter(({ id }) => !results.todo.has(id));
+  const nothing = analysed.length === 0;
+  /** Not one could be worked out: the worker did not load, for example without a connection. */
+  const failed = !nothing && analysed.every(({ id }) => results.numbers.get(id) === null);
   const analyse =
     waiting.length > 0 ? (
       <Running />
@@ -96,14 +97,13 @@ export function Progress({
     <>
       {analyse && <div className="cl-analyse">{analyse}</div>}
       {filters}
-      <div
-        className="cl-stats"
-        ref={stats}
-        onClick={() => {
-          left.progressScroll = Math.max(stats.current?.scrollTop ?? 0, scrollY);
-        }}
-      >
-        {filled && <Trends played={played} />}
+      <div className="cl-stats" ref={scroller} onClick={onLeave}>
+        {failed && (
+          <button type="button" className="cl-btn" onClick={results.ask}>
+            Try again
+          </button>
+        )}
+        {played.length > 0 && <Trends played={played} />}
         {blunders.length > 0 && <Blunders blunders={blunders} onShow={onBlunder} />}
       </div>
     </>

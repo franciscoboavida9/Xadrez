@@ -6,7 +6,7 @@ import {
   type OpeningBook,
   type PositionEval,
 } from '@chess-review/core';
-import { resultOf } from './result';
+import { eloPending, resultOf } from './result';
 
 const PGN = '[WhiteElo "800"]\n[BlackElo "900"]\n\n1. f3 e5 2. a3 a6 3. g4 Qh4# 0-1';
 
@@ -37,4 +37,17 @@ it('has the numbers of the summary, and the worst blunder of each player', () =>
   // f3 is one too, but g4 lost more.
   expect(moves[0]!.classification).toBe('blunder');
   expect(result.blunder.white).toMatchObject({ move: { san: 'g4' }, score: { cp: -900 } });
+});
+
+it('has no Elo without ratings until the rating model is done, but an accuracy', () => {
+  const pgn = '1. e4 e5 *';
+  const evals = [0, 1, 2].map((): PositionEval => ({
+    fen: '',
+    lines: [{ score: { kind: 'cp', cp: 0 }, pv: [], depth: 12 }],
+  }));
+  const waiting = resultOf(pgn, evals, {}, null);
+  expect(eloPending(waiting)).toBe(true);
+  expect(waiting.accuracy.white).toBeGreaterThan(0);
+  const maia = { curves: { white: [-2, -1], black: [-2, -1] }, moves: { white: 1, black: 1 } };
+  expect(eloPending(resultOf(pgn, evals, {}, maia))).toBe(false);
 });
