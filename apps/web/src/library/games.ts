@@ -46,6 +46,19 @@ export function outcomeFor(game: GameInfo, color: Color): Outcome {
   return (game.result === '1-0') === (color === 'white') ? 'win' : 'loss';
 }
 
+// Made once: `toLocaleDateString` makes one for every date, and a long list then takes 0.2 s to draw.
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const DAY_AND_YEAR = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+/** The day it was played: "22 Dec", with the year when that is not this one. */
+export function dayOf(game: GameInfo): string {
+  const thisYear = new Date(game.playedAt).getFullYear() === new Date().getFullYear();
+  return (thisYear ? DAY : DAY_AND_YEAR).format(game.playedAt);
+}
+
 export function formatTimeControl(timeControl: string | null): string {
   if (!timeControl) return '';
   const daily = /^1\/(\d+)$/.exec(timeControl);

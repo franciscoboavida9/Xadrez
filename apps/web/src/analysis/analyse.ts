@@ -44,6 +44,24 @@ export interface LiveAnalysis {
   percent: number;
 }
 
+/** Runs at most `size` tasks at a time, in order. */
+function limited(run: RunTask, size: number): RunTask {
+  let free = size;
+  const waiting: (() => void)[] = [];
+  return async (task, signal) => {
+    if (free > 0) free--;
+    else await new Promise<void>((resolve) => waiting.push(resolve));
+    try {
+      signal?.throwIfAborted();
+      return await run(task, signal);
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free++;
+    }
+  };
+}
+
 /**
  * Runs the engine over one saved game, and the rating model if no player has a rating, as far as
  * their results are not saved yet, and saves them. Each is saved as soon as it is done, so the
@@ -54,13 +72,15 @@ export interface LiveAnalysis {
  * Resolves when both are done.
  *
  * A first look at every position runs ahead of the real searches, so there is a whole review to show
- * after a moment. It is only shown, never saved, and does not touch the final results.
+ * after a moment. It is only shown, never saved, and does not touch the final results. With a number
+ * of `engines` the game is analysed in the background: nobody looks, and it uses only that many.
  */
 export async function analyseGame(
   id: string,
   strength: Strength,
   signal: AbortSignal,
   onProgress: (live: LiveAnalysis) => void,
+  engines?: number,
 ): Promise<void> {
   const [record, openings] = await Promise.all([store.getGame(id), loadBook()]);
   signal.throwIfAborted();
@@ -94,15 +114,16 @@ export async function analyseGame(
   const run: RunTask = (task, s) => engine.run(task, s);
   const shared = { bookPlies: findOpening(game, openings).bookPlies, signal, known: partial };
   // Its searches are queued first. If one fails the real ones go on, or fail too and report it.
-  evaluateGame(game, run, {
-    ...shared,
-    nodes: QUICK_NODES,
-    onEval: (index, evaluation) => {
-      live[index] ??= evaluation;
-      report();
-    },
-  }).catch(() => undefined);
-  const evals = await evaluateGame(game, run, {
+  if (!engines)
+    evaluateGame(game, run, {
+      ...shared,
+      nodes: QUICK_NODES,
+      onEval: (index, evaluation) => {
+        live[index] ??= evaluation;
+        report();
+      },
+    }).catch(() => undefined);
+  const evals = await evaluateGame(game, engines ? limited(run, engines) : run, {
     ...shared,
     nodes: deviceNodes(strength),
     onEval: (index, evaluation) => {

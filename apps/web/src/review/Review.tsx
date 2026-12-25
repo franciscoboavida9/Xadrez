@@ -6,7 +6,7 @@ import { EvalGraph } from './EvalGraph';
 import { Actions, Feedback } from './Feedback';
 import { Icon, type IconName } from './icons';
 import { MoveList } from './MoveList';
-import { PanelHead } from './PanelHead';
+import { BackToGames, PanelHead } from './PanelHead';
 import { Tabs } from './Tabs';
 import { headline, type OnBoard, type ReviewController } from './useReview';
 
@@ -94,7 +94,7 @@ function Head({
   const { done, whole, percent } = ctl.analysis;
   // Labels can still change until the analysis is done, so this says that it is not.
   const busy = done ? null : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`;
-  const back = (
+  const back = ctl.showSummary ? (
     <button
       type="button"
       className="cl-tool"
@@ -104,6 +104,8 @@ function Head({
     >
       <Icon name="back" />
     </button>
+  ) : (
+    <BackToGames />
   );
   const flip = (
     <button
