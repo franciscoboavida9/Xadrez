@@ -64,3 +64,12 @@ it('asks a new worker for the rest after the first one failed', () => {
   expect(results.numbersOf('b')).toBeUndefined();
   expect(FakeWorker.all[1]!.asked).toEqual([['b']]);
 });
+
+it('asks again for a game that did not work out', () => {
+  ask('a');
+  const [worker] = FakeWorker.all;
+  worker!.answer([['a', null]]);
+  expect(results.numbersOf('a')).toBeNull();
+  ask('a');
+  expect(worker!.asked).toEqual([['a'], ['a']]);
+});

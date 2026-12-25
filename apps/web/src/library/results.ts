@@ -40,7 +40,7 @@ function redraw(): void {
 function receive(results: ResultsResponse): void {
   for (const [key, result] of results) {
     known.set(key, result);
-    if (result && eloPending(result)) asked.delete(key);
+    if (!result || eloPending(result)) asked.delete(key);
   }
   redraw();
 }

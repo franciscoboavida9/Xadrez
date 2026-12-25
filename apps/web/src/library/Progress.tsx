@@ -5,7 +5,6 @@ import { IS_PHONE } from '../engine/stockfish';
 import { Icon } from '../review/icons';
 import { useSettings } from '../settings';
 import type { GameInfo } from '../storage';
-
 import { Blunders } from './Blunders';
 import { matches, type GameFilter } from './games';
 import { left } from './left';

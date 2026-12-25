@@ -17,6 +17,11 @@ let book: Promise<OpeningBook> | null = null;
 const loadBook = () =>
   (book ??= import('@chess-review/core/openings-data').then(
     (module) => module.default as unknown as OpeningBook,
+    (error: unknown) => {
+      // The next game tries again.
+      book = null;
+      throw error;
+    },
   ));
 
 async function workOut(key: string, id: string, rules: string): Promise<GameNumbers | null> {
