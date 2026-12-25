@@ -23,6 +23,7 @@ import { useStored } from '../storage/hooks';
 import { BoardPanel } from './Board';
 import { Loading } from './Loading';
 import { PlayerBar } from './PlayerBar';
+import { retryView } from './retry';
 import { Review, type Panel } from './Review';
 import { Summary } from './Summary';
 import { useReview, type OnBoard, type ReviewData } from './useReview';
@@ -138,10 +139,9 @@ function Loaded({
   const line = useLineReview(data, side?.moves ?? null);
   const [panel, setPanel] = useState<Panel>('review');
   const analysing = reviewing && panel === 'analysis';
-  const live = useLiveEval(analysing ? { fen, ...ctl.path } : null);
   // A move that is tried is judged and shown just like a move of the game.
   const { shown, current, score, path } = ctl;
-  const on = useMemo((): OnBoard => {
+  const found = useMemo((): OnBoard => {
     if (!line || !side) return { move: shown, review: current?.review ?? null, score };
     const played = path.moves.length;
     const verdict = line.review.moves[played - 1];
@@ -151,9 +151,17 @@ function Loaded({
       score: (line.review.evals[played] ?? line.review.evals.at(-1))?.lines[0].score ?? score,
     };
   }, [line, side, shown, current, score, path]);
+  const retry = retryView(ctl.review, ctl.place, found, line?.failed);
+  const on = retry?.on ?? found;
+  /** Until a retry is solved nothing on the page may say what the better move is. */
+  const hidden = retry !== null && retry.status !== 'solved';
+  const live = useLiveEval(analysing && !hidden ? { fen, ...path } : null);
   // What the review itself found here, until the engine has more.
-  const evaluation =
-    live?.fen === fen ? live : ((line?.review ?? ctl.review).evals[path.moves.length] ?? null);
+  const evaluation = hidden
+    ? null
+    : live?.fen === fen
+      ? live
+      : ((line?.review ?? ctl.review).evals[path.moves.length] ?? null);
   const top = analysing ? evaluation?.lines[0] : undefined;
   const type = (reviewing && on.review?.classification) || null;
   // In the review what was better than this move, in the analysis what to play now.

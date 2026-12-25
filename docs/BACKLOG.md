@@ -20,14 +20,8 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
   parked branch (see "Review" below), from before pieces could be moved in the review.
 - **Hints** while retrying.
 - **Engine settings** in the analysis: how many lines, how deep.
-- **Saving the lines you try.** Now they are gone when the game is closed.
+- **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 - **Moving pieces with the keyboard.**
-
-Small things seen while testing, not fixed:
-
-- 60 presses of the right arrow key without any pause give a React error (#185) in the console. The page keeps
-  working, and it was there before the tabs. At 30 ms per press it does not happen.
-- If Best is the beginning of a longer line you tried, both are listed while it is open.
 
 ## Game list and statistics
 
@@ -55,6 +49,7 @@ Small things seen while testing, not fixed:
 
 ## Looked at and rejected
 
+- Saving the lines you try: it only complicates things (25 December). They are gone when the game is closed.
 - Preparing the newest game while the list is on screen: another game opened meanwhile took 18% longer
   (`CALIBRATION.md`).
 - Rust: only about 5% of the analysis time is outside the engine. A native engine would be faster, but needs
