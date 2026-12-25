@@ -24,16 +24,20 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 Francisco said no to these (25 December), so don't propose them again: a backup file, moving pieces with the keyboard,
 saving the lines you try.
 
+Seen while testing, not fixed: more than 50 fast taps on Next (one every 0.1 s) can print "Maximum update depth exceeded"
+in the console, only on the development server. The board library sets its state in an effect for every new position, and
+React counts those until one step has settled. The production build does not have that count, and nothing goes wrong.
+Run `phone-check.ts` with `npm run preview`, or it fails on this in WebKit.
+
 ## Game list and statistics
 
-| Feature                                      | State | Where on the parked branch                               |
-| -------------------------------------------- | ----- | -------------------------------------------------------- |
-| Trend charts (accuracy and Elo over time)    | Works | `apps/web/src/library/Trends.tsx`                        |
-| Worst blunders this month                    | Works | `apps/web/src/library/LibraryPage.tsx` (`WorstBlunders`) |
-| Elo of analysed games in the list            | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)       |
-| "Load full history"                          | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`        |
-| Batch analysis with pause, resume and cancel | Works | `apps/web/src/analysis/queue.ts`, `BatchPanel`           |
-| Backup export and import                     | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts`  |
+Trend charts, worst blunders and analysing many games came back as the Progress tab (25 December).
+
+| Feature                           | State | Where on the parked branch                              |
+| --------------------------------- | ----- | ------------------------------------------------------- |
+| Elo of analysed games in the list | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)      |
+| "Load full history"               | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`       |
+| Backup export and import          | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts` |
 
 ## Review
 

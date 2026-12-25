@@ -1,6 +1,7 @@
 import { ChessComError, parsePgn, type ChessComGame, type GameResult } from '@chess-review/core';
-import { store, type GameRecord, type MonthRecord } from '../storage';
+import { store, type GameInfo, type GameRecord, type MonthRecord } from '../storage';
 import { chesscom } from './client';
+import { colorOf } from './games';
 
 const ENDINGS: Record<string, string> = {
   checkmated: 'checkmate',
@@ -62,6 +63,12 @@ const shiftMonth = (month: string, count: number): string =>
 /** When a "yyyy/mm" month starts, in milliseconds. */
 export const startOfMonth = (month: string): number =>
   Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1);
+
+/** The player's saved chess.com games since a time in milliseconds, newest first. */
+export async function gamesSince(username: string, since: number): Promise<GameInfo[]> {
+  const games = await store.listGames(since);
+  return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
+}
 
 /** Saves the games of one month. Returns how many were new. */
 async function fetchMonth(user: string, month: string): Promise<number> {

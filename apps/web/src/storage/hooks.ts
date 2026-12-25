@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react';
 import { store } from '.';
 
 /**
- * Loads from the store and reloads whenever games or analyses change. Undefined while loading. A
- * failure, such as a browser that will not open the database, is thrown for an error boundary.
+ * Loads from the store and reloads whenever games or analyses change; with a `gameId` not for the
+ * results of other games. Undefined while loading. A failure, such as a browser that will not open
+ * the database, is thrown for an error boundary.
  */
-export function useStored<T>(load: () => Promise<T>, deps: unknown[]): T | undefined {
+export function useStored<T>(
+  load: () => Promise<T>,
+  deps: unknown[],
+  gameId?: string,
+): T | undefined {
   const [value, setValue] = useState<{ deps: unknown[]; data: T }>();
   const [error, setError] = useState<Error | null>(null);
   useEffect(() => {
@@ -20,7 +25,7 @@ export function useStored<T>(load: () => Promise<T>, deps: unknown[]): T | undef
         },
       );
     refresh();
-    const unsubscribe = store.subscribe(refresh);
+    const unsubscribe = store.subscribe(refresh, gameId);
     return () => {
       active = false;
       unsubscribe();
