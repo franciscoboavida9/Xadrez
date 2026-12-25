@@ -1,4 +1,4 @@
-import type { Color } from '@chess-review/core';
+import type { Color, TimeClass } from '@chess-review/core';
 import type { GameInfo } from '../storage';
 
 /** The colour `username` played, or null if they were not in this game. */
@@ -8,6 +8,36 @@ export function colorOf(game: GameInfo, username: string): Color | null {
   if (game.black.name.toLowerCase() === me) return 'black';
   return null;
 }
+
+/** Which games to show. Null shows all of them. */
+export interface GameFilter {
+  speed: TimeClass | null;
+  color: Color | null;
+  /** An `openingGroup`. */
+  opening: string | null;
+}
+export const NO_FILTER: GameFilter = { speed: null, color: null, opening: null };
+
+export const matches = (game: GameInfo, filter: GameFilter, username: string): boolean =>
+  (!filter.speed || game.timeClass === filter.speed) &&
+  (!filter.color || colorOf(game, username) === filter.color) &&
+  (!filter.opening || openingGroup(game.opening) === filter.opening);
+
+/**
+ * The first part of an opening's name, which chess.com gives with every variation: "Caro Kann
+ * Defense Exchange Variation" is a "Caro Kann Defense". Null if there is no name.
+ */
+export function openingGroup(opening: string | null): string | null {
+  // What chess.com calls a game without an opening.
+  if (!opening || opening === 'Undefined') return null;
+  return /^.+?\b(Defense|Opening|Game|Gambit|Attack|System)\b/.exec(opening)?.[0] ?? opening;
+}
+
+/** The opening groups of these games, by name. */
+export const openingGroups = (games: GameInfo[]): string[] =>
+  [...new Set(games.map((game) => openingGroup(game.opening)))]
+    .filter((group) => group !== null)
+    .sort();
 
 export type Outcome = 'win' | 'loss' | 'draw' | 'unknown';
 export function outcomeFor(game: GameInfo, color: Color): Outcome {

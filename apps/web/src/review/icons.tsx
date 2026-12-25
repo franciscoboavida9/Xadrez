@@ -22,6 +22,9 @@ const PATHS = {
   sync: (
     <path d="M20 11a8 8 0 0 0-14.5-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5" />
   ),
+  filter: <path d="M4 5h16l-6 7.500V19l-4-2v-4.500z" />,
+  games: <path d="M4 6h16M4 12h16M4 18h16" />,
+  progress: <path d="M4 4v16h16M8 15l4-5 3 3 5-7" />,
   settings: <path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" />,
 } satisfies Record<string, ReactNode>;
 

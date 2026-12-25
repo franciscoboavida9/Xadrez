@@ -7,8 +7,8 @@ export function shared<T>(work: () => Promise<T>): () => Promise<T> {
 }
 
 /**
- * Runs what the user asks for, one job at a time, and checks in between that nobody asked for. Each
- * job returns the status to show.
+ * Runs what the user asks for, one job at a time, and checks in between that nobody asked for. The
+ * work returns the status to show.
  */
 export function createJobs(setStatus: (status: string) => void, setBusy: (busy: boolean) => void) {
   let working = false;
@@ -21,17 +21,21 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
     return null;
   };
   return {
-    async run(message: string, work: () => Promise<string>): Promise<void> {
-      if (working) return;
+    /** Returns the status of a failure, or null. */
+    async run(message: string, work: () => Promise<string>): Promise<string | null> {
+      if (working) return null;
       working = true;
       count++;
       setBusy(true);
       setStatus(message);
       try {
         setStatus(await work());
+        return null;
       } catch (error) {
         failed(error);
-        setStatus(`Could not sync: ${error instanceof Error ? error.message : String(error)}`);
+        const status = `Could not sync: ${error instanceof Error ? error.message : String(error)}`;
+        setStatus(status);
+        return status;
       } finally {
         working = false;
         setBusy(false);

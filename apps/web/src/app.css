@@ -173,10 +173,20 @@
   white-space: normal;
   text-align: center;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .cl-tool:disabled .cl-icon-sync {
+    animation: cl-turn 1s linear infinite;
+  }
+}
+@keyframes cl-turn {
+  to {
+    rotate: -1turn;
+  }
+}
 .cl-speeds {
   display: grid;
   flex-shrink: 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   padding: 0 16px 10px;
 }
@@ -186,6 +196,23 @@
 /* With a filter on, the others step back. */
 .cl-speeds:has([aria-pressed='true']) [aria-pressed='false'] {
   opacity: 0.45;
+}
+.cl-filter[data-active='true'] {
+  color: var(--accent);
+}
+.cl-more-filters {
+  grid-template-columns: 1fr 1fr 3fr;
+}
+.cl-more-filters .cl-field {
+  min-height: 44px;
+  padding-right: 4px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+/* Without the line with the status above them. */
+.cl-head + .cl-speeds,
+.cl-head + [hidden] + .cl-speeds {
+  padding-top: 12px;
 }
 .cl-games {
   flex: 1;
@@ -931,7 +958,7 @@ textarea.cl-field {
   }
 }
 
-/* Stacked: the list and the summary need no board, and the main buttons stay at the bottom of the window */
+/* Stacked: the list and the summary need no board. The tabs and Start Review stay at the bottom of the window */
 @media (max-width: 1023px) {
   .cl-scroll {
     --summary-graph: 56px;
@@ -939,8 +966,35 @@ textarea.cl-field {
   .cl-board[data-hidden-on-phones='true'] {
     display: none;
   }
-  .cl-start,
-  .cl-games-footer {
+  .app:has(.cl-tabbar) {
+    padding-bottom: 76px;
+  }
+  .cl-tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+    background: var(--surface-dark);
+  }
+  .cl-tabbar button {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1px;
+    min-height: 58px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .cl-tabbar [aria-selected='true'] {
+    color: var(--text);
+  }
+  .cl-tabbar [aria-selected='true'] svg {
+    color: var(--accent);
+  }
+  .cl-start {
     position: sticky;
     bottom: 0;
     z-index: 20;
