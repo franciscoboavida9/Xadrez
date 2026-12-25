@@ -17,8 +17,11 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
 - Two tabs, **Games** (`/`) and **Progress** (`/progress`), on top of the panel, or at the bottom of a phone
-  (25 December). Progress has only the filters so far. `library/left.ts` remembers the tab, the filters and the
-  scroll position for the way back from a game.
+  (25 December). `library/left.ts` remembers the tab, the filters and the scroll position for the way back from a
+  game.
+- Progress (25 December): "Analyse N games" for the games of the list, accuracy and estimated Elo with a chart, and the
+  five worst blunders, at most one of each game. A blunder opens its game at that move (`/game/<id>?ply=<ply>`), and
+  back leads to Progress. Francisco chose one blunder at a time "for now": `library/Blunders.tsx` can be replaced alone.
 - Filters above both tabs: one button per time control (22 December), and a fifth that opens colour and opening
   (25 December). Pressing an active one shows all games again. With a filter on, "Load more" goes back month by month
   until it finds a game that fits. Openings are grouped by the first part of their name (`openingGroup`).
@@ -28,6 +31,8 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   follow a brilliant move, Best shows the better one. **Analysis**: the engine's three best lines for the position on
   the board. In both the pieces can be moved, and the user's own moves get labels too. The mouse on a move of a
   line shows a small board. `DESIGN.md` has the rules, `CALIBRATION.md` how the lines are cut.
+- Retry with hints after a bad move, and a switch for the green line of the best move (25 December). `review/retry.ts`
+  has the rules, `review/answer.ts` what may be told while the line is off, `DESIGN.md` how it looks.
 - Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the
   window without scrolling. Same components, below 1024 px (`useStacked`, and the end of `app.css`). `DESIGN.md` has
   the rules, and `scripts/phone-check.ts` tests them, also in Safari's engine.
@@ -77,7 +82,7 @@ Francisco wants to keep improving the UI, and maybe add a backend later. Ask wha
 
 1. UI improvements. Board and pieces stay as they are.
 2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
-3. "Saved for later" at the top of `BACKLOG.md`: retry, hints, engine settings. Then decide
+3. "Saved for later" at the top of `BACKLOG.md`: engine settings, next key moment. Then decide
    what else comes back from there.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
@@ -99,6 +104,14 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   waits in the queue. They are gone when the game is closed.
 - Leaving a game or a position stops its search at once. A search that was cut off throws, so half a result is
   never saved.
+- **Many games in the background** (`analysis/queue.ts`, the button in Progress): one after the other with half of the
+  engines and no first look. A game that is opened gets all engines first. The queue is gone when the page is
+  closed, but its results are not: a half-finished game carries on when it is added again.
+- **The numbers of many games** (`library/results.ts`): accuracy, Elo and worst blunder of every analysed game, from the
+  same `reviewGame` and `estimateElo` as the summary. That takes about 65 ms for each game, so a worker does it, once:
+  300 games took about 20 s and 0.6 s on the next visit, 3,000 took 3 minutes and 1 s (25 December). Without ratings
+  nothing is saved until the rating model is done. They cover all analysed games saved here, not only the
+  loaded months, and only those of the current Fast or Deep. `library/trend.ts` has the averages.
 - The review has no MultiPV: it costs more and did not make the labels better. The second-best move is searched
   only where it decides between Best, Great and Brilliant.
 - **Elo:** how well a player played in this game: their real rating, moved by the accuracy (`gameElo` in
@@ -123,6 +136,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - Maia-3's results are saved apart from the engine's, keyed by the model and its settings
   (`MAIA_KEY`), so Fast/Deep share them.
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
+- The numbers for the list and Progress are saved in `results` with the name of the worker's file, which changes with any
+  code or book in it: then they are worked out again. The development server does that on every visit.
 - Pasted games open directly but are not in the list.
 
 ## Without internet

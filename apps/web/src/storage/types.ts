@@ -6,6 +6,7 @@ import type {
   PositionEval,
   TimeClass,
 } from '@chess-review/core';
+import type { GameNumbers } from '../library/result';
 
 export interface GameInfo {
   /** The chess.com uuid, or a hash of a pasted PGN. */
@@ -62,6 +63,15 @@ export interface RatingRecord {
   gameId: string;
   maia: MaiaResult;
   updatedAt: number;
+}
+
+/** The numbers of a reviewed game, worked out from its analysis, which takes long for many games. */
+export interface ResultRecord {
+  /** The analysis key, see `AnalysisRecord`. */
+  key: string;
+  /** What they were worked out with. */
+  rules: string;
+  result: GameNumbers;
 }
 
 export interface ProfileRecord {

@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAIA_KEY } from '@chess-review/core';
 import { GameStore } from './indexeddb';
-import type { AnalysisRecord, GameRecord } from './types';
+import type { AnalysisRecord, GameRecord, ResultRecord } from './types';
 
 const game = (id: string, change: Partial<GameRecord> = {}): GameRecord => ({
   id,
@@ -45,6 +46,21 @@ describe('GameStore', () => {
     expect((await store.listGames(0))[0]).not.toHaveProperty('pgn');
     expect((await store.getGame('1'))!.pgn).toBe('1. e4 *');
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not disturb an open game with the results of others', async () => {
+    const open = vi.fn();
+    const list = vi.fn();
+    store.subscribe(open, '1');
+    const stop = store.subscribe(list);
+    await store.putAnalysis(analysis('2'));
+    expect([open, list].map((f) => f.mock.calls.length)).toEqual([0, 1]);
+    await store.putAnalysis(analysis('1'));
+    await store.addGames([game('3')]);
+    expect([open, list].map((f) => f.mock.calls.length)).toEqual([2, 3]);
+    stop();
+    await store.putAnalysis(analysis('1'));
+    expect([open, list].map((f) => f.mock.calls.length)).toEqual([3, 3]);
   });
 
   it('lists only games from a given moment on', async () => {
@@ -91,6 +107,36 @@ describe('GameStore', () => {
     await store.putRating('1', maia);
     expect((await store.getRating('1'))!.maia).toEqual(maia);
     expect(await store.getRating('2')).toBeUndefined();
+  });
+
+  it('keeps everything of version 3, and gets a place for the results', async () => {
+    const old = new Dexie('test-version-3');
+    old.version(3).stores({
+      games: 'id, playedAt',
+      pgns: 'id',
+      analyses: 'key',
+      ratings: 'key',
+      partials: '[key+index]',
+      months: 'id',
+      profiles: 'username',
+    });
+    const { pgn, ...info } = game('1');
+    const [position] = analysis('2').evals;
+    await old.table('games').put(info);
+    await old.table('pgns').put({ id: '1', pgn });
+    await old.table('analyses').put(analysis('1'));
+    await old.table('partials').put({ key: '2|sf|fast', index: 0, evaluation: position });
+    const maia = { curves: { white: [-1], black: null }, moves: { white: 1, black: 0 } };
+    await old.table('ratings').put({ key: `1|${MAIA_KEY}`, gameId: '1', maia, updatedAt: 1 });
+    old.close();
+    const upgraded = new GameStore('test-version-3');
+    expect(await upgraded.getGame('1')).toEqual(game('1'));
+    expect(await upgraded.getPartial('2|sf|fast')).toEqual([position]);
+    expect((await upgraded.getRating('1'))!.maia).toEqual(maia);
+    expect(await upgraded.listAnalysisKeys()).toEqual(['1|sf|fast']);
+    const result = { key: '1|sf|fast', rules: 'a', result: {} } as ResultRecord;
+    await upgraded.putResult(result);
+    expect(await upgraded.getResults(['1|sf|fast', '2|sf|fast'])).toEqual([result]);
   });
 
   it('upgrades the first version: drops its analyses and ratings, keeps the rest', async () => {

@@ -57,6 +57,12 @@ export const engine = new EnginePool(
 );
 
 /**
+ * How many of them analyse games in the background. Half: all of them are only a quarter faster, and
+ * this way a move that the user tries meanwhile is judged at once. Phones stay cool with one.
+ */
+export const BACKGROUND_ENGINES = IS_PHONE ? 1 : Math.ceil(engine.size / 2);
+
+/**
  * The engine of the analysis board. It is not one of the engines above, so it answers at once while
  * they analyse a game. It loads when it is first used.
  */

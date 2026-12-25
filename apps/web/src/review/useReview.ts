@@ -16,7 +16,7 @@ import {
 import type { GameRecord } from '../storage';
 import { CLASS_LABEL } from './classes';
 import { openLine, showLine, START, toGame, toStep, viewOf, type Place } from './place';
-import { canRetry, leaveRetry, playTry, startRetry } from './retry';
+import { canRetry, leaveRetry, moveAround, playTry, startRetry } from './retry';
 
 export interface ReviewData {
   record: GameRecord;
@@ -43,12 +43,13 @@ const stepOf = (place: Place) => (place.line ? place.at : place.ply);
 
 /**
  * Everything the review needs: where we are in the game or in a side line, and how to move around.
+ * It starts with the summary, or `from` a move of the game.
  */
-export function useReview(data: ReviewData) {
+export function useReview(data: ReviewData, from: number | null) {
   const { record, game, review, me } = data;
   const last = game.moves.length;
-  const [screen, setScreen] = useState<'summary' | 'review'>('summary');
-  const [place, setPlace] = useState(START);
+  const [screen, setScreen] = useState<'summary' | 'review'>(from ? 'review' : 'summary');
+  const [place, setPlace] = useState(() => (from ? toGame(game, START, from) : START));
   const [flipped, setFlipped] = useState(false);
   /** The step where autoplay stops: none ahead while it is off. */
   const [playTo, setPlayTo] = useState(0);
@@ -61,10 +62,8 @@ export function useReview(data: ReviewData) {
     setPlayTo(playTo);
     setPlace(to);
   }, []);
-  /** Any move around. It ends a retry. */
   const act = useCallback(
-    (to: (place: Place) => Place, playTo = 0) =>
-      change((place) => to({ ...place, retry: null }), playTo),
+    (to: (place: Place) => Place, playTo = 0) => change((place) => moveAround(place, to), playTo),
     [change],
   );
   const actions = useMemo(() => {
@@ -97,7 +96,10 @@ export function useReview(data: ReviewData) {
   const flip = useCallback(() => setFlipped((value) => !value), []);
   const isPlaying = canNext && stepOf(place) < playTo;
   const togglePlay = () =>
-    act((place) => (canNext ? place : toStep(game, place, 0)), isPlaying ? 0 : Infinity);
+    change(
+      (place) => ({ ...(canNext ? place : toStep(game, place, 0)), retry: null }),
+      isPlaying ? 0 : Infinity,
+    );
   useEffect(() => {
     if (!isPlaying) return;
     const timer = setTimeout(
@@ -173,7 +175,8 @@ export function useReview(data: ReviewData) {
     lookUp: record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/')),
     screen,
     startReview,
-    showSummary,
+    /** Null when the game was opened at a move: then the way back is where the user came from. */
+    showSummary: from ? null : showSummary,
     ply,
     last,
     place,

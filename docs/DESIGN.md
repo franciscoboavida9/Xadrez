@@ -94,6 +94,13 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
 - With a mouse the user can draw: dragging with the right button gives a blue arrow, a right click a blue ring around
   the piece, and the same again takes it away (25 December). A left click or another position clears them all. No
   button, and nothing on phones. Where the app already has an arrow, that one stays.
+- **Retry** stands between Best and Next, on after an inaccuracy or worse (25 December). It puts the position before the
+  move on the board, with the card "Find a better move" and the buttons **Hint** (first the piece, then the whole
+  move) and **Stop**. A wrong move also gets the green **Try again**. Solved is an excellent move or better; a good one
+  is not enough. Until then nothing on the page gives the answer away, and opening Analysis stops the retry.
+- **Best move line**, the arrow next to flip, turns the green arrow on the board on and off, green while it is on. Off,
+  the review does not name the better move either, and Explain does not play it: only the Best button does. The lines in
+  Analysis stay. The browser remembers it with the settings.
 - The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
 
 ## Player bars (third message)
@@ -145,17 +152,32 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
 
 **Review** and **Analysis** are one column that fills the window without scrolling:
 
-- Head: back, title, a button that switches **Analysis** on and off, flip. No tabs.
+- Head: back, title, a button that switches **Analysis** on and off, Best move line, flip. No tabs.
 - The eval bar lies flat, White on the left whichever side is at the bottom.
 - The verdict card, or in Analysis the engine's three lines at exactly the same height.
 - The board, as wide as the window, or as wide as the height leaves room for (at least 280px; then the page scrolls,
   as on a phone on its side). It has the same place in both and on every move.
 - The moves in one row that scrolls sideways, the current one in the middle, between Previous and Next. A line the
   user tries stands in that row on a dark ground, after the move it replaces.
-- **Explain**, **Best** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
+- **Explain**, **Best**, **Retry** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
   of gone, so the buttons keep their places.
 
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
 
 The tabs **Games** and **Progress** are in a bar at the bottom of the window, so "Load more" is at the end of the list
 instead of always in sight. A game has no such bar.
+
+## Progress (25 December 2026)
+
+Chosen by Francisco from prototypes. From top to bottom:
+
+- **Analyse N games**, for the games of the list that are not analysed yet. While it runs the bar stands in its place,
+  with the count, the minutes left, pause and cancel, and the tab says "14 / 64". Nothing is there when all are done.
+  Before any game is analysed the button is green and alone.
+- The same filters as in Games.
+- **Accuracy** and **Estimated Elo**, the averages of the last 10 games, each with its change from 10 games before
+  (from 15 games on). The one that is pressed shows its chart: a dot for each game, a line for the average, and in the
+  Elo a grey line for the real rating. The mouse or a finger on it shows the game. Games that are too short for an Elo
+  are left out.
+- **Worst blunders**, one at a time and large: on the PC on the big board, on a phone on a board of its own. This one is
+  "for now".

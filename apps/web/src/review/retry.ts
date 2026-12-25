@@ -41,6 +41,14 @@ export function playTry(game: ParsedGame, place: Place, uci: string): Place {
   return next.line ? { ...next, ply: retry.ply } : next;
 }
 
+/** Any move around. It ends a retry, unless it goes nowhere: that would show the answer. */
+export function moveAround(place: Place, to: (place: Place) => Place): Place {
+  const next = to({ ...place, retry: null });
+  // The same line can be another array.
+  const spot = ({ line, at, ply }: Place) => [ply, at, line?.map(({ uci }) => uci)].join();
+  return spot(next) === spot(place) ? place : next;
+}
+
 /** Gives up, or is done: the game's own move is on the board again. */
 export const leaveRetry = (game: ParsedGame, place: Place): Place => ({
   ...toGame(game, place, place.retry?.ply ?? place.ply),
@@ -83,6 +91,11 @@ export function retryView({ evals }: GameReview, place: Place, on: OnBoard, fail
     on:
       status === 'solved'
         ? on
-        : { ...on, score, review: review && { ...review, best: null, lines: [], explanation: '' } },
+        : {
+            ...on,
+            score,
+            review: review && { ...review, best: null, lines: [], explanation: '', unnamed: '' },
+          },
   };
 }
+export type RetryView = NonNullable<ReturnType<typeof retryView>>;
