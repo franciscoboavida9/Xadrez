@@ -17,5 +17,20 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Once the first screen is there, load the engine and opening book for later.
-setTimeout(warmUp, 1500);
+/** For a build with OFFLINE=off, see vite.config.ts. */
+async function removeCopies() {
+  await (await navigator.serviceWorker.getRegistration())?.unregister();
+  for (const name of await caches.keys()) await caches.delete(name);
+}
+
+// Once the first screen is there, load the engine and opening book for later, and keep a copy of the
+// app for when there is no internet. That uses what is downloaded by then.
+setTimeout(() => {
+  warmUp();
+  if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
+  const work = import.meta.env['VITE_OFFLINE']
+    ? navigator.serviceWorker.register('/sw.js')
+    : removeCopies();
+  // The app works without it, and the next visit tries again.
+  work.catch(() => undefined);
+}, 1500);

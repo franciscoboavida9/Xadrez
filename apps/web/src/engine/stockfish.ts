@@ -3,12 +3,12 @@ import {
   EnginePool,
   nodesFor,
   quickNodesFor,
-  STOCKFISH_BUILD,
   type Strength,
   type UciTransport,
 } from '@chess-review/core';
 
-const ENGINE_URL = `/engine/${STOCKFISH_BUILD}.js`;
+/** Set by vite.config.ts, which copies the engine. */
+const ENGINE_URL: string = import.meta.env['VITE_ENGINE_URL'];
 
 function createTransport(): UciTransport {
   const worker = new Worker(ENGINE_URL);
