@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
@@ -12,6 +12,7 @@ import { ownAccuracies } from './accuracy';
 import { PgnForm, SettingsForm } from './forms';
 import { colorOf, formatTimeControl, outcomeFor } from './games';
 import { Glyph } from './glyphs';
+import { createJobs, shared, whileVisible } from './jobs';
 import { useProfile } from './profiles';
 import { olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
 
@@ -151,26 +152,11 @@ function useGames(username: string, speed: TimeClass | null) {
   const [status, setStatus] = useState('Checking chess.com for new games…');
   const [busy, setBusy] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const working = useRef(false);
+  const [{ run, quietly }] = useState(() => createJobs(setStatus, setBusy));
 
-  const run = useCallback(async (message: string, work: () => Promise<string>) => {
-    if (working.current) return;
-    working.current = true;
-    setBusy(true);
-    setStatus(message);
-    try {
-      setStatus(await work());
-    } catch (error) {
-      setStatus(`Could not sync: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      working.current = false;
-      setBusy(false);
-    }
-  }, []);
-
-  const sync = useCallback(
+  const check = useMemo(
     () =>
-      run('Checking chess.com for new games…', async () => {
+      shared(async () => {
         const saved = await savedMonth(username);
         setOldest((month) => month ?? saved);
         const added = await syncRecent(username);
@@ -182,12 +168,14 @@ function useGames(username: string, speed: TimeClass | null) {
         const found = added ? `${added} new game${added === 1 ? '' : 's'}` : 'No new games';
         return `${username} · ${found} · checked at ${time}`;
       }),
-    [run, username],
+    [username],
   );
+  const sync = useCallback(() => run('Checking chess.com for new games…', check), [run, check]);
   useEffect(() => {
     const timer = setTimeout(() => void sync());
     return () => clearTimeout(timer);
   }, [sync]);
+  useEffect(() => whileVisible(() => void quietly(check)), [quietly, check]);
 
   const loadMore = () =>
     run('Loading older games…', async () => {
