@@ -21,7 +21,6 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 - **Hints** while retrying.
 - **Engine settings** in the analysis: how many lines, how deep.
 - **Saving the lines you try.** Now they are gone when the game is closed.
-- **Drawing arrows** on the board.
 - **Moving pieces with the keyboard.**
 
 Small things seen while testing, not fixed:
