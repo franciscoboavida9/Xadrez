@@ -95,6 +95,22 @@ async function open(part: string, device: BrowserContextOptions) {
   page.setDefaultTimeout(6000);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 5 });
+    // An iPhone scrolls past the end of a list when it is asked to. The browsers here stop at the end.
+    for (const name of ['scrollTo', 'scrollBy'] as const) {
+      const original: (options: ScrollToOptions) => void = Element.prototype[name];
+      Element.prototype[name] = function (this: Element, options: ScrollToOptions) {
+        const from = name === 'scrollBy' ? [this.scrollTop, this.scrollLeft] : [0, 0];
+        const top = from[0]! + (options.top ?? 0);
+        const left = from[1]! + (options.left ?? 0);
+        const { scrollHeight, clientHeight, scrollWidth, clientWidth } = this;
+        if (
+          Math.min(top, left, scrollHeight - clientHeight - top, scrollWidth - clientWidth - left) <
+          -1
+        )
+          console.error(`${this.className} scrolls past its end: top ${top}, left ${left}`);
+        original.call(this, options);
+      };
+    }
     // What the loading screen shows, for as long as it is there.
     Object.assign(window, { seen: [] });
     setInterval(() => {
