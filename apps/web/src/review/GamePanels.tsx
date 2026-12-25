@@ -30,15 +30,19 @@ import { useReview, type OnBoard, type ReviewData } from './useReview';
 /** Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. */
 export function GamePanels({ id }: { id: string }) {
   const { username, strength } = useSettings();
-  const loaded = useStored(async () => {
-    const [record, analysis, rating, book] = await Promise.all([
-      store.getGame(id),
-      store.getAnalysis(analysisKey(id, strength)),
-      store.getRating(id),
-      loadBook(),
-    ]);
-    return { record, analysis, rating, book };
-  }, [id, strength]);
+  const loaded = useStored(
+    async () => {
+      const [record, analysis, rating, book] = await Promise.all([
+        store.getGame(id),
+        store.getAnalysis(analysisKey(id, strength)),
+        store.getRating(id),
+        loadBook(),
+      ]);
+      return { record, analysis, rating, book };
+    },
+    [id, strength],
+    id,
+  );
   // By its text: the record is read again when the analysis is saved, the game stays the same.
   const pgn = loaded?.record?.pgn;
   const game = useMemo(() => (pgn === undefined ? undefined : parsePgn(pgn)), [pgn]);

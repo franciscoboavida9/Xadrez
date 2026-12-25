@@ -55,7 +55,7 @@ const onlyPgn = ({ id, pgn }: GameRecord) => ({ id, pgn });
 /** Everything the app saves. The rest of the app does not know that it is IndexedDB. */
 export class GameStore {
   private readonly db: Database;
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<(gameId?: string) => void>();
 
   // The parked full version uses the name "chess-review"; its data stays untouched.
   constructor(name = 'chess-review-mvp') {
@@ -94,7 +94,7 @@ export class GameStore {
       await this.db.analyses.put(analysis);
       await this.partialsOf(analysis.key).delete();
     });
-    this.changed();
+    this.changed(analysis.gameId);
   }
 
   /** Positions saved so far of an analysis that was not finished, by index. */
@@ -122,7 +122,7 @@ export class GameStore {
   getRating = (gameId: string) => this.db.ratings.get(ratingKey(gameId));
   async putRating(gameId: string, maia: MaiaResult): Promise<void> {
     await this.db.ratings.put({ key: ratingKey(gameId), gameId, maia, updatedAt: Date.now() });
-    this.changed();
+    this.changed(gameId);
   }
 
   /** Every month fetched so far. */
@@ -132,13 +132,20 @@ export class GameStore {
   getProfile = (username: string) => this.db.profiles.get(username.toLowerCase());
   putProfile = async (profile: ProfileRecord) => void (await this.db.profiles.put(profile));
 
-  /** Calls back after games or analyses change. Returns an unsubscribe function. */
-  subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+  /**
+   * Calls back after games or analyses change; with a `gameId` not for the results of other games.
+   * Returns an unsubscribe function.
+   */
+  subscribe(listener: () => void, gameId?: string): () => void {
+    const heard = (changed?: string) => {
+      if (!changed || !gameId || changed === gameId) listener();
+    };
+    this.listeners.add(heard);
+    return () => this.listeners.delete(heard);
   }
 
-  private changed(): void {
-    for (const listener of this.listeners) listener();
+  /** Without a `gameId`: the list of games. */
+  private changed(gameId?: string): void {
+    for (const listener of this.listeners) listener(gameId);
   }
 }
