@@ -7,11 +7,13 @@
  * Every build has a cache of its own. Its files have a hash in their address, so a page finds its own
  * in any cache and never those of another build. A new build is saved next to the one before, and
  * takes over, and deletes it, once all pages were closed. Until then it already is the build that opens.
- * It does not take over sooner (`skipWaiting`): with pages open, Chrome did that only now and then, and
- * in some runs of offline-check.ts no page opened any more.
+ * It does not take over sooner (`skipWaiting`), because that would delete files which an open page of
+ * the build before may still load. Doing it only when a single page is left was tried: it often did
+ * not happen, and in some runs of offline-check.ts no page opened any more.
  */
 const CACHE = `app-${BUILD.version}`;
-const USED = 'used';
+/** The files that are kept once used have no hash in their address, so the name has one of them all. */
+const USED = `used-${BUILD.usedVersion}`;
 const PAGE = '/index.html';
 /** How long the server may take before the copy of the page is shown. */
 const PATIENCE_MS = 3000;
@@ -41,9 +43,6 @@ async function install() {
 async function activate() {
   const old = (await caches.keys()).filter((name) => name !== CACHE && name !== USED);
   await Promise.all(old.map((name) => caches.delete(name)));
-  const used = await caches.open(USED);
-  for (const request of await used.keys())
-    if (!BUILD.later.includes(new URL(request.url).pathname)) await used.delete(request);
   await clients.claim();
 }
 
@@ -65,9 +64,11 @@ async function openPage(request) {
 async function openFile(request) {
   const saved = await caches.match(request, { ignoreSearch: true, ignoreVary: true });
   if (saved) return saved;
-  const response = await fetch(request);
   const { pathname } = new URL(request.url);
-  const name = BUILD.files[pathname] ? CACHE : BUILD.later.includes(pathname) && USED;
+  const later = BUILD.later.includes(pathname);
+  // The browser's own cache may still have one from before, for a month.
+  const response = await fetch(request, later ? { cache: 'no-cache' } : undefined);
+  const name = BUILD.files[pathname] ? CACHE : later && USED;
   if (response.ok && name) {
     const copy = response.clone();
     // Without room for it the app still works.

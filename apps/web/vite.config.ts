@@ -59,13 +59,22 @@ function serviceWorker(): Plugin {
         .map((entry) => join(entry.parentPath, entry.name).slice(dist.length).replaceAll('\\', '/'))
         .sort();
       const isLater = (url: string) => /^\/(flags|models)\/|\/ort-wasm/.test(url);
-      const files = Object.fromEntries(
-        all
-          .filter((url) => !isLater(url))
-          .map((url) => [url, `sha256-${sha256(readFileSync(join(dist, url))).digest('base64')}`]),
-      );
-      const version = sha256(JSON.stringify(files)).digest('hex').slice(0, 10);
-      const build = JSON.stringify({ version, files, later: all.filter(isLater) });
+      const hashes = (urls: string[]) =>
+        Object.fromEntries(
+          urls.map((url) => [
+            url,
+            `sha256-${sha256(readFileSync(join(dist, url))).digest('base64')}`,
+          ]),
+        );
+      const versionOf = (files: object) => sha256(JSON.stringify(files)).digest('hex').slice(0, 10);
+      const files = hashes(all.filter((url) => !isLater(url)));
+      const later = all.filter(isLater);
+      const build = JSON.stringify({
+        version: versionOf(files),
+        files,
+        usedVersion: versionOf(hashes(later)),
+        later,
+      });
       save(`const BUILD = ${build};\n${source('sw.js')}`);
     },
   };

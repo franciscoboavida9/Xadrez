@@ -3,13 +3,21 @@
  * First visit, no internet, a slow server, a new version that breaks off, the new version, and the
  * switch that takes it away. Prints what is wrong, and ends with 1 if anything is.
  */
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { chromium, webkit, type Page } from '@playwright/test';
 import { build, type InlineConfig } from 'vite';
-import { parsePgn } from '../packages/core/src';
+import { MAIA_MODEL_FILE, parsePgn } from '../packages/core/src';
 import { openApp } from './browser';
 import { allGames } from './games';
 
@@ -42,7 +50,8 @@ const engineOf = (dist: string) =>
   /\/engine\/\w+\/[\w-]+\.js/.exec(readFileSync(join(dist, 'sw.js'), 'utf8'))![0];
 
 const a = await make('a');
-/** Another version: other file names, another engine, and a title to know it by. */
+const MODEL = `/models/${MAIA_MODEL_FILE}`;
+/** Another version: other file names, another engine and rating model, and a title to know it by. */
 const b = await make('b', {
   build: {
     rolldownOptions: {
@@ -66,6 +75,8 @@ const b = await make('b', {
       writeBundle() {
         const version = engineOf(a).split('/')[2]!;
         renameSync(join(work, 'b/engine', version), join(work, 'b/engine', `b${version}`));
+        // Another name of the maker (field 3), so it still is a model that works.
+        appendFileSync(join(work, 'b', MODEL), Buffer.from([0x1a, 1, 0x42]));
       },
     },
   ],
@@ -109,7 +120,8 @@ async function online(): Promise<void> {
     // Without the browser's own cache, so that everything that works offline comes from ours.
     response.writeHead(200, {
       ...headers,
-      'Cache-Control': 'no-store',
+      // Except for the model: an old one there must not come back.
+      ...(path !== MODEL && { 'Cache-Control': 'no-store' }),
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
     });
     response.end(readFileSync(file));
@@ -142,8 +154,10 @@ app.page.setDefaultTimeout(10_000);
 const list = (page: Page) => page.locator('[data-testid="game-list"] a').first().waitFor();
 const title = (page: Page) => page.title();
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
-const versionOf = (dist: string) =>
-  `app-${/"version":"(\w+)"/.exec(readFileSync(join(dist, 'sw.js'), 'utf8'))![1]}`;
+const inWorker = (dist: string, name: string) =>
+  new RegExp(`"${name}":"(\\w+)"`).exec(readFileSync(join(dist, 'sw.js'), 'utf8'))![1]!;
+const versionOf = (dist: string) => `app-${inWorker(dist, 'version')}`;
+const usedOf = (dist: string) => `used-${inWorker(dist, 'usedVersion')}`;
 const filesOf = (dist: string) =>
   Object.keys(
     JSON.parse(/"files":(\{.*?\})/.exec(readFileSync(join(dist, 'sw.js'), 'utf8'))![1]!) as object,
@@ -170,10 +184,16 @@ async function paste(page: Page, moves: string) {
   await page.getByRole('button', { name: 'Analyse this game' }).click();
   await page.locator(DONE).waitFor({ timeout: 30_000 });
 }
-const kept = (page: Page) =>
-  page.evaluate(async () =>
-    (await (await caches.open('used')).keys()).map(({ url }) => new URL(url).pathname).sort(),
-  );
+/** The big files that were kept, with their sizes. */
+const kept = (page: Page, dist: string) =>
+  page.evaluate(async (name) => {
+    const cache = await caches.open(name);
+    const sizes: Record<string, number> = {};
+    for (const request of await cache.keys())
+      sizes[new URL(request.url).pathname] = (await (await cache.match(request))!.blob()).size;
+    return sizes;
+  }, usedOf(dist));
+const sizeIn = (dist: string) => statSync(join(dist, MODEL)).size;
 
 async function firstVisit(page: Page) {
   await page.goto(URL_BASE);
@@ -191,11 +211,11 @@ async function firstVisit(page: Page) {
         ? Promise.reject(new TypeError('Failed to fetch'))
         : original(input, init);
   });
-  check('big files are not downloaded unasked', !(await kept(page)).join().includes('model'));
+  check('big files are not downloaded unasked', !(MODEL in (await kept(page, a))));
   await paste(page, '1. e4 e5 2. Nf3 Nc6');
   await until(page, 'the rating model is kept once used', async () => {
-    const files = (await kept(page)).join();
-    return (files.includes('/models/') && files.includes('ort-wasm')) || files;
+    const files = await kept(page, a);
+    return (files[MODEL] === sizeIn(a) && Object.keys(files).join().includes('ort-wasm')) || files;
   });
 }
 
@@ -291,8 +311,9 @@ async function update(old: Page) {
 async function afterClosing(page: Page) {
   await page.goto(URL_BASE);
   await until(page, 'once all tabs were closed, the old copy is deleted', async () => {
-    const names = (await cacheNames(page)).sort().join();
-    return names === `${versionOf(b)},used` || names;
+    const names = await cacheNames(page);
+    const own = [versionOf(b), usedOf(b)];
+    return (names.includes(own[0]!) && names.every((name) => own.includes(name))) || names;
   });
   // Its first install broke off.
   const missing = await page.evaluate(
@@ -304,6 +325,11 @@ async function afterClosing(page: Page) {
     [versionOf(b), filesOf(b)] as const,
   );
   check('the new copy is complete', missing.length === 0, missing);
+  await paste(page, '1. g3 g6 2. Bg2 Bg7');
+  await until(page, 'a changed rating model is fetched again', async () => {
+    const files = await kept(page, b);
+    return files[MODEL] === sizeIn(b) || files;
+  });
   await offline();
   await page.goto(`${URL_BASE}/game/${uuid}`);
   await page.locator(DONE).waitFor();
@@ -331,17 +357,33 @@ async function onlyReloading(page: Page) {
 }
 
 async function switchOff(page: Page) {
+  const other = await context.newPage();
+  await other.goto(URL_BASE);
+  await list(other);
   site.dist = off;
   await page.goto(URL_BASE);
-  await until(page, 'OFFLINE=off removes the worker and the copies', async () => {
-    const state = await workers(page);
-    return (state === 'none' && (await cacheNames(page)).length === 0) || state;
-  });
+  await until(
+    page,
+    'OFFLINE=off removes the worker and the copies, with two tabs open',
+    async () => {
+      const state = await workers(page);
+      return (state === 'none' && (await cacheNames(page)).length === 0) || state;
+    },
+  );
+  // An old tab that was just opened does this after the switch.
+  await other.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => undefined));
   await page.reload();
   await page.waitForTimeout(2500);
-  check('it does not come back', (await workers(page)) === 'none');
+  const names = await cacheNames(page);
+  check('no copies come back', names.length === 0, names);
   await list(page);
   check('the saved games are still there', true);
+  await other.reload();
+  await list(other);
+  check('the other tab opens too, without copies', (await cacheNames(other)).length === 0);
+  await offline();
+  const answer = await page.reload().catch(() => null);
+  check('and nothing answers without the server', answer === null);
 }
 
 try {

@@ -126,10 +126,13 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - After one visit the app opens without internet, with the saved games and new analyses (`apps/web/sw.js`, a service
   worker; not in dev). The page itself always comes from the server first, for at most 3 seconds, so a deploy shows on
   the next load. The old copy is deleted once all tabs were closed.
-- The rating model and the flags are only kept once they were used.
+- The rating model and the flags are only kept once they were used, and dropped when a build changes any of them.
 - **To take it away from everybody:** set `OFFLINE=off` in Vercel's environment variables and deploy again. Every
-  browser removes its copies on its next visit; saved games and analyses stay. Leave it that way for as long as
-  someone may still have the old one, and never just delete `sw.js`: browsers would keep what they have.
+  browser removes its copies on its next visit; saved games and analyses stay. A tab that is never reloaded is not
+  reached. Leave it that way for as long as someone may still have the old one. Do not use a Vercel rollback for this,
+  or delete `sw.js`: a build from before has no `sw.js`, and browsers then keep the worker they have.
+- **After it goes live,** look at the headers on the real site (`curl -sI`): `/sw.js` must be JavaScript with
+  `max-age=0`, and the `.js` and `.wasm` in `/engine/…` (names in `sw.js`) `immutable`.
 - `scripts/offline-check.ts` goes through all of this with production builds, in about 45 seconds. Run it after
   changing `sw.js`, `vite.config.ts` or `vercel.json`.
 
