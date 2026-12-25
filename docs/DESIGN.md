@@ -8,7 +8,8 @@
 do not change them unless asked.
 
 In the summary: counts keep their class colour when they are 0, and each player is a column of name,
-picture (green edge for the winner) and accuracy, without the rating.
+picture (green edge for the winner) and accuracy, without the rating. On the PC everything down to the Elo
+fits without scrolling from 650px of window height, also with a row for Brilliant.
 
 ## Guidance from Francisco
 
@@ -90,6 +91,9 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
   replaces, and only while they look at that move. Judged by colour, without icons or text.
 - The mouse on a move of a line shows a small board with the position after it, for whoever does not read the
   notation. Touch has no hover; there a tap plays the move on the board.
+- With a mouse the user can draw: dragging with the right button gives a blue arrow, a right click a blue ring around
+  the piece, and the same again takes it away (25 December). A left click or another position clears them all. No
+  button, and nothing on phones. Where the app already has an arrow, that one stays.
 - The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
 
 ## Player bars (third message)
@@ -152,3 +156,6 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
   of gone, so the buttons keep their places.
 
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
+
+The tabs **Games** and **Progress** are in a bar at the bottom of the window, so "Load more" is at the end of the list
+instead of always in sight. A game has no such bar.

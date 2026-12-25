@@ -1,125 +1,177 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
 import { Avatar, Flag } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
-import type { ByColor, TimeClass } from '@chess-review/core';
+import { Tabs } from '../review/Tabs';
+import type { ByColor } from '@chess-review/core';
 import { useSettings } from '../settings';
+import { useStacked } from '../stacked';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
 import { ownAccuracies } from './accuracy';
+import { Filters, SPEED } from './Filters';
 import { PgnForm, SettingsForm } from './forms';
-import { colorOf, formatTimeControl, outcomeFor } from './games';
+import {
+  colorOf,
+  formatTimeControl,
+  matches,
+  NO_FILTER,
+  openingGroups,
+  outcomeFor,
+  type GameFilter,
+} from './games';
 import { Glyph } from './glyphs';
+import { createJobs, shared, whileVisible } from './jobs';
+import { left } from './left';
 import { useProfile } from './profiles';
 import { olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
 
-/** Where the list was left, so coming back from a game shows the same place. */
-const left = {
-  username: '',
-  oldest: null as string | null,
-  speed: null as TimeClass | null,
-  scroll: 0,
-};
+const TABS = [
+  { name: '/', label: 'Games', icon: 'games' },
+  { name: '/progress', label: 'Progress', icon: 'progress' },
+] as const;
 
-/** Step 1: pick a game. */
+/** Step 1: pick a game, or look at how all of them went. */
 export function GameList({ username }: { username: string }) {
-  /** The only time control shown, or null for all of them. */
-  const [speed, setSpeed] = useState(left.username === username ? left.speed : null);
-  const { games, busy, status, hasMore, sync, loadMore } = useGames(username, speed);
-  const shown = speed ? games?.filter((game) => game.timeClass === speed) : games;
+  const path = useLocation().pathname === '/progress' ? '/progress' : '/';
+  const navigate = useNavigate();
+  const listed = path === '/';
+  const stacked = useStacked();
+  const [filter, setFilter] = useState(left.username === username ? left.filter : NO_FILTER);
+  const { games, busy, status, hasMore, sync, loadMore } = useGames(username, filter);
+  const shown = games?.filter((game) => matches(game, filter, username));
   const { strength } = useSettings();
   const analysed = useKept(
     useStored(async () => games && ownAccuracies(games, strength), [games, strength]),
   );
   const [open, setOpen] = useState<'settings' | 'pgn' | null>(null);
+  /** The status of a failed sync that was asked for in Progress, where the status is not shown. */
+  const [failure, setFailure] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const filled = Boolean(games?.length);
   useLayoutEffect(() => {
-    if (!filled || left.username !== username) return;
+    left.path = path;
+    if (!listed || !filled || left.username !== username) return;
     // On a phone the page scrolls instead of the list.
     list.current?.scrollTo({ top: left.scroll });
     scrollTo({ top: left.scroll });
-  }, [filled, username]);
+  }, [path, listed, filled, username]);
   const remember = () => {
     left.scroll = Math.max(list.current?.scrollTop ?? 0, scrollY);
   };
   const toggle = (form: 'settings' | 'pgn') => setOpen(open === form ? null : form);
+  const syncButton = (
+    <button
+      type="button"
+      className="cl-tool"
+      aria-label="Sync"
+      title="Check chess.com for new games"
+      disabled={busy}
+      onClick={() => void sync().then((failed) => !listed && setFailure(failed))}
+    >
+      <Icon name="sync" size={22} />
+    </button>
+  );
+  const settingsButton = (
+    <button
+      type="button"
+      className="cl-tool"
+      aria-label="Settings"
+      title="Settings"
+      aria-expanded={open === 'settings'}
+      onClick={() => toggle('settings')}
+    >
+      <Icon name="settings" />
+    </button>
+  );
+  const tabs = (
+    <Tabs
+      tabs={TABS}
+      selected={path}
+      onSelect={(next) => {
+        if (next === path) return;
+        if (listed) remember();
+        void navigate(next);
+      }}
+      className={stacked ? 'cl-tabbar' : undefined}
+    />
+  );
   return (
-    <section className="cl-panel" aria-label="My games">
-      <PanelHead
-        title="My Games"
-        left={
-          <button
-            type="button"
-            className="cl-tool"
-            aria-label="Sync"
-            title="Check chess.com for new games"
-            disabled={busy}
-            onClick={sync}
-          >
-            <Icon name="sync" size={22} />
-          </button>
-        }
-        right={
-          <button
-            type="button"
-            className="cl-tool"
-            aria-label="Settings"
-            title="Settings"
-            aria-expanded={open === 'settings'}
-            onClick={() => toggle('settings')}
-          >
-            <Icon name="settings" />
-          </button>
-        }
-      />
-      <p className="cl-status cl-sync" role="status" title={status}>
-        {status}
-      </p>
+    <section className="cl-panel" aria-label={listed ? 'My games' : 'Progress'}>
+      {stacked ? (
+        <PanelHead
+          title={listed ? 'My Games' : 'Progress'}
+          left={syncButton}
+          right={settingsButton}
+        />
+      ) : (
+        <header className="cl-head">
+          {syncButton}
+          {tabs}
+          {settingsButton}
+        </header>
+      )}
+      {(listed || status === failure) && (
+        <p className="cl-status cl-sync" role="status" title={status}>
+          {status}
+        </p>
+      )}
       {open === 'settings' && <SettingsForm />}
-      {open === 'pgn' && <PgnForm />}
-      <SpeedFilter
-        speed={speed}
+      {open === 'pgn' && (
+        // Only hidden, so a pasted game is still there after a look at Progress.
+        <div hidden={!listed}>
+          <PgnForm />
+        </div>
+      )}
+      <Filters
+        filter={filter}
+        openings={openingGroups(games ?? [])}
         onChange={(next) => {
-          setSpeed(next);
+          setFilter(next);
+          left.scroll = 0;
           list.current?.scrollTo({ top: 0 });
         }}
       />
-      <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>
-        {shown?.map((game, i) => {
-          const day = dayOf(game);
-          const previous = shown[i - 1];
-          return (
-            <GameRow
-              key={game.id}
-              game={game}
-              username={username}
-              day={previous && dayOf(previous) === day ? null : day}
-              accuracies={analysed && (analysed.get(game.id) ?? game.chesscomAccuracy)}
-            />
-          );
-        })}
-      </ul>
-      <footer className="cl-games-footer">
-        <button
-          type="button"
-          className="cl-btn"
-          disabled={busy || !hasMore}
-          onClick={() => void loadMore()}
-        >
-          {hasMore ? 'Load more' : 'No older games'}
-        </button>
-        <button
-          type="button"
-          className="cl-link"
-          aria-expanded={open === 'pgn'}
-          onClick={() => toggle('pgn')}
-        >
-          Paste PGN
-        </button>
-      </footer>
+      {listed && (
+        <>
+          <ul className="cl-games" data-testid="game-list" ref={list} onClick={remember}>
+            {shown?.map((game, i) => {
+              const day = dayOf(game);
+              const previous = shown[i - 1];
+              return (
+                <GameRow
+                  key={game.id}
+                  game={game}
+                  username={username}
+                  day={previous && dayOf(previous) === day ? null : day}
+                  accuracies={analysed && (analysed.get(game.id) ?? game.chesscomAccuracy)}
+                />
+              );
+            })}
+          </ul>
+          <footer className="cl-games-footer">
+            <button
+              type="button"
+              className="cl-btn"
+              disabled={busy || !hasMore}
+              onClick={() => void loadMore()}
+            >
+              {hasMore ? 'Load more' : 'No older games'}
+            </button>
+            <button
+              type="button"
+              className="cl-link"
+              aria-expanded={open === 'pgn'}
+              onClick={() => toggle('pgn')}
+            >
+              Paste PGN
+            </button>
+          </footer>
+        </>
+      )}
+      {stacked && tabs}
     </section>
   );
 }
@@ -139,38 +191,23 @@ async function gamesSince(username: string, month: string): Promise<GameInfo[]> 
 
 /**
  * One player's games from the newest month with games. "Load more" goes back a month, or as far as
- * the next game of `speed`.
+ * the next game that `filter` shows.
  */
-function useGames(username: string, speed: TimeClass | null) {
+function useGames(username: string, filter: GameFilter) {
   /** Oldest month shown, "yyyy/mm". */
   const [oldest, setOldest] = useState(left.username === username ? left.oldest : null);
   useEffect(() => {
     if (left.username !== username) left.scroll = 0;
-    Object.assign(left, { username, oldest, speed });
-  }, [username, oldest, speed]);
+    Object.assign(left, { username, oldest, filter });
+  }, [username, oldest, filter]);
   const [status, setStatus] = useState('Checking chess.com for new games…');
   const [busy, setBusy] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const working = useRef(false);
+  const [{ run, quietly }] = useState(() => createJobs(setStatus, setBusy));
 
-  const run = useCallback(async (message: string, work: () => Promise<string>) => {
-    if (working.current) return;
-    working.current = true;
-    setBusy(true);
-    setStatus(message);
-    try {
-      setStatus(await work());
-    } catch (error) {
-      setStatus(`Could not sync: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      working.current = false;
-      setBusy(false);
-    }
-  }, []);
-
-  const sync = useCallback(
+  const check = useMemo(
     () =>
-      run('Checking chess.com for new games…', async () => {
+      shared(async () => {
         const saved = await savedMonth(username);
         setOldest((month) => month ?? saved);
         const added = await syncRecent(username);
@@ -182,13 +219,23 @@ function useGames(username: string, speed: TimeClass | null) {
         const found = added ? `${added} new game${added === 1 ? '' : 's'}` : 'No new games';
         return `${username} · ${found} · checked at ${time}`;
       }),
-    [run, username],
+    [username],
   );
+  const sync = useCallback(() => run('Checking chess.com for new games…', check), [run, check]);
   useEffect(() => {
     const timer = setTimeout(() => void sync());
     return () => clearTimeout(timer);
   }, [sync]);
+  useEffect(() => whileVisible(() => void quietly(check)), [quietly, check]);
 
+  /** What "Load more" may look for: nothing once the list is closed. */
+  const wanted = useRef<GameFilter | null>(null);
+  useEffect(() => {
+    wanted.current = filter;
+    return () => {
+      wanted.current = null;
+    };
+  }, [filter]);
   const loadMore = () =>
     run('Loading older games…', async () => {
       let month = oldest;
@@ -201,13 +248,11 @@ function useGames(username: string, speed: TimeClass | null) {
           return `${username} · all games loaded`;
         }
         setOldest(month);
-        found =
-          !speed ||
-          (await gamesSince(username, month)).some(
-            (game) => game.timeClass === speed && game.playedAt < before,
-          );
-        // Picking another filter ends the search.
-      } while (!found && left.speed === speed);
+        found = (await gamesSince(username, month)).some(
+          (game) => game.playedAt < before && matches(game, filter, username),
+        );
+        // Picking another filter ends the search, and so does opening a game.
+      } while (!found && wanted.current === filter);
       const name = new Date(startOfMonth(month)).toLocaleDateString('en-GB', {
         month: 'long',
         year: 'numeric',
@@ -220,48 +265,6 @@ function useGames(username: string, speed: TimeClass | null) {
     useStored(async () => (oldest ? gamesSince(username, oldest) : []), [oldest, username]),
   );
   return { games, busy, status, hasMore, sync, loadMore };
-}
-
-const SPEED = {
-  bullet: { glyph: 'bullet', label: 'Bullet' },
-  blitz: { glyph: 'blitz', label: 'Blitz' },
-  rapid: { glyph: 'rapid', label: 'Rapid' },
-  daily: { glyph: 'correspondence', label: 'Daily' },
-  unknown: null,
-} as const;
-
-/** One button per time control. Pressing the active one again shows every game. */
-function SpeedFilter({
-  speed,
-  onChange,
-}: {
-  speed: TimeClass | null;
-  onChange: (speed: TimeClass | null) => void;
-}) {
-  return (
-    <div className="cl-speeds" role="group" aria-label="Time control">
-      {(Object.keys(SPEED) as TimeClass[]).map((key) => {
-        const option = SPEED[key];
-        return (
-          option && (
-            <button
-              key={key}
-              type="button"
-              className="cl-btn"
-              aria-label={option.label}
-              title={option.label}
-              aria-pressed={speed === key}
-              onClick={() => onChange(speed === key ? null : key)}
-            >
-              <span data-speed={key}>
-                <Glyph name={option.glyph} size={22} />
-              </span>
-            </button>
-          )
-        );
-      })}
-    </div>
-  );
 }
 
 const OUTCOME = { win: 'Won', loss: 'Lost', draw: 'Drew' };

@@ -24,8 +24,8 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-The game list syncs when the app opens. Change the username with the settings button, or use "Paste
-PGN" for any other game.
+The game list syncs when the app opens, and every minute while it is on screen. Change the username with the
+settings button, or use "Paste PGN" for any other game.
 
 | Command             | What it does                                                    |
 | ------------------- | --------------------------------------------------------------- |

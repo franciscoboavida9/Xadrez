@@ -19,16 +19,13 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 - **Retry:** find the better move yourself after a mistake. Suggested as the next one. An older version is on the
   parked branch (see "Review" below), from before pieces could be moved in the review.
 - **Hints** while retrying.
-- **Engine settings** in the analysis: how many lines, how deep.
-- **Saving the lines you try.** Now they are gone when the game is closed.
-- **Drawing arrows** on the board.
-- **Moving pieces with the keyboard.**
+- **Engine settings** in the analysis: how many lines (phone 1-3, PC 1-5), how deep (Quick, Normal, Deep: 1, 3 or 10M
+  nodes, 3M is today's). Of two prototypes Francisco liked the one in the settings on the first page, but wants that
+  page to stay simple: look at it again another day (25 December).
+- **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 
-Small things seen while testing, not fixed:
-
-- 60 presses of the right arrow key without any pause give a React error (#185) in the console. The page keeps
-  working, and it was there before the tabs. At 30 ms per press it does not happen.
-- If Best is the beginning of a longer line you tried, both are listed while it is open.
+Francisco said no to these (25 December), so don't propose them again: a backup file, moving pieces with the keyboard,
+saving the lines you try.
 
 ## Game list and statistics
 
@@ -36,7 +33,6 @@ Small things seen while testing, not fixed:
 | -------------------------------------------- | ----- | -------------------------------------------------------- |
 | Trend charts (accuracy and Elo over time)    | Works | `apps/web/src/library/Trends.tsx`                        |
 | Worst blunders this month                    | Works | `apps/web/src/library/LibraryPage.tsx` (`WorstBlunders`) |
-| Filters: colour, opening                     | Works | `apps/web/src/library/LibraryPage.tsx`                   |
 | Elo of analysed games in the list            | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)       |
 | "Load full history"                          | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`        |
 | Batch analysis with pause, resume and cancel | Works | `apps/web/src/analysis/queue.ts`, `BatchPanel`           |
@@ -57,6 +53,7 @@ Small things seen while testing, not fixed:
 
 ## Looked at and rejected
 
+- Saving the lines you try: it only complicates things (25 December). They are gone when the game is closed.
 - Preparing the newest game while the list is on screen: another game opened meanwhile took 18% longer
   (`CALIBRATION.md`).
 - Rust: only about 5% of the analysis time is outside the engine. A native engine would be faster, but needs
