@@ -24,10 +24,6 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
 - **Drawing arrows** on the board.
 - **Moving pieces with the keyboard.**
 
-Small things seen while testing, not fixed:
-
-- If Best is the beginning of a longer line you tried, both are listed while it is open.
-
 ## Game list and statistics
 
 | Feature                                      | State | Where on the parked branch                               |

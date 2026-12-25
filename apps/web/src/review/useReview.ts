@@ -49,14 +49,15 @@ export function useReview(data: ReviewData) {
   const [screen, setScreen] = useState<'summary' | 'review'>('summary');
   const [place, setPlace] = useState(START);
   const [flipped, setFlipped] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  /** The step where autoplay stops: none ahead while it is off. */
+  const [playTo, setPlayTo] = useState(0);
   const { ply } = place;
   const view = useMemo(() => viewOf(game, place), [game, place]);
   const { canNext } = view;
 
   /** Any move around made by the user: also stops autoplay, unless it starts it. */
-  const act = useCallback((change: (place: Place) => Place, autoplay = false) => {
-    setPlaying(autoplay);
+  const act = useCallback((change: (place: Place) => Place, playTo = 0) => {
+    setPlayTo(playTo);
     setPlace(change);
   }, []);
   const actions = useMemo(() => {
@@ -73,15 +74,16 @@ export function useReview(data: ReviewData) {
       play: (uci: string) => act((place) => playMove(game, place, uci)),
       /** Opens a line that hangs from the game or the open line, with `at` of its moves on the board. */
       showLine: (line: ParsedMove[], at: number, autoplay = false) =>
-        act((place) => showLine(place, line, at), autoplay),
+        act((place) => showLine(place, line, at), autoplay ? line.length : 0),
       /** Goes on from the position on the board with moves of the engine. */
       follow: (moves: ParsedMove[], at: number) => act((place) => openLine(game, place, moves, at)),
     };
   }, [act, game]);
   const { jump } = actions;
   const flip = useCallback(() => setFlipped((value) => !value), []);
-  const isPlaying = playing && canNext;
-  const togglePlay = () => act((place) => (canNext ? place : toStep(game, place, 0)), !isPlaying);
+  const isPlaying = canNext && stepOf(place) < playTo;
+  const togglePlay = () =>
+    act((place) => (canNext ? place : toStep(game, place, 0)), isPlaying ? 0 : Infinity);
   useEffect(() => {
     if (!isPlaying) return;
     const timer = setTimeout(

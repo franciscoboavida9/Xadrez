@@ -92,13 +92,15 @@ export function openLine(game: ParsedGame, place: Place, moves: ParsedMove[], at
 }
 
 /**
- * Shows a line that is not the user's own: it is gone again once they leave it. Moves that hang from
- * the middle of the open line keep what comes before them.
+ * Shows a line that is not the user's own: it is gone again once they leave it. If they tried it
+ * already, and went on from there, that is the line to show. Moves that hang from the middle of the
+ * open line keep what comes before them.
  */
 export function showLine(place: Place, moves: ParsedMove[], at: number): Place {
   const before = (place.line ?? []).filter((move) => move.ply < moves[0]!.ply);
   // The same array for the same line: its review would start again.
-  const line = before.length ? [...before, ...moves] : moves;
+  const whole = before.length ? [...before, ...moves] : moves;
+  const line = place.tries.find((other) => beginsWith(other, whole)) ?? whole;
   const start = startOf(line);
   // Back leads to the move it explains, or else to where the line leaves the game.
   const near = place.ply === start || place.ply === start + 1;
