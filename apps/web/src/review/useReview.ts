@@ -178,7 +178,7 @@ export function useReview(data: ReviewData) {
     last,
     place,
     /** Not before the analysis is done: the best move can still change. */
-    canRetry: data.analysis.done && !place.line && canRetry(review.moves[ply - 1]?.classification),
+    canRetry: data.analysis.done && canRetry(place, review.moves[ply - 1]?.classification),
     playing: isPlaying,
     togglePlay,
     orientation: flipped ? otherColor(base) : base,

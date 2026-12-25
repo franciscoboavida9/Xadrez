@@ -151,7 +151,7 @@ function Loaded({
       score: (line.review.evals[played] ?? line.review.evals.at(-1))?.lines[0].score ?? score,
     };
   }, [line, side, shown, current, score, path]);
-  const retry = retryView(ctl.review, ctl.place, found);
+  const retry = retryView(ctl.review, ctl.place, found, line?.failed);
   const on = retry?.on ?? found;
   /** Until a retry is solved nothing on the page may say what the better move is. */
   const hidden = retry !== null && retry.status !== 'solved';

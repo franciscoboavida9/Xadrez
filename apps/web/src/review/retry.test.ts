@@ -51,9 +51,29 @@ const start = startRetry(game, toGame(game, START, 5), 5);
 
 describe('a retry', () => {
   it('is offered after a bad move only', () => {
-    const offered = (['inaccuracy', 'mistake', 'miss', 'blunder'] as const).map(canRetry);
-    expect(offered).toEqual([true, true, true, true]);
-    expect((['good', 'book', 'best', undefined] as const).map(canRetry)).not.toContain(true);
+    const at = toGame(game, START, 5);
+    for (const type of ['inaccuracy', 'mistake', 'miss', 'blunder'] as const)
+      expect(canRetry(at, type)).toBe(true);
+    for (const type of ['good', 'book', 'best', undefined] as const)
+      expect(canRetry(at, type)).toBe(false);
+  });
+
+  it('is not offered while they look or in a line, and again after the same bad move', () => {
+    expect(canRetry(start, 'blunder')).toBe(false);
+    expect(canRetry(playTry(game, start, 'g1f3'), 'blunder')).toBe(false);
+    expect(canRetry(playTry(game, start, 'h5g6'), 'blunder')).toBe(true);
+  });
+
+  it('does not wait for an engine that failed', () => {
+    const other = playTry(game, start, 'g1f3');
+    const { status, on } = retryView(review, other, onBoard(other), true)!;
+    expect(status).toBe('failed');
+    expect(on.review).toBeNull();
+    // What is known already does not need the engine.
+    expect(retryView(review, other, onBoard(other, 'great'), true)!.status).toBe('solved');
+    const best = playTry(game, start, 'f1c4');
+    expect(retryView(review, best, onBoard(best), true)!.status).toBe('solved');
+    expect(retryView(review, start, onBoard(start), true)!.status).toBe('looking');
   });
 
   it('shows the position before the move, and nothing that gives the answer away', () => {

@@ -10,13 +10,11 @@ export interface Retry {
   hints: number;
 }
 
-type RetryStatus = 'looking' | 'checking' | 'wrong' | 'solved';
+/** `failed`: the engine broke down before it could judge the try. */
+type RetryStatus = 'looking' | 'checking' | 'failed' | 'wrong' | 'solved';
 
 const WORTH_RETRYING = new Set<Classification>(['inaccuracy', 'mistake', 'miss', 'blunder']);
 const SOLVED = new Set<Classification>(['brilliant', 'great', 'best', 'excellent', 'book']);
-
-export const canRetry = (type: Classification | undefined) =>
-  type !== undefined && WORTH_RETRYING.has(type);
 
 /** Puts the position before a move of the game on the board. The hints stay when it is the same move again. */
 export const startRetry = (game: ParsedGame, place: Place, ply: number): Place => ({
@@ -26,6 +24,13 @@ export const startRetry = (game: ParsedGame, place: Place, ply: number): Place =
 
 /** Whether the user still has to move. Their try is a line off the game, or its move once more. */
 const isLooking = ({ line, ply }: Place, retry: Retry) => !line && ply === retry.ply - 1;
+
+/** Whether the move on the board, with this label, can be tried again. */
+export const canRetry = (place: Place, type: Classification | undefined) =>
+  type !== undefined &&
+  WORTH_RETRYING.has(type) &&
+  !place.line &&
+  !(place.retry && isLooking(place, place.retry));
 
 /** Plays the user's own move. While they look for a better one it is their try; any other ends the retry. */
 export function playTry(game: ParsedGame, place: Place, uci: string): Place {
@@ -48,23 +53,25 @@ function statusOf(
   retry: Retry,
   best: string | undefined,
   type: Classification | undefined,
+  failed: boolean,
 ): RetryStatus {
   if (isLooking(place, retry)) return 'looking';
   if (!place.line) return 'wrong';
   if (place.line[0]!.uci === best) return 'solved';
-  if (!type) return 'checking';
+  if (!type) return failed ? 'failed' : 'checking';
   return SOLVED.has(type) ? 'solved' : 'wrong';
 }
 
 /**
  * The retry on the board, or null. Until it is solved, `on` has nothing that gives the answer away:
- * at most the label of the try, and always the score after the game's move.
+ * at most the label of the try, and always the score after the game's move. `failed`: the engine
+ * will not find that label.
  */
-export function retryView({ evals }: GameReview, place: Place, on: OnBoard) {
+export function retryView({ evals }: GameReview, place: Place, on: OnBoard, failed = false) {
   const { retry } = place;
   if (!retry) return null;
   const best = evals[retry.ply - 1]!.lines[0].pv[0];
-  const status = statusOf(place, retry, best, on.review?.classification);
+  const status = statusOf(place, retry, best, on.review?.classification, failed);
   const { score } = evals[retry.ply]!.lines[0];
   // Before the try the board has the opponent's move, and its verdict can say what to play.
   const review = status === 'wrong' ? on.review : null;

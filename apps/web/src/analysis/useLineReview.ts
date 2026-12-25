@@ -18,15 +18,18 @@ const searched = new Map<string, PositionEval>();
 
 /**
  * Reviews a line that leaves the game the way the game itself is reviewed:
- * same engine, same budget, same rules. Its labels come in one by one. Null without a line.
+ * same engine, same budget, same rules. Its labels come in one by one; `failed` means that no more
+ * will. Null without a line.
  */
 export function useLineReview(
   { game, book, review: { evals } }: Pick<ReviewData, 'game' | 'book' | 'review'>,
   line: ParsedMove[] | null,
-): { game: ParsedGame; review: GameReview } | null {
+): { game: ParsedGame; review: GameReview; failed: boolean } | null {
   const start = line ? line[0]!.ply - 1 : 0;
   const { strength } = useSettings();
   const [found, setFound] = useState(0);
+  /** The game with the line that the engine failed on. Opening the line again makes a new one. */
+  const [failed, setFailed] = useState<ParsedGame | null>(null);
   const latest = useRef(evals);
   useEffect(() => {
     latest.current = evals;
@@ -81,7 +84,9 @@ export function useLineReview(
         setFound((count) => count + 1);
       },
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) console.warn('This line could not be reviewed:', error);
+      if (controller.signal.aborted) return;
+      console.warn('This line could not be reviewed:', error);
+      setFailed(whole);
     });
     return () => controller.abort();
   }, [whole, lookUp, first, nodes, book]);
@@ -94,8 +99,8 @@ export function useLineReview(
       if (!evaluation) break;
       known.push(evaluation);
     }
-    return { game: whole, review: reviewStart(whole, known, book) };
+    return { game: whole, review: reviewStart(whole, known, book), failed: failed === whole };
     // `found` stands for what is new in `searched`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [whole, lookUp, evals, book, found]);
+  }, [whole, lookUp, evals, book, found, failed]);
 }
