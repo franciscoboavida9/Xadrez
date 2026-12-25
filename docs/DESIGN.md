@@ -127,3 +127,28 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
 - Flags use `flag-icons` (MIT). Windows has no emoji flags and would show two letters instead.
 - Daily games have no running clock, so their clock is hidden.
 - The time bars are included. They carry no text, so the move list stays clean.
+
+## Phones (24 December 2026)
+
+Below 1024 px a game goes through chess.com's phone screens, with our own look:
+
+- **Loading**, while the game is analysed: the board runs through the game above a thick bar with the percentage, and
+  nothing else. The first look fills the first 10%. The bar fills up before the summary comes by itself, and an
+  analysed game goes straight to the summary. If the analysis fails, the summary comes with what is known.
+- **Summary**: the same rows as on the PC, with a lower graph. Up to 480 px wide it is tighter, so that everything from the graph to the
+  Elo fits above Start Review at 393x694. Accuracy and Elo are 28 px there, and the note under the Elo shows only as
+  a warning.
+
+**Review** and **Analysis** are one column that fills the window without scrolling:
+
+- Head: back, title, a button that switches **Analysis** on and off, flip. No tabs.
+- The eval bar lies flat, White on the left whichever side is at the bottom.
+- The verdict card, or in Analysis the engine's three lines at exactly the same height.
+- The board, as wide as the window, or as wide as the height leaves room for (at least 280px; then the page scrolls,
+  as on a phone on its side). It has the same place in both and on every move.
+- The moves in one row that scrolls sideways, the current one in the middle, between Previous and Next. A line the
+  user tries stands in that row on a dark ground, after the move it replaces.
+- **Explain**, **Best** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
+  of gone, so the buttons keep their places.
+
+There are no player bars, clocks, graph, time bars, or buttons for first, last and play.

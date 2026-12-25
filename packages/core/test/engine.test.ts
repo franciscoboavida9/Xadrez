@@ -361,6 +361,21 @@ describe('EnginePool when an engine crashes', () => {
     expect(live.size).toBe(1);
     engines.terminate();
   });
+
+  it('replaces the engines that crashed while they had nothing to do', async () => {
+    const live = new Set<number>();
+    const fails: ((error: Error) => void)[] = [];
+    const engines = new EnginePool(
+      () => ({ ...fakeEngine(live), onError: (listener) => void fails.push(listener) }),
+      3,
+    );
+    await engines.warmUp();
+    for (const fail of fails) fail(new Error('crashed'));
+    const line = await engines.run((search) => search({ fen: START, nodes: 1 }));
+    expect(line.pv[0]).toBe('e7e5');
+    expect([fails.length, live.size]).toEqual([6, 3]);
+    engines.terminate();
+  });
 });
 
 describe('evaluateGame', () => {

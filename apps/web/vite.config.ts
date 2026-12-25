@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, cpSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import react from '@vitejs/plugin-react';
@@ -16,6 +16,11 @@ function copyEngine() {
   mkdirSync(to, { recursive: true });
   for (const file of [`${stockfish}.js`, `${stockfish}.wasm`])
     copyFileSync(join(from, file), join(to, file));
+  // When its .wasm does not load, the engine says nothing and the page would wait. This tells it.
+  appendFileSync(
+    join(to, `${stockfish}.js`),
+    "\naddEventListener('unhandledrejection', (event) => reportError(event.reason));\n",
+  );
 }
 copyEngine();
 

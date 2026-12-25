@@ -104,7 +104,14 @@ interface BoardProps {
 }
 
 /** Drawing it takes a while, and a live analysis renders the page often: hence the `memo`. */
-const Board = memo(function Board({ fen, orientation, move, type, best, onMove }: BoardProps) {
+export const Board = memo(function Board({
+  fen,
+  orientation,
+  move,
+  type,
+  best,
+  onMove,
+}: BoardProps) {
   const [shownFen, setShownFen] = useState(fen);
   /** The square of the piece that is about to move. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -323,47 +330,23 @@ export function MiniBoard({ move, orientation }: { move: ParsedMove; orientation
   );
 }
 
-/** White's share of the bar follows the win chance, so big advantages do not all look alike. */
+/**
+ * White's share of the bar follows the win chance, so big advantages do not all look alike. It stands
+ * next to the board, and on phones it lies above it.
+ */
 function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
   const share = whiteShare(score);
-  const whiteAtBottom = orientation === 'white';
-  const whiteAhead = share >= 50;
   return (
     <div
       role="img"
       aria-label={`Evaluation ${formatScore(score)}`}
       data-testid="eval-bar"
-      style={{
-        position: 'relative',
-        width: 'var(--eval-bar-width)',
-        flexShrink: 0,
-        overflow: 'hidden',
-        borderRadius: 'var(--board-radius)',
-        background: 'var(--eval-black)',
-      }}
+      className="eval-bar"
+      data-orientation={orientation}
+      data-ahead={share >= 50 ? 'white' : 'black'}
+      style={{ '--share': share / 100 } as CSSProperties}
     >
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'var(--eval-white)',
-          transformOrigin: whiteAtBottom ? 'bottom' : 'top',
-          transform: `scaleY(${share / 100})`,
-          transition: 'transform 300ms ease-out',
-        }}
-      />
-      <span
-        style={{
-          position: 'absolute',
-          insetInline: 0,
-          [whiteAhead === whiteAtBottom ? 'bottom' : 'top']: 5,
-          textAlign: 'center',
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: '-0.03em',
-          color: whiteAhead ? 'var(--eval-black)' : 'var(--eval-white)',
-        }}
-      >
+      <span>
         {formatScore(score)
           .replace(/^[+-]/, '')
           .replace(/(\.\d)\d$/, '$1')}
@@ -374,7 +357,8 @@ function EvalBar({ score, orientation }: { score: Score; orientation: Color }) {
 
 interface BoardPanelProps extends BoardProps {
   score: Score;
-  bars: ByColor<ReactNode>;
+  /** The players, above and below the board. Phones have no room for them. */
+  bars?: ByColor<ReactNode>;
   onMove?: (uci: string) => void;
 }
 
@@ -392,14 +376,14 @@ export function BoardPanel({ score, bars, onMove, ...board }: BoardPanelProps) {
   }, []);
   return (
     <div className="board-panel">
-      {bars[bottom === 'white' ? 'black' : 'white']}
+      {bars?.[bottom === 'white' ? 'black' : 'white']}
       <div className="board-row">
         <EvalBar score={score} orientation={bottom} />
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="board-box">
           <Board {...board} onMove={onMove && play} />
         </div>
       </div>
-      {bars[bottom]}
+      {bars?.[bottom]}
     </div>
   );
 }

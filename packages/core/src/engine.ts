@@ -220,7 +220,11 @@ export class EnginePool {
     readonly size: number,
   ) {}
 
+  /** Fills the pool, in place of engines that crashed too. */
   private start(): void {
+    for (const engine of this.engines) if (engine.failed) engine.terminate();
+    this.engines = this.engines.filter((engine) => !engine.failed);
+    this.idle = this.idle.filter((engine) => !engine.failed);
     while (this.engines.length < this.size) {
       const engine = new UciEngine(this.create());
       this.engines.push(engine);
@@ -264,9 +268,7 @@ export class EnginePool {
         // own.
         this.idle.push(engine);
       } else {
-        // A crashed engine is replaced on the next search.
         engine.terminate();
-        this.engines = this.engines.filter((other) => other !== engine);
         if (this.jobs.length > 0) this.start();
       }
       job.reject(error);

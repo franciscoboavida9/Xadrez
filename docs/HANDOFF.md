@@ -24,6 +24,9 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   follow a brilliant move, Best shows the better one. **Analysis**: the engine's three best lines for the position on
   the board. In both the pieces can be moved, and the user's own moves get labels too. The mouse on a move of a
   line shows a small board. `DESIGN.md` has the rules, `CALIBRATION.md` how the lines are cut.
+- Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the
+  window without scrolling. Same components, below 1024 px (`useStacked`, and the end of `app.css`). `DESIGN.md` has
+  the rules, and `scripts/phone-check.ts` tests them, also in Safari's engine.
 - A home-screen icon for phones (`scripts/icons.ts` makes the PNGs from `icon.svg`).
 
 `.claude/agents/reviewer.md` reviews a branch before it is pushed.
@@ -45,7 +48,8 @@ or merge a PR, and ask before deploying.
   "Load more", live analysis, summary, review, back, refresh, Paste PGN, username, fast/deep.
 - Live sync with chess.com was checked on the parked version, which uses the same client. Avatars and
   flags were checked live on 13 December. Screenshots use saved games, so they show the grey pawn instead.
-- Not tested in Safari or on a real phone.
+- The phone screens were tested in Safari's engine (Playwright's WebKit) on Windows, not in Safari itself. Francisco
+  tried the version before them on an iPhone.
 
 | Timing (laptop, production build, 40-move game) | 19 December, evening     |
 | ----------------------------------------------- | ------------------------ |
@@ -68,7 +72,8 @@ Francisco wants to keep improving the UI, and maybe add a backend later. Ask wha
 
 1. UI improvements. Board and pieces stay as they are.
 2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
-3. Decide what comes back from `BACKLOG.md`.
+3. "Saved for later" at the top of `BACKLOG.md`: retry, hints, engine settings, saving lines, arrows. Then decide
+   what else comes back from there.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
 
