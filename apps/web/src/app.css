@@ -429,6 +429,7 @@ textarea.cl-field {
 /* Summary rows: label, me, opponent */
 .cl-scroll {
   --avatar: clamp(56px, 8dvh, 80px);
+  --summary-graph: 72px;
 }
 .cl-row {
   display: grid;
@@ -548,6 +549,8 @@ textarea.cl-field {
 /* Sits on the line between the two value columns. */
 .cl-count-icon {
   position: absolute;
+  width: 26px;
+  height: 26px;
   left: var(--value-line);
   translate: -50%;
 }
@@ -877,9 +880,62 @@ textarea.cl-field {
     padding-top: 10px;
   }
 }
+/* A brilliant move is a seventh row in the summary. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  :where(.cl-counts:has([data-testid='count-brilliant'])) .cl-count-row {
+    min-height: 27px;
+  }
+}
+/* A laptop with the browser's bars, or with Windows at 125%: the whole summary still fits, down to 650px. */
+@media (min-width: 1024px) and (max-height: 767px) {
+  .cl-title {
+    padding-top: 6px;
+  }
+  .cl-scroll {
+    --avatar: clamp(40px, 12dvh - 38px, 56px);
+    --summary-graph: clamp(48px, 20dvh - 82px, 72px);
+    padding-top: 6px;
+  }
+  .cl-summary-graph {
+    margin-bottom: 8px;
+  }
+  .cl-players {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .cl-avatar {
+    margin-top: 4px;
+  }
+  .cl-box {
+    min-width: 56px;
+    height: 38px;
+  }
+  .cl-counts {
+    margin-block: 2px;
+  }
+  .cl-count-row {
+    min-height: clamp(26px, 4dvh, 28px);
+  }
+  .cl-count-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .cl-more {
+    min-height: 28px;
+  }
+  .cl-start {
+    padding-block: 8px 12px;
+  }
+  .cl-start .cl-btn {
+    min-height: 48px;
+  }
+}
 
 /* Stacked: the list and the summary need no board, and the main buttons stay at the bottom of the window */
 @media (max-width: 1023px) {
+  .cl-scroll {
+    --summary-graph: 56px;
+  }
   .cl-board[data-hidden-on-phones='true'] {
     display: none;
   }
