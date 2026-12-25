@@ -7,8 +7,8 @@ import {
   type Classification,
   type PositionEval,
 } from '@chess-review/core';
-import { START, toGame, viewOf, type Place } from './place';
-import { canRetry, leaveRetry, playTry, retryView, startRetry } from './retry';
+import { showLine, START, toGame, toStep, viewOf, type Place } from './place';
+import { canRetry, leaveRetry, moveAround, playTry, retryView, startRetry } from './retry';
 import type { OnBoard } from './useReview';
 
 /** White hangs the queen on move 3, and Black does not take it. */
@@ -177,4 +177,12 @@ describe('a retry', () => {
     };
     expect(['a7a8q', 'a7a8n', 'a7a8r'].map(status)).toEqual(['solved', 'wrong', 'checking']);
   });
+});
+
+it('goes on after a wrong try when a move around goes nowhere', () => {
+  const wrong = playTry(game, start, 'h5h4');
+  expect(moveAround(wrong, (place) => toStep(game, place, Infinity))).toBe(wrong);
+  expect(moveAround(wrong, (place) => toStep(game, place, place.at + 1))).toBe(wrong);
+  expect(moveAround(wrong, (place) => showLine(place, wrong.line!, 1))).toBe(wrong);
+  expect(moveAround(wrong, (place) => toStep(game, place, 0)).retry).toBeNull();
 });

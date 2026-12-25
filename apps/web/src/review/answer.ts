@@ -9,7 +9,7 @@ export function answerOf({ move, review }: OnBoard, shown: boolean) {
   const better = best && best.uci !== move?.uci ? best : null;
   return {
     better,
-    /** For the arrow on the board, and the name under the Best button. */
+    /** For the title of the Best button. */
     named: shown ? better : null,
     /** What Explain plays. */
     line: review?.lines.find(({ kind }) => shown || kind !== 'best'),

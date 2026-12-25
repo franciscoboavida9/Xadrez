@@ -968,6 +968,13 @@ textarea.cl-field {
   grid-auto-flow: column;
   gap: 10px;
 }
+/* Nothing comes where Retry was: a double click would press it. */
+.cl-actions:where([data-retry]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cl-actions[data-retry] .cl-btn-primary {
+  grid-column: 4;
+}
 /* Review and analysis: two tabs in the bar on top */
 .cl-head:has(> .cl-tool) {
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1442,9 +1449,6 @@ textarea.cl-field {
     gap: 4px;
     height: 60px;
     padding: 2px 8px 8px;
-  }
-  .cl-actions[data-retry] {
-    grid-template-columns: none;
   }
   .cl-actions .cl-btn {
     min-height: 0;
