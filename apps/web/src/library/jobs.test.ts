@@ -81,7 +81,7 @@ describe('createJobs', () => {
     const fail = () => Promise.reject(new Error('offline'));
     await jobs.quietly(fail);
     expect(shown).toEqual([]);
-    await jobs.run('Checking', fail);
+    expect(await jobs.run('Checking', fail)).toBe('Could not sync: offline');
     expect(shown).toEqual([true, 'Checking', 'Could not sync: offline', false]);
   });
 

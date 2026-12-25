@@ -107,6 +107,14 @@ describe('showing what the review found', () => {
     expect(tries(showLine(tried, from(2, 'd2d4'), 1))).toEqual(['d4']);
     expect(tries(showLine(tried, from(2, 'd2d4 e5d4'), 1))).toEqual(['d4 exd4']);
   });
+
+  it('opens the longer try that begins with it', () => {
+    const two = play(toGame(game, play(at(2), 'b1c3'), 2), 'd2d4 e5d4 d1d4');
+    const best = showLine(toGame(game, two, 3), from(2, 'd2d4 e5d4'), 1);
+    expect(tries(best)).toEqual(['Nc3', 'd4 exd4 Qxd4']);
+    expect(text(best)).toBe('2: d4 | exd4 Qxd4');
+    expect(text(toGame(game, best, best.ply))).toBe('game 3');
+  });
 });
 
 describe('playing a move', () => {

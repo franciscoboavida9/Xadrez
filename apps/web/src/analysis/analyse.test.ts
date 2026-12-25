@@ -6,7 +6,15 @@ import { store, type GameRecord } from '../storage';
 // The engine and the rating model run in workers, which tests do not have. These stand-ins count
 // what is asked of them.
 // `searches` leaves out the first look.
-const engine = vi.hoisted(() => ({ searches: 0, quick: 0, fail: false, onSearch: () => {} }));
+const engine = vi.hoisted(() => ({
+  searches: 0,
+  quick: 0,
+  fail: false,
+  onSearch: () => {},
+  /** Tasks at the same time, now and at most. */
+  busy: 0,
+  most: 0,
+}));
 const maia = vi.hoisted(() => ({ runs: 0, fail: false, before: async () => {} }));
 
 vi.mock('../engine/stockfish', () => ({
@@ -14,8 +22,9 @@ vi.mock('../engine/stockfish', () => ({
   QUICK_NODES: 10,
   engine: {
     warmUp: async () => {},
-    run: <T>(task: Task<T>, signal?: AbortSignal) =>
-      task(async ({ nodes }) => {
+    run: async <T>(task: Task<T>, signal?: AbortSignal) => {
+      engine.most = Math.max(engine.most, ++engine.busy);
+      const result = task(async ({ nodes }) => {
         signal?.throwIfAborted();
         if (nodes < 100) {
           engine.quick++;
@@ -25,7 +34,9 @@ vi.mock('../engine/stockfish', () => ({
         engine.onSearch();
         if (engine.fail) throw new Error('engine broke');
         return { score: { kind: 'cp', cp: 20 }, pv: ['a2a3'], depth: 1 } satisfies EngineLine;
-      }),
+      });
+      return result.finally(() => engine.busy--);
+    },
   },
 }));
 vi.mock('../elo/maia', () => ({
@@ -108,6 +119,23 @@ describe('analyseGame', () => {
     expect(depths.at(-1)).toBe('20 20 20 20 20');
     const { evals } = (await store.getAnalysis(analysisKey(id, 'fast')))!;
     expect(evals.map((e) => e.lines[0].score)).toEqual(Array(5).fill({ kind: 'cp', cp: 20 }));
+  });
+
+  it('uses only some engines in the background, and takes no first look', async () => {
+    const id = await newGame();
+    engine.most = 0;
+    await analyseGame(id, 'fast', new AbortController().signal, () => {}, 2);
+    expect(engine.most).toBe(2);
+    expect(engine.quick).toBe(0);
+    expect((await store.getAnalysis(analysisKey(id, 'fast')))!.evals).toHaveLength(5);
+  });
+
+  it('leaves the engines at once when a background analysis stops', async () => {
+    const id = await newGame();
+    const controller = new AbortController();
+    engine.onSearch = () => controller.abort();
+    await expect(analyseGame(id, 'fast', controller.signal, () => {}, 1)).rejects.toThrow();
+    expect(engine.searches).toBe(1);
   });
 
   it('saves the review without waiting for the rating model', async () => {

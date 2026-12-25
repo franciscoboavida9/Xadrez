@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   clockAt,
   describeMove,
@@ -20,25 +20,35 @@ import { useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import { store } from '../storage';
 import { useStored } from '../storage/hooks';
+import { answerOf } from './answer';
 import { BoardPanel } from './Board';
 import { Loading } from './Loading';
 import { PlayerBar } from './PlayerBar';
+import { retryView } from './retry';
 import { Review, type Panel } from './Review';
 import { Summary } from './Summary';
 import { useReview, type OnBoard, type ReviewData } from './useReview';
 
-/** Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. */
+/**
+ * Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. With
+ * `?ply=` in the address it goes straight to the review of that move.
+ */
 export function GamePanels({ id }: { id: string }) {
   const { username, strength } = useSettings();
-  const loaded = useStored(async () => {
-    const [record, analysis, rating, book] = await Promise.all([
-      store.getGame(id),
-      store.getAnalysis(analysisKey(id, strength)),
-      store.getRating(id),
-      loadBook(),
-    ]);
-    return { record, analysis, rating, book };
-  }, [id, strength]);
+  const from = Number(useSearchParams()[0].get('ply')) || null;
+  const loaded = useStored(
+    async () => {
+      const [record, analysis, rating, book] = await Promise.all([
+        store.getGame(id),
+        store.getAnalysis(analysisKey(id, strength)),
+        store.getRating(id),
+        loadBook(),
+      ]);
+      return { record, analysis, rating, book };
+    },
+    [id, strength],
+    id,
+  );
   // By its text: the record is read again when the analysis is saved, the game stays the same.
   const pgn = loaded?.record?.pgn;
   const game = useMemo(() => (pgn === undefined ? undefined : parsePgn(pgn)), [pgn]);
@@ -106,19 +116,21 @@ export function GamePanels({ id }: { id: string }) {
         </Link>
       </section>
     );
-  return <Loaded data={data} error={error} onRetry={retry} />;
+  return <Loaded data={data} from={from} error={error} onRetry={retry} />;
 }
 
 function Loaded({
   data,
+  from,
   error,
   onRetry,
 }: {
   data: ReviewData;
+  from: number | null;
   error: string | null;
   onRetry: () => void;
 }) {
-  const ctl = useReview(data);
+  const ctl = useReview(data, from);
   const { screen, record, game, ply, last, fen, side } = ctl;
   // On a phone both screens are longer than the window, so each one starts at its top.
   useEffect(() => {
@@ -126,6 +138,7 @@ function Loaded({
   }, [screen]);
 
   const reviewing = screen === 'review';
+  const { bestLine } = useSettings();
   const stacked = useStacked();
   const { done } = data.analysis;
   // The loading bar gets a moment to fill up before the summary comes.
@@ -138,10 +151,9 @@ function Loaded({
   const line = useLineReview(data, side?.moves ?? null);
   const [panel, setPanel] = useState<Panel>('review');
   const analysing = reviewing && panel === 'analysis';
-  const live = useLiveEval(analysing ? { fen, ...ctl.path } : null);
   // A move that is tried is judged and shown just like a move of the game.
   const { shown, current, score, path } = ctl;
-  const on = useMemo((): OnBoard => {
+  const found = useMemo((): OnBoard => {
     if (!line || !side) return { move: shown, review: current?.review ?? null, score };
     const played = path.moves.length;
     const verdict = line.review.moves[played - 1];
@@ -151,13 +163,24 @@ function Loaded({
       score: (line.review.evals[played] ?? line.review.evals.at(-1))?.lines[0].score ?? score,
     };
   }, [line, side, shown, current, score, path]);
+  const retry = retryView(ctl.review, ctl.place, found, line?.failed);
+  const on = retry?.on ?? found;
+  /** Until a retry is solved nothing on the page may say what the better move is. */
+  const hidden = retry !== null && retry.status !== 'solved';
+  // The engine's lines are the answer: a retry begins in the review, and opening the analysis ends it.
+  if (hidden && panel === 'analysis') setPanel('review');
+  const openPanel = (next: Panel) => {
+    if (hidden && next === 'analysis') ctl.back();
+    setPanel(next);
+  };
+  const live = useLiveEval(analysing ? { fen, ...path } : null);
   // What the review itself found here, until the engine has more.
   const evaluation =
     live?.fen === fen ? live : ((line?.review ?? ctl.review).evals[path.moves.length] ?? null);
   const top = analysing ? evaluation?.lines[0] : undefined;
   const type = (reviewing && on.review?.classification) || null;
   // In the review what was better than this move, in the analysis what to play now.
-  const arrow = analysing ? top?.pv[0] : reviewing && type !== 'book' && on.review?.best?.uci;
+  const arrow = analysing ? top?.pv[0] : reviewing && answerOf(on, true).better?.uci;
   const toMove: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const bar = (color: Color) => (
     <PlayerBar
@@ -176,9 +199,10 @@ function Loaded({
           fen={fen}
           orientation={ctl.orientation}
           score={(top ?? on).score}
-          move={reviewing ? on.move : null}
+          move={reviewing && retry?.status !== 'looking' ? on.move : null}
           type={type}
-          best={arrow || null}
+          best={(bestLine && arrow) || null}
+          hint={retry?.hint}
           onMove={reviewing ? ctl.play : undefined}
           bars={stacked ? undefined : { white: bar('white'), black: bar('black') }}
         />
@@ -202,10 +226,11 @@ function Loaded({
           <Review
             ctl={ctl}
             on={on}
+            retry={retry}
             line={line?.review ?? null}
             evaluation={evaluation}
             panel={panel}
-            onPanel={setPanel}
+            onPanel={openPanel}
           />
         )}
       </div>

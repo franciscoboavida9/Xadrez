@@ -1,4 +1,5 @@
 import type { GameReview, PositionEval } from '@chess-review/core';
+import { updateSettings, useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import { ClassIcon } from './classes';
 import { EngineLines } from './EngineLines';
@@ -6,7 +7,9 @@ import { EvalGraph } from './EvalGraph';
 import { Actions, Feedback } from './Feedback';
 import { Icon, type IconName } from './icons';
 import { MoveList } from './MoveList';
-import { PanelHead } from './PanelHead';
+import { BackToGames, PanelHead } from './PanelHead';
+import type { RetryView } from './retry';
+import { Tabs } from './Tabs';
 import { headline, type OnBoard, type ReviewController } from './useReview';
 
 export type Panel = 'review' | 'analysis';
@@ -18,6 +21,7 @@ export type Panel = 'review' | 'analysis';
 export function Review({
   ctl,
   on,
+  retry,
   line,
   evaluation,
   panel,
@@ -25,6 +29,7 @@ export function Review({
 }: {
   ctl: ReviewController;
   on: OnBoard;
+  retry: RetryView | null;
   /** Review of the open line. */
   line: GameReview | null;
   /** Best lines for the position on the board. */
@@ -34,6 +39,7 @@ export function Review({
 }) {
   const stacked = useStacked();
   const analysing = panel === 'analysis';
+  const actions = <Actions ctl={ctl} on={on} retry={retry} />;
   const moves = <MoveList ctl={ctl} open={line} />;
   return (
     <section className="cl-panel cl-review" aria-label="Move by move review">
@@ -48,8 +54,8 @@ export function Review({
         </>
       ) : (
         <div className="cl-card">
-          <Feedback ctl={ctl} on={on} />
-          {!stacked && <Actions ctl={ctl} on={on} />}
+          <Feedback ctl={ctl} on={on} retry={retry} />
+          {!stacked && actions}
         </div>
       )}
       {stacked ? (
@@ -59,7 +65,7 @@ export function Review({
             {moves}
             {moveButton('Next move', 'next', ctl.next, !ctl.canNext)}
           </nav>
-          <Actions ctl={ctl} on={on} />
+          {actions}
         </>
       ) : (
         <>
@@ -93,7 +99,7 @@ function Head({
   const { done, whole, percent } = ctl.analysis;
   // Labels can still change until the analysis is done, so this says that it is not.
   const busy = done ? null : `${whole ? 'Refining' : 'Analysing'} · ${Math.round(percent)}%`;
-  const back = (
+  const back = ctl.showSummary ? (
     <button
       type="button"
       className="cl-tool"
@@ -103,17 +109,32 @@ function Head({
     >
       <Icon name="back" />
     </button>
+  ) : (
+    <BackToGames />
   );
-  const flip = (
-    <button
-      type="button"
-      className="cl-tool"
-      aria-label="Flip board"
-      title="Flip board (F)"
-      onClick={ctl.flip}
-    >
-      <Icon name="flip" />
-    </button>
+  const { bestLine } = useSettings();
+  const boardTools = (
+    <>
+      <button
+        type="button"
+        className="cl-tool"
+        aria-label="Best move line"
+        title="Best move line"
+        aria-pressed={bestLine}
+        onClick={() => updateSettings({ bestLine: !bestLine })}
+      >
+        <Icon name="line" />
+      </button>
+      <button
+        type="button"
+        className="cl-tool"
+        aria-label="Flip board"
+        title="Flip board (F)"
+        onClick={ctl.flip}
+      >
+        <Icon name="flip" />
+      </button>
+    </>
   );
   if (useStacked()) {
     const analysing = panel === 'analysis';
@@ -132,7 +153,7 @@ function Head({
             >
               <Icon name="engine" />
             </button>
-            {flip}
+            {boardTools}
           </>
         }
       />
@@ -141,28 +162,13 @@ function Head({
   return (
     <header className="cl-head">
       {back}
-      <div className="cl-tabs" role="tablist">
-        {PANELS.map(({ name, label, icon }) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={panel === name}
-            aria-label={label}
-            onClick={() => onPanel(name)}
-          >
-            {busy && name === 'review' ? (
-              busy
-            ) : (
-              <>
-                <Icon name={icon} size={20} />
-                {label}
-              </>
-            )}
-          </button>
-        ))}
-      </div>
-      {flip}
+      <Tabs
+        tabs={PANELS}
+        selected={panel}
+        onSelect={onPanel}
+        busy={busy ? { review: busy } : undefined}
+      />
+      <span>{boardTools}</span>
     </header>
   );
 }

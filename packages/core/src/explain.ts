@@ -134,16 +134,15 @@ function problem(
   if (
     scoreBefore.kind === 'mate' &&
     scoreBefore.winner === move.color &&
-    !(scoreAfter.kind === 'mate' && scoreAfter.winner === move.color) &&
-    best
+    !(scoreAfter.kind === 'mate' && scoreAfter.winner === move.color)
   )
-    return `${best.san} was mate in ${plural(scoreBefore.moves, 'move')}`;
+    return `${best?.san ?? 'another move'} was mate in ${plural(scoreBefore.moves, 'move')}`;
 
   const reason = reasons.find(({ prize }) => prize);
   if (!reason) return null;
   return reason.kind === 'played'
     ? `this loses ${reason.prize}`
-    : `${reason.moves[0]!.san} would have won ${reason.prize}`;
+    : `${best ? reason.moves[0]!.san : 'another move'} would have won ${reason.prize}`;
 }
 
 const standing = (win: number): string =>
@@ -157,7 +156,7 @@ const standing = (win: number): string =>
           ? 'a worse position'
           : 'a losing position';
 
-/** Short, template-based explanation of a move. */
+/** Short, template-based explanation of a move. Without `best` it names no better one. */
 function explain(
   { classification, winBefore, winAfter }: MoveReview,
   input: Input,
@@ -239,6 +238,7 @@ export function describeMove(game: ParsedGame, review: GameReview, ply: number):
     best,
     lines: reasons.map(({ kind, moves }) => ({ kind, moves })),
     explanation: explain(verdict, input, best, reasons),
+    unnamed: explain(verdict, input, null, reasons),
   };
   described.set(after, { before, classification, details });
   return details;

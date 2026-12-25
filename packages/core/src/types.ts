@@ -104,6 +104,8 @@ export interface MoveDetails {
   /** The one that explains the move best comes first. */
   lines: Line[];
   explanation: string;
+  /** The explanation for whoever does not want to know the better move yet. */
+  unnamed: string;
 }
 
 export interface Opening {
