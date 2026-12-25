@@ -24,6 +24,9 @@ Left out on purpose when the Review and Analysis tabs were built. Francisco want
   page to stay simple: look at it again another day (25 December).
 - **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 
+Francisco said no to these (25 December), so don't propose them again: a backup file, moving pieces with the keyboard,
+saving the lines you try.
+
 ## Game list and statistics
 
 | Feature                                      | State | Where on the parked branch                               |
