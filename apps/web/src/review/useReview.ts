@@ -55,9 +55,7 @@ export function useReview(data: ReviewData, from: number | null) {
   const { pathname, state } = useLocation();
   const navigate = useNavigate();
   const screen = from || state === REVIEW ? 'review' : 'summary';
-  const [reached, setPlace] = useState(() =>
-    screen === 'review' ? toGame(game, START, from ?? 1) : START,
-  );
+  const [reached, setPlace] = useState(() => toGame(game, START, from ?? 1));
   const place = screen === 'review' ? reached : START;
   /** A second tap comes before the screen has changed, and would go one step too far. */
   const leaving = useRef(false);
@@ -111,7 +109,6 @@ export function useReview(data: ReviewData, from: number | null) {
       follow: (moves: ParsedMove[], at: number) => act((place) => openLine(game, place, moves, at)),
     };
   }, [act, change, game]);
-  const { jump } = actions;
   const flip = useCallback(() => setFlipped((value) => !value), []);
   const isPlaying = screen === 'review' && canNext && stepOf(place) < playTo;
   const togglePlay = () =>
@@ -131,10 +128,11 @@ export function useReview(data: ReviewData, from: number | null) {
   const openReview = useCallback(
     (ply: number) =>
       once(() => {
-        jump(ply);
+        // Also out of a retry that was left with the browser's back.
+        change((place) => ({ ...toGame(game, place, ply), retry: null }));
         return navigate(pathname, { state: REVIEW });
       }),
-    [jump, once, navigate, pathname],
+    [change, game, once, navigate, pathname],
   );
   const startReview = () => openReview(1);
   const showSummary = () => once(() => navigate(-1));
@@ -157,10 +155,10 @@ export function useReview(data: ReviewData, from: number | null) {
       const action = keys[event.key];
       if (!action) return;
       event.preventDefault();
+      if (screen === 'summary' && event.key.startsWith('Arrow')) openReview(0);
       // After the event: React draws every key at once otherwise, and the board sets its state again after
       // each drawing. With keys coming faster than that settles, React takes it for an endless loop.
       setTimeout(() => {
-        if (screen === 'summary' && event.key.startsWith('Arrow')) openReview(0);
         action();
       });
     };

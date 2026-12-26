@@ -8,7 +8,8 @@ import './app.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* Otherwise a change of screen waits for everything else: 0.2 s to open a review instead of 0.05. */}
+    <BrowserRouter useTransitions={false}>
       <Routes>
         <Route path="/game/:id" element={<App />} />
         <Route path="*" element={<App />} />
