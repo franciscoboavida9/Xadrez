@@ -182,6 +182,7 @@ export function GameList({
                 />
               );
             })}
+            {games?.length && !shown?.length ? <li className="cl-day">No games</li> : null}
           </ul>
           <footer className="cl-games-footer">
             <button
@@ -255,7 +256,7 @@ function useGames(username: string, filter: GameFilter) {
         if (!newest) setHasMore(false);
         const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
         const found = added ? `${added} new game${added === 1 ? '' : 's'}` : 'No new games';
-        return `${username} · ${found} · checked at ${time}`;
+        return `${found} · checked at ${time}`;
       }),
     [username],
   );
@@ -283,7 +284,7 @@ function useGames(username: string, filter: GameFilter) {
         month = await olderMonth(username, month);
         if (!month) {
           setHasMore(false);
-          return `${username} · all games loaded`;
+          return 'All games loaded';
         }
         setOldest(month);
         found = (await gamesSince(username, startOfMonth(month))).some(
@@ -296,7 +297,7 @@ function useGames(username: string, filter: GameFilter) {
         year: 'numeric',
         timeZone: 'UTC',
       });
-      return `${username} · games since ${name}`;
+      return `Games since ${name}`;
     });
 
   const games = useKept(
