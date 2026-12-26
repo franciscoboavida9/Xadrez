@@ -95,7 +95,7 @@ export function parsePgn(pgn: string): ParsedGame {
   const tc = parseTimeControl(timeControl);
   const base = tc?.base ?? null;
   const increment = tc?.increment ?? 0;
-  // In daily games chess.com gives the time spent on the move instead of the time that is left.
+  // In daily games chess.com gives a tenth of the time spent on the move, not the time that is left.
   const daily = timeClassOf(timeControl) === 'daily';
   const lastClock: { w: number | null; b: number | null } = { w: base, b: base };
 
@@ -104,7 +104,7 @@ export function parsePgn(pgn: string): ParsedGame {
     const clock = daily ? null : time;
     const before = lastClock[move.color];
     const timeSpent = daily
-      ? time
+      ? time && time * 10
       : clock !== null && before !== null
         ? Math.max(0, before + increment - clock)
         : null;

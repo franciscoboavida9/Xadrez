@@ -74,11 +74,11 @@ describe('parsePgn', () => {
     expect(timeClassOf('40/7200:3600')).toBe('unknown');
   });
 
-  it('takes the clock of a daily game for the time spent, as chess.com writes it', () => {
+  it('reads the clock of a daily game as a tenth of the time spent, as chess.com writes it', () => {
     const { moves } = parsePgn(
       '[TimeControl "1/86400"]\n\n1. e4 {[%clk 0:09:58]} e5 {[%clk 2:00:00]} 2. d4 {[%clk 1:00:00]} *',
     );
-    expect(moves.map((move) => move.timeSpent)).toEqual([598, 7200, 3600]);
+    expect(moves.map((move) => move.timeSpent)).toEqual([5980, 72000, 36000]);
     expect(moves.map((move) => move.clock)).toEqual([null, null, null]);
   });
 
