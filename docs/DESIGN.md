@@ -162,6 +162,8 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
 - **Explain**, **Best**, **Retry** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
   of gone, so the buttons keep their places.
 
+The browser's back, or a swipe, leads from the review to the summary, like the arrow in the head (26 December).
+
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
 
 The tabs **Games** and **Progress** are in a bar at the bottom of the window, so "Load more" is at the end of the list

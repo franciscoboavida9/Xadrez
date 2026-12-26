@@ -182,6 +182,12 @@ async function flow({ page, check, until, button, tap, seen }: App) {
   check('an analysed game does not load again', (await seen()).length === 0);
   await tap('Start Review');
   await until('the review starts at the first move', fens[1]!);
+  await tap('Next');
+  await until('the second move', fens[2]!);
+  await page.goBack();
+  await button('Start Review').waitFor();
+  await page.goForward();
+  await until('back and forward keep the move', fens[2]!);
   await tap('Back to the summary');
   await button('Start Review').waitFor();
 }

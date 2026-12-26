@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import {
   describeMove,
   otherColor,
@@ -38,18 +39,36 @@ export interface ReviewData {
 }
 
 const AUTOPLAY_MS = 1100;
+/** What the history keeps with the review of a game. */
+const REVIEW = 'review';
 
 const stepOf = (place: Place) => (place.line ? place.at : place.ply);
 
 /**
  * Everything the review needs: where we are in the game or in a side line, and how to move around.
- * It starts with the summary, or `from` a move of the game.
+ * It starts with the summary, or `from` a move of the game. The review is a step of its own in the
+ * browser's history, so back leads to the summary.
  */
 export function useReview(data: ReviewData, from: number | null) {
   const { record, game, review, me } = data;
   const last = game.moves.length;
-  const [screen, setScreen] = useState<'summary' | 'review'>(from ? 'review' : 'summary');
-  const [place, setPlace] = useState(() => (from ? toGame(game, START, from) : START));
+  const { pathname, state } = useLocation();
+  const navigate = useNavigate();
+  const screen = from || state === REVIEW ? 'review' : 'summary';
+  const [reached, setPlace] = useState(() =>
+    screen === 'review' ? toGame(game, START, from ?? 1) : START,
+  );
+  const place = screen === 'review' ? reached : START;
+  /** A second tap comes before the screen has changed, and would go one step too far. */
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = false;
+  }, [screen]);
+  const once = useCallback((go: () => unknown) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    go();
+  }, []);
   const [flipped, setFlipped] = useState(false);
   /** The step where autoplay stops: none ahead while it is off. */
   const [playTo, setPlayTo] = useState(0);
@@ -94,7 +113,7 @@ export function useReview(data: ReviewData, from: number | null) {
   }, [act, change, game]);
   const { jump } = actions;
   const flip = useCallback(() => setFlipped((value) => !value), []);
-  const isPlaying = canNext && stepOf(place) < playTo;
+  const isPlaying = screen === 'review' && canNext && stepOf(place) < playTo;
   const togglePlay = () =>
     change(
       (place) => ({ ...(canNext ? place : toStep(game, place, 0)), retry: null }),
@@ -109,14 +128,16 @@ export function useReview(data: ReviewData, from: number | null) {
     return () => clearTimeout(timer);
   }, [isPlaying, place, game]);
 
-  const startReview = () => {
-    setScreen('review');
-    jump(1);
-  };
-  const showSummary = () => {
-    setScreen('summary');
-    jump(0);
-  };
+  const openReview = useCallback(
+    (ply: number) =>
+      once(() => {
+        jump(ply);
+        return navigate(pathname, { state: REVIEW });
+      }),
+    [jump, once, navigate, pathname],
+  );
+  const startReview = () => openReview(1);
+  const showSummary = () => once(() => navigate(-1));
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -139,13 +160,13 @@ export function useReview(data: ReviewData, from: number | null) {
       // After the event: React draws every key at once otherwise, and the board sets its state again after
       // each drawing. With keys coming faster than that settles, React takes it for an endless loop.
       setTimeout(() => {
-        if (screen === 'summary' && event.key.startsWith('Arrow')) setScreen('review');
+        if (screen === 'summary' && event.key.startsWith('Arrow')) openReview(0);
         action();
       });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [actions, flip, screen]);
+  }, [actions, flip, screen, openReview]);
 
   /** The game's move at `ply`; its review is null until the analysis gets there. */
   const current = useMemo((): {
