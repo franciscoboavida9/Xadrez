@@ -58,11 +58,15 @@ const onlyPgn = ({ id, pgn }: GameRecord) => ({ id, pgn });
 /** Everything the app saves. The rest of the app does not know that it is IndexedDB. */
 export class GameStore {
   private readonly db: Database;
+  /** The other tabs, which show the same data. */
+  private readonly tabs: BroadcastChannel;
   private readonly listeners = new Set<(gameId?: string) => void>();
 
   // The parked full version uses the name "chess-review"; its data stays untouched.
   constructor(name = 'chess-review-mvp') {
     this.db = new Database(name);
+    this.tabs = new BroadcastChannel(name);
+    this.tabs.onmessage = ({ data }: MessageEvent<string | undefined>) => this.tell(data);
   }
 
   /** Games played at or after `from`, newest first. */
@@ -153,6 +157,10 @@ export class GameStore {
 
   /** Without a `gameId`: the list of games. */
   private changed(gameId?: string): void {
+    this.tabs.postMessage(gameId);
+    this.tell(gameId);
+  }
+  private tell(gameId?: string): void {
     for (const listener of this.listeners) listener(gameId);
   }
 }

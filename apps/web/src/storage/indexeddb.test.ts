@@ -63,6 +63,13 @@ describe('GameStore', () => {
     expect([open, list].map((f) => f.mock.calls.length)).toEqual([3, 3]);
   });
 
+  it('tells the other tabs', async () => {
+    const heard = vi.fn();
+    new GameStore(`test-${count - 1}`).subscribe(heard);
+    await store.addGames([game('new')]);
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
+  });
+
   it('finds a profile whatever the capitals', async () => {
     await store.putProfile({ username: 'me', avatar: null, country: 'PT', updatedAt: 1 });
     expect((await store.getProfile('Me'))?.country).toBe('PT');
