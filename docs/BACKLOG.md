@@ -29,6 +29,13 @@ in the console, only on the development server. The board library sets its state
 React counts those until one step has settled. The production build does not have that count, and nothing goes wrong.
 Run `phone-check.ts` with `npm run preview`, or it fails on this in WebKit.
 
+Seen in the evaluation of 26 December, not fixed: in long won endings a move that keeps the win can be an Inaccuracy or
+worse, because the search before it sees a mate and the one after it does not (at most 38 of 1,308 games). Retry then
+calls it wrong too. A fix changes the label rules, so it needs new games as a test.
+
+Tried that day and not kept: another order of the search (3% at best), 12 engines instead of 11 (inside the spread), three
+workers for Progress (first visit 2 s instead of 7, every later one slower), a smaller hash.
+
 ## Game list and statistics
 
 Trend charts, worst blunders and analysing many games came back as the Progress tab (25 December).
