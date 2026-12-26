@@ -17,10 +17,14 @@ export function SettingsForm() {
   const [username, setUsername] = useState(settings.username);
   const [strength, setStrength] = useState(settings.strength);
   const [saved, setSaved] = useState(false);
-  const changed = username.trim() !== settings.username || strength !== settings.strength;
+  const change = {
+    ...(username.trim() !== settings.username && { username: username.trim() }),
+    ...(strength !== settings.strength && { strength }),
+  };
+  const changed = Object.keys(change).length > 0;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    updateSettings({ username: username.trim(), strength });
+    updateSettings(change);
     setSaved(true);
   };
   return (

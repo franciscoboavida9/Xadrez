@@ -31,19 +31,12 @@ function load(): Settings {
 }
 let current = load();
 
-const tell = () => listeners.forEach((listener) => listener());
-// Saved in another tab: without this, the next change here would undo it.
-addEventListener('storage', ({ key }) => {
-  if (key !== KEY) return;
-  current = load();
-  tell();
-});
-
 export const getSettings = () => current;
 export function updateSettings(change: Partial<Settings>): void {
   current = { ...current, ...change };
-  localStorage.setItem(KEY, JSON.stringify(current));
-  tell();
+  // What another tab saved stays. This tab goes on with its own, so an open review does not start again.
+  localStorage.setItem(KEY, JSON.stringify({ ...load(), ...change }));
+  for (const listener of listeners) listener();
 }
 export const useSettings = () =>
   useSyncExternalStore((listener) => {
