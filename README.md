@@ -6,12 +6,14 @@ estimated Elo per player.
 
 **Live:** https://chess-review-two-blue.vercel.app/
 
-One page: the board on the left, and a panel on the right with your recent games. Click one to have it
-analysed, then step through it. The review plays the moves that explain a mistake, and in the
-analysis you try your own moves with the engine beside you.
+The board is on the left, and a panel on the right has your recent games. Click one to have it
+analysed, then step through it. The review plays the moves that explain a mistake and lets you look for
+a better one, and in the analysis you try your own moves with the engine beside you. A second tab,
+Progress, analyses many games and shows your accuracy, Elo and worst blunders over time.
 
 Everything runs in the browser. Games come from chess.com's public API, Stockfish runs on your own
-computer, and results are saved in that browser only. There is no server and no account.
+computer, and results are saved in that browser only. There is no server and no account, and after the
+first visit it also works without internet.
 
 This is a deliberately small first version. `docs/BACKLOG.md` lists what was built and set aside.
 

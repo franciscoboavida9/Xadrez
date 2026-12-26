@@ -11,6 +11,9 @@ In the summary: counts keep their class colour when they are 0, and each player 
 picture (green edge for the winner) and accuracy, without the rating. On the PC everything down to the Elo
 fits without scrolling from 650px of window height, also with a row for Brilliant.
 
+In the game list, the status is one line without the username, so the list does not jump when it changes. A filter
+without games says "No games". The green buttons keep white text: darker ones were shown and turned down (26 December).
+
 ## Guidance from Francisco
 
 > I don't like Lichess's review UI: the accuracy numbers are tiny and everything is cramped. I want
@@ -101,6 +104,8 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
 - **Best move line**, the arrow next to flip, turns the green arrow on the board on and off, green while it is on. Off,
   the review does not name the better move either, and Explain does not play it: only the Best button does. The lines in
   Analysis stay. The browser remembers it with the settings.
+- The browser's back, or a swipe on a phone, leads from the review to the summary, like the arrow in the head, and
+  forward returns to the same move (26 December).
 - The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
 
 ## Player bars (third message)
@@ -161,8 +166,6 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
   user tries stands in that row on a dark ground, after the move it replaces.
 - **Explain**, **Best**, **Retry** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
   of gone, so the buttons keep their places.
-
-The browser's back, or a swipe, leads from the review to the summary, like the arrow in the head (26 December).
 
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
 

@@ -1,4 +1,4 @@
-# Handoff (updated 25 December 2026)
+# Handoff (updated 26 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -12,7 +12,7 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 - Labels and accuracy compared with chess.com's own Game Review of 63 games, and an Elo for the game that
   starts from the real rating, like chess.com's. On 20 new games it was 143 points from chess.com's on average, where
   the Elo before it was 526 (23 December). `CALIBRATION.md` has every measurement.
-- A first look at the whole game after about 2 seconds, with up to 11 engines. The Elo comes with the
+- A first look at the whole game after about 1 second, with up to 11 engines. The Elo comes with the
   final review; only in a pasted game without ratings it follows a moment later.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
@@ -33,10 +33,17 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   line shows a small board. `DESIGN.md` has the rules, `CALIBRATION.md` how the lines are cut.
 - Retry with hints after a bad move, and a switch for the green line of the best move (25 December). `review/retry.ts`
   has the rules, `review/answer.ts` what may be told while the line is off, `DESIGN.md` how it looks.
+- Arrows and marked squares with the right mouse button, only with a mouse (25 December).
+- The review is a step in the browser's history (26 December): back leads to the summary, forward to the same move, and a
+  refresh stays in the review, at the first move. A blunder opened from Progress has no summary in between.
+- The app opens and analyses without internet (25 December), see below.
 - Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the
   window without scrolling. Same components, below 1024 px (`useStacked`, and the end of `app.css`). `DESIGN.md` has
   the rules, and `scripts/phone-check.ts` tests them, also in Safari's engine.
 - A home-screen icon for phones (`scripts/icons.ts` makes the PNGs from `icon.svg`).
+
+**Evaluated on 26 December:** five agents looked for bugs, wrong numbers and slow parts in the app as it is. What they
+proved is mostly fixed and live; what is still open is in `BACKLOG.md`, and the speed tests are in `CALIBRATION.md`.
 
 `.claude/agents/reviewer.md` reviews a branch before it is pushed.
 
@@ -60,6 +67,7 @@ or merge a PR, and ask before deploying.
 - The phone screens were tested in Safari's engine (Playwright's WebKit) on Windows. That is not the iPhone: there
   Safari also scrolls past the end of a list when the code asks for it, and the row of moves slid out of sight
   (25 December). `phone-check.ts` now fails when the code asks for that. Francisco tests on an iPhone.
+- Still to be tried on the iPhone: swiping back from the review, and the app without internet. Never tried: Firefox.
 
 | Timing (laptop, production build, 40-move game) | 19 December, evening     |
 | ----------------------------------------------- | ------------------------ |
@@ -68,6 +76,9 @@ or merge a PR, and ask before deploying.
 | Full analysis, Fast                             | 5-5.5 s, Elo after 6.7 s |
 | Full analysis, Deep (measured on 13 December)   | about 37 s               |
 | Same game again                                 | 0.34 s                   |
+
+On 26 December, two builds by turns (6 rounds): the whole review on screen went from 1.22 to 0.93 s, and the full
+analysis from 5.47 to 5.31 s.
 
 The laptop slows down under long load. Measured back to back while warm, the parked version needed
 13 s for the same game.
@@ -90,7 +101,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 ## How the analysis works
 
 - **First look:** every position is first searched with 20k nodes, so the whole review shows after
-  about 2 seconds ("Refining"). Those results are replaced by the real ones and never saved.
+  about 1 second ("Refining"). Those results are replaced by the real ones and never saved.
 - **The real search:** 150k nodes for each move in Fast, 500k in Deep. Phones use half of every number,
   the first look included.
 - The engine is the single-threaded build, several copies side by side. The threaded one needs
@@ -139,6 +150,9 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - The numbers for the list and Progress are saved in `results` with the name of the worker's file, which changes with any
   code or book in it: then they are worked out again. The development server does that on every visit.
 - Pasted games open directly but are not in the list.
+- Several tabs: a game or analysis saved in one shows in the others (`BroadcastChannel` in `storage/indexeddb.ts`). Settings
+  do not: an open tab keeps its own, and saving changes only what was edited there.
+- In daily games `%clk` is a tenth of the time the move took, not a clock (`pgn.ts`).
 
 ## Without internet
 

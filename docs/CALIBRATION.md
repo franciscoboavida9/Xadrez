@@ -1,4 +1,4 @@
-# Calibration, 13 December 2026, updated 18 and 19 December
+# Calibration, 13 December 2026, updated until 26 December
 
 How well the three numbers hold up on real games, before and after the changes on
 `fix/analysis-numbers`. The update of 18 December is the next section; the rest is the measurement
@@ -570,6 +570,28 @@ four shows another multiple of 50. The formula was fitted on the float16 curves 
 - **Analysing the newest game while the list is on screen.** That game then opens complete in 0.1 s after
   10 seconds on the list (instead of 3.6 s, and 6.6 s for the Elo), but another game opened while it was
   still running took 18% longer, and 16% with only 3 engines and the rating model last. The limit was 5%.
+
+### Captures and the first look (26 December 2026, `fix/evaluation`)
+
+`bestCapture` made chess.js list every legal move; now it asks only about pieces that would win something. The first look is
+drawn as soon as it is whole, instead of up to 0.2 s later. Production builds in Chromium, old and new by turns, medians:
+
+|                                        | Before | After  |
+| -------------------------------------- | ------ | ------ |
+| Whole review on screen (6 rounds)      | 1.22 s | 0.93 s |
+| Final review, Fast (6 rounds)          | 5.47 s | 5.31 s |
+| Progress, first visit, 300 games (5)   | 18.1 s | 6.8 s  |
+| Progress, first visit, 3,000 games (1) | 174 s  | 76 s   |
+
+The results are the same: engine numbers, accuracy, Elo and worst blunders of 24 games, and labels and texts of 600 games
+(41,797 moves).
+
+Tried and not kept:
+
+- **Another order of the search:** on 400 games even a perfect order saves 3%.
+- **12 engines instead of 11:** 3.5% faster, inside the spread, for about 140 MB more. 9 engines are slower.
+- **Three workers for Progress:** 300 games in 2.0 s instead of 6.7 s, but every later visit takes 0.58 s instead of 0.50.
+- **A smaller hash,** to clear it faster: 1 MB still takes 3.6 ms instead of 5, and it could change results.
 
 ### Before
 
