@@ -22,10 +22,13 @@ export function Feedback({
   ctl,
   on,
   retry,
+  opening,
 }: {
   ctl: ReviewController;
   on: OnBoard;
   retry: RetryView | null;
+  /** Of the game, or of the open line. */
+  opening: string | undefined;
 }) {
   const { move, review, score } = on;
   const { bestLine } = useSettings();
@@ -33,7 +36,7 @@ export function Feedback({
   // Until it is solved the score is that of the game's move, for the bar next to the board.
   const scored = retry ? retry.status === 'solved' : review || !move;
   const tried = retry && ctl.game.moves[retry.ply - 1]!;
-  const text = move ? reason(on, bestLine, ctl.review.opening?.name) : ctl.review.opening?.name;
+  const text = move ? reason(on, bestLine, opening) : opening;
   return (
     <div className="cl-bubble">
       <div className="cl-verdict" aria-live={ctl.playing ? 'off' : 'polite'}>

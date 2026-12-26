@@ -71,6 +71,20 @@ describe('parsePgn', () => {
     expect(timeClassOf('180+2')).toBe('blitz');
     expect(timeClassOf('600')).toBe('rapid');
     expect(timeClassOf('1/86400')).toBe('daily');
+    expect(timeClassOf('40/7200:3600')).toBe('unknown');
+  });
+
+  it('takes the clock of a daily game for the time spent, as chess.com writes it', () => {
+    const { moves } = parsePgn(
+      '[TimeControl "1/86400"]\n\n1. e4 {[%clk 0:09:58]} e5 {[%clk 2:00:00]} 2. d4 {[%clk 1:00:00]} *',
+    );
+    expect(moves.map((move) => move.timeSpent)).toEqual([598, 7200, 3600]);
+    expect(moves.map((move) => move.clock)).toEqual([null, null, null]);
+  });
+
+  it('reads two comments in a row, as in an analysed game from lichess', () => {
+    const { moves } = parsePgn('1. e4 { [%eval 0.2] [%clk 0:03:00] } { Good. } e5 *');
+    expect(moves.map((move) => move.clock)).toEqual([180, null]);
   });
 });
 
