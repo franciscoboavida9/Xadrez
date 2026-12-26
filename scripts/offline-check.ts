@@ -1,6 +1,6 @@
 /**
  * Goes through the life of the offline copy with production builds: tsx scripts/offline-check.ts [chromium|webkit]
- * First visit, no internet, a slow server, a new version that breaks off, the new version, and the
+ * WebKit asks the real chess.com (see HANDOFF). First visit, no internet, a slow server, a new version that breaks off, the new version, and the
  * switch that takes it away. Prints what is wrong, and ends with 1 if anything is.
  */
 import {
