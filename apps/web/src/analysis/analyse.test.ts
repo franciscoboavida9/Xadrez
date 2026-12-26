@@ -11,6 +11,8 @@ const engine = vi.hoisted(() => ({
   quick: 0,
   fail: false,
   onSearch: () => {},
+  /** The first look answers after the real searches. */
+  quickLater: false,
   /** Tasks at the same time, now and at most. */
   busy: 0,
   most: 0,
@@ -28,6 +30,7 @@ vi.mock('../engine/stockfish', () => ({
         signal?.throwIfAborted();
         if (nodes < 100) {
           engine.quick++;
+          if (engine.quickLater) await new Promise((resolve) => setTimeout(resolve, 30));
           return { score: { kind: 'cp', cp: 999 }, pv: ['a2a3'], depth: 1 } satisfies EngineLine;
         }
         engine.searches++;
@@ -119,6 +122,22 @@ describe('analyseGame', () => {
     expect(depths.at(-1)).toBe('20 20 20 20 20');
     const { evals } = (await store.getAnalysis(analysisKey(id, 'fast')))!;
     expect(evals.map((e) => e.lines[0].score)).toEqual(Array(5).fill({ kind: 'cp', cp: 20 }));
+  });
+
+  it('keeps a real result when the first look comes later, and says 100 only when saved', async () => {
+    const id = await newGame();
+    engine.quickLater = true;
+    const shown: { cps: (number | undefined)[]; percent: number }[] = [];
+    await analyseGame(id, 'fast', new AbortController().signal, ({ evals, percent }) =>
+      shown.push({
+        cps: evals.map((e) => (e?.lines[0].score as { cp: number } | undefined)?.cp),
+        percent,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    engine.quickLater = false;
+    expect(shown.at(-1)!.cps).toEqual(Array(5).fill(20));
+    expect(Math.max(...shown.map(({ percent }) => percent))).toBe(99);
   });
 
   it('uses only some engines in the background, and takes no first look', async () => {

@@ -149,6 +149,71 @@ describe('great and miss', () => {
   });
 });
 
+describe('the borders of the labels', () => {
+  const after = (before: number, cpAfter: number, previousLoss = 0) =>
+    play(QUIET, 'a3', [[cp(before), 'f1b5']], [cp(cpAfter), 'g8f6'], { previousLoss });
+  const best = (score: number, second: number) =>
+    play(
+      QUIET,
+      'Bb5',
+      [
+        [cp(score), 'f1b5'],
+        [cp(second), 'f1c4'],
+      ],
+      [cp(score), 'g8f6'],
+    );
+
+  it('is a Blunder just above a loss of 0.2', () => {
+    expect(after(0, -225).classification).toBe('mistake');
+    expect(after(0, -240).classification).toBe('blunder');
+  });
+  it('is Great only when the second-best move costs 0.12, also across a border', () => {
+    expect(best(200, 120).classification).toBe('best');
+    expect(best(200, 40).classification).toBe('great');
+  });
+  it('is a Miss only when half of the gift is handed back', () => {
+    expect(after(400, 200, 0.2).classification).toBe('miss');
+    expect(after(400, 200, 0.5).classification).toBe('mistake');
+  });
+  it('never gains win chance', () => {
+    const { winBefore, winAfter, loss } = after(0, 100);
+    expect([winAfter, loss]).toEqual([winBefore, 0]);
+  });
+});
+
+describe('captures and promotions', () => {
+  it('can be Great when it only trades, unless it takes back', () => {
+    const only = (extra = {}) =>
+      play(
+        '3rk3/8/8/8/8/8/8/3RK3 b - - 0 1',
+        'Rxd1+',
+        [
+          [cp(0), 'd8d1'],
+          [cp(900), 'e8e7'],
+        ],
+        [cp(0), 'e1d1'],
+        extra,
+      ).classification;
+    expect(only()).toBe('great');
+    expect(only({ previousCaptureOn: 'a3' })).toBe('great');
+    expect(only({ previousCaptureOn: 'd1' })).toBe('best');
+  });
+  it('is never Brilliant for a promotion', () => {
+    // The new queen can be taken.
+    const r = play(
+      '1r4k1/P7/8/8/8/8/8/6K1 w - - 0 1',
+      'a8=Q',
+      [
+        [cp(300), 'a7a8q'],
+        [cp(0), 'g1g2'],
+      ],
+      [cp(300), 'b8a8'],
+    );
+    expect(sacrificeOf(r.move)).toMatchObject({ piece: 'q' });
+    expect(r.classification).not.toBe('brilliant');
+  });
+});
+
 describe('obvious moves and missed mates', () => {
   const mate = (moves: number, winner: 'white' | 'black' = 'white'): Score => ({
     kind: 'mate',
@@ -216,6 +281,16 @@ describe('needsSecondLine', () => {
     // Out of check by leaving the queen to a pawn.
     const check = '6k1/8/8/8/1b6/5p2/4Q1P1/4K3 w - - 0 1';
     expect(needs(check, 'Kd1', 'e1d1', cp(100))).toBe(false);
+    // Taking a bishop with the queen left to a pawn.
+    const offer = '6k1/8/8/8/1b6/2P2p2/4Q1P1/6K1 w - - 0 1';
+    expect(needs(offer, 'cxb4', 'c3b4', cp(500))).toBe(true);
+    expect(needs(offer, 'cxb4', 'c3b4', cp(-100))).toBe(false);
+  });
+
+  it('is not for a recapture', () => {
+    const { move, before } = play(QUIET, 'Nxe5', [[cp(30), 'f3e5']], [cp(30), 'c6e5']);
+    expect(needsSecondLine(move, null, before)).toBe(true);
+    expect(needsSecondLine(move, { ...move, captured: 'n' }, before)).toBe(false);
   });
 });
 
@@ -292,6 +367,9 @@ describe('average centipawn loss', () => {
     // Bb5 is the engine's own move: it loses nothing, even if the next search says otherwise.
     expect(moves[0]!.classification).toBe('best');
     expect(stats.white.acpl).toBe(0);
+    // Black plays another move than the engine's, and gives White a pawn.
+    const worse = evals.map((e, i) => (i === 1 ? evaluation(e.fen, [cp(-130), 'g8f6']) : e));
+    expect(reviewGame(game, worse, {}).stats.black.acpl).toBe(100);
   });
 });
 

@@ -69,6 +69,27 @@ describe('syncRecent', () => {
     expect(requests).toEqual(['2026/12', '2026/11', '2026/10']);
   });
 
+  it('asks again for the last month until the 4th, and then never', async () => {
+    vi.setSystemTime(new Date('2026-11-30T12:00:00Z'));
+    await sync.syncRecent('Me');
+    const asked = async (now: string) => {
+      requests.length = 0;
+      vi.setSystemTime(new Date(now));
+      await sync.syncRecent('Me');
+      return [...requests];
+    };
+    expect(await asked('2026-12-03T12:00:00Z')).toEqual(['2026/12', '2026/11']);
+    expect(await asked('2026-12-05T12:00:00Z')).toEqual(['2026/12', '2026/11']);
+    expect(await asked('2026-12-06T12:00:00Z')).toEqual(['2026/12']);
+  });
+
+  it('lists only the games of this player', async () => {
+    await sync.syncRecent('Me');
+    await sync.addPgn('[White "Me"]\n\n1. e4 e5 *');
+    expect((await sync.gamesSince('me', 0)).map(({ id }) => id)).toEqual(['dec']);
+    expect(await sync.gamesSince('other', 0)).toEqual([]);
+  });
+
   it('reports a wrong name, but not a month without games', async () => {
     vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
     expect(await sync.syncRecent('Me')).toBe(0);
@@ -129,6 +150,11 @@ describe('addPgn', () => {
     expect(await sync.addPgn('[White "B"]\n\n1. e4 e5 *')).not.toBe(id);
     expect(await store.listGames(0)).toHaveLength(2);
     await expect(sync.addPgn('nonsense')).rejects.toThrow();
+  });
+
+  it('keeps the date of the game', async () => {
+    const id = await sync.addPgn('[Date "2024.05.06"]\n\n1. e4 e5 *');
+    expect(new Date((await store.getGame(id))!.playedAt).getUTCFullYear()).toBe(2024);
   });
 
   it('takes an impossible date for an unknown one', async () => {

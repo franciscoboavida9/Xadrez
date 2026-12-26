@@ -63,6 +63,11 @@ describe('GameStore', () => {
     expect([open, list].map((f) => f.mock.calls.length)).toEqual([3, 3]);
   });
 
+  it('finds a profile whatever the capitals', async () => {
+    await store.putProfile({ username: 'me', avatar: null, country: 'PT', updatedAt: 1 });
+    expect((await store.getProfile('Me'))?.country).toBe('PT');
+  });
+
   it('lists only games from a given moment on', async () => {
     await store.addGames([game('old', { playedAt: 1 }), game('new', { playedAt: 5 })]);
     expect((await store.listGames(5)).map((g) => g.id)).toEqual(['new']);
