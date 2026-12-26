@@ -19,6 +19,7 @@ export const PIECE_NAME: Record<PieceLetter, string> = {
 
 export const squareIndex = (square: string): number =>
   (Number(square[1]) - 1) * 8 + square.charCodeAt(0) - 97;
+export const squareName = (index: number): string => 'abcdefgh'[index % 8]! + ((index >> 3) + 1);
 
 export function boardFromFen(fen: string): Board {
   const board: Board = Array<Piece | null>(64).fill(null);

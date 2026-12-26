@@ -108,8 +108,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   engines and no first look. A game that is opened gets all engines first. The queue is gone when the page is
   closed, but its results are not: a half-finished game carries on when it is added again.
 - **The numbers of many games** (`library/results.ts`): accuracy, Elo and worst blunder of every analysed game, from the
-  same `reviewGame` and `estimateElo` as the summary. That takes about 65 ms for each game, so a worker does it, once:
-  300 games took about 20 s and 0.6 s on the next visit, 3,000 took 3 minutes and 1 s (25 December). Without ratings
+  same `reviewGame` and `estimateElo` as the summary. That takes about 25 ms for each game, so a worker does it, once:
+  300 games took about 7 s and 0.5 s on the next visit, 3,000 took 76 s and 0.8 s (26 December). Without ratings
   nothing is saved until the rating model is done. They cover all analysed games saved here, not only the
   loaded months, and only those of the current Fast or Deep. `library/trend.ts` has the averages.
 - The review has no MultiPV: it costs more and did not make the labels better. The second-best move is searched
