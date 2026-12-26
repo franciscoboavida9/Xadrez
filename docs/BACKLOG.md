@@ -34,7 +34,17 @@ worse, because the search before it sees a mate and the one after it does not (a
 calls it wrong too. A fix changes the label rules, so it needs new games as a test.
 
 Tried that day and not kept: another order of the search (3% at best), 12 engines instead of 11 (inside the spread), three
-workers for Progress (first visit 2 s instead of 7, every later one slower), a smaller hash.
+workers for Progress (first visit 2 s instead of 7, every later one slower), a smaller hash. The numbers are in
+`CALIBRATION.md`.
+
+Smaller things from that evaluation, also open:
+
+- A blunder opened from Progress, then a refresh: the back arrow leads to Games instead of Progress.
+- With the keyboard, the focus is lost after Start Review and Best, because the button goes away or is turned off.
+- An accuracy that chess.com adds to a game later does not reach the list. It only matters for games not analysed here.
+- After a long break from playing, the sync asks chess.com for every empty month, once.
+- A browser that blocks all site data shows a blank page instead of an error (simulated).
+- After Best, "Analysing this move" shows for about 0.7 s: whether the move is Best, Great or Brilliant needs another search.
 
 ## Game list and statistics
 
