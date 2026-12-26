@@ -322,6 +322,12 @@ describe('explanations', () => {
     const { explanation, lines } = details(fen, 'Ne5', [before, [cp(-20), 'd6e5 e1e2']]);
     expect(explanation).toBe('Mistake: this gives up part of the advantage. e5 was best.');
     expect(lines).toEqual([['best', 'e5 Ke7 Ke2 Ke6']]);
+    // Hardly an advantage to give up.
+    const even = details(fen, 'Ne5', [
+      [cp(20), 'e4e5'],
+      [cp(-40), 'd6e5 e1e2'],
+    ]);
+    expect(even.explanation).toContain('this gives up ground.');
   });
 
   it('names the exchange', () => {

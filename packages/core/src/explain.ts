@@ -203,8 +203,10 @@ function explain(
       const why = reason();
       if (why) return `${label}: ${why}`;
       const [from, to] = [standing(winBefore), standing(winAfter)];
+      const what =
+        winBefore >= 55 ? 'part of the advantage' : winBefore >= 50 ? 'ground' : 'more ground';
       return from === to
-        ? `${label}: this gives up ${winBefore >= 50 ? 'part of the advantage' : 'more ground'}.${better}`
+        ? `${label}: this gives up ${what}.${better}`
         : `${label}: this turns ${from} into ${to}.${better}`;
     }
   }

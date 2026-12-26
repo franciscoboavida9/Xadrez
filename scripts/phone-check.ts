@@ -36,8 +36,10 @@ const otherMove = (fen: string) =>
 let failed = 0;
 
 /** What is on the screen. No functions with names in here: tsx breaks them. */
-const look = (page: Page) =>
-  page.evaluate(
+const look = async (page: Page) => {
+  // The review comes a moment after the tap.
+  await page.getByTestId('move-list').waitFor();
+  return page.evaluate(
     ({ squares, size }) => {
       scrollTo(99, 99);
       const board = document.querySelector<HTMLElement>('[data-testid=board]')!;
@@ -85,6 +87,7 @@ const look = (page: Page) =>
     },
     { squares: SQUARES, size: page.viewportSize()! },
   );
+};
 
 /** One browser with the app, and what a person does in it. */
 async function open(part: string, device: BrowserContextOptions) {
@@ -182,6 +185,12 @@ async function flow({ page, check, until, button, tap, seen }: App) {
   check('an analysed game does not load again', (await seen()).length === 0);
   await tap('Start Review');
   await until('the review starts at the first move', fens[1]!);
+  await tap('Next');
+  await until('the second move', fens[2]!);
+  await page.goBack();
+  await button('Start Review').waitFor();
+  await page.goForward();
+  await until('back and forward keep the move', fens[2]!);
   await tap('Back to the summary');
   await button('Start Review').waitFor();
 }
