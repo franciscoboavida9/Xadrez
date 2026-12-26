@@ -147,7 +147,10 @@ const pasted = (moves: string) => `[White "A"]\n[Black "B"]\n\n${moves} *`;
 const DONE = '[data-analysis="done"]';
 
 await online();
-const app = await openApp(undefined, { engine: process.argv[2] === 'webkit' ? webkit : chromium });
+const app = await openApp(undefined, {
+  engine: process.argv[2] === 'webkit' ? webkit : chromium,
+  serviceWorkers: 'allow',
+});
 const context = app.page.context();
 app.page.setDefaultTimeout(10_000);
 

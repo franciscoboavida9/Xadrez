@@ -154,6 +154,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   `max-age=0`, and the `.js` and `.wasm` in `/engine/…` (names in `sw.js`) `immutable`.
 - `scripts/offline-check.ts` goes through all of this with production builds, in about 45 seconds. Run it after
   changing `sw.js`, `vite.config.ts` or `vercel.json`.
+  Not with `webkit`: there the service worker gets past the saved games and asks the real chess.com. The other scripts
+  block it (26 December).
 
 ## chess.com
 
