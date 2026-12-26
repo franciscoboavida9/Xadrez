@@ -12,7 +12,7 @@ export function parseTimeControl(
 /** Estimated duration (base + 40 increments) decides the class, as on chess.com. */
 export function timeClassOf(timeControl: string | null): TimeClass {
   if (!timeControl) return 'unknown';
-  if (timeControl.includes('/')) return 'daily';
+  if (/^1\/\d+$/.test(timeControl)) return 'daily';
   const parsed = parseTimeControl(timeControl);
   if (!parsed) return 'unknown';
   const seconds = parsed.base + 40 * parsed.increment;
@@ -73,7 +73,8 @@ export class PgnError extends Error {}
 export function parsePgn(pgn: string): ParsedGame {
   const chess = new Chess();
   try {
-    chess.loadPgn(pgn.trim());
+    // Lichess writes two comments in a row, which chess.js cannot read.
+    chess.loadPgn(pgn.trim().replace(/\}\s*\{/g, ' '));
   } catch (cause) {
     throw new PgnError('This PGN could not be read.', { cause });
   }
@@ -94,13 +95,19 @@ export function parsePgn(pgn: string): ParsedGame {
   const tc = parseTimeControl(timeControl);
   const base = tc?.base ?? null;
   const increment = tc?.increment ?? 0;
+  // In daily games chess.com gives a tenth of the time spent on the move, not the time that is left.
+  const daily = timeClassOf(timeControl) === 'daily';
   const lastClock: { w: number | null; b: number | null } = { w: base, b: base };
 
   const moves = history.map((move, index): ParsedMove => {
-    const clock = parseClock(comments.get(move.after));
+    const time = parseClock(comments.get(move.after));
+    const clock = daily ? null : time;
     const before = lastClock[move.color];
-    const timeSpent =
-      clock !== null && before !== null ? Math.max(0, before + increment - clock) : null;
+    const timeSpent = daily
+      ? time && time * 10
+      : clock !== null && before !== null
+        ? Math.max(0, before + increment - clock)
+        : null;
     lastClock[move.color] = clock;
     return {
       ...toMove(move, index + 1),

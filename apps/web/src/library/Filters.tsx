@@ -35,6 +35,8 @@ export function Filters({
 }) {
   const [open, setOpen] = useState(false);
   const { speed, color, opening } = filter;
+  // Progress knows openings of months that are not in the list yet.
+  const choices = !opening || openings.includes(opening) ? openings : [opening, ...openings];
   return (
     <>
       <div className="cl-speeds" role="group" aria-label="Time control">
@@ -92,7 +94,7 @@ export function Filters({
             onChange={(event) => onChange({ ...filter, opening: event.target.value || null })}
           >
             <option value="">All openings</option>
-            {openings.map((name) => (
+            {choices.map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>

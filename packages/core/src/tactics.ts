@@ -1,5 +1,12 @@
 import { Chess, type Square } from 'chess.js';
-import { PIECE_VALUE, boardFromFen, squareIndex, staticExchange } from './board';
+import {
+  PIECE_VALUE,
+  attackersOf,
+  boardFromFen,
+  squareIndex,
+  squareName,
+  staticExchange,
+} from './board';
 import type { Color, ParsedMove, PieceLetter } from './types';
 
 export interface Capture {
@@ -12,13 +19,26 @@ export interface Capture {
 /** The legal capture that wins the most material for the side to move, if any wins something. */
 export function bestCapture(fen: string, ignorePawns = false): Capture | null {
   const board = boardFromFen(fen);
+  const white = fen.split(' ')[1] !== 'b';
+  // chess.js needs a few milliseconds to list every legal move, and this runs for most moves of a game.
+  // So it is only asked about the pieces that would win something, and usually there are none.
+  const winners = new Set<number>();
+  board.forEach((piece, to) => {
+    if (!piece || piece.white === white || (ignorePawns && piece.type === 'p')) return;
+    for (const from of attackersOf(board, to, white))
+      if (staticExchange(board, from, to) > 0) winners.add(from);
+  });
+  if (winners.size === 0) return null;
+  const chess = new Chess(fen);
   let best: Capture | null = null;
-  for (const move of new Chess(fen).moves({ verbose: true })) {
-    if (!move.captured || move.isEnPassant() || (ignorePawns && move.captured === 'p')) continue;
-    const gain = staticExchange(board, squareIndex(move.from), squareIndex(move.to));
-    if (gain > 0 && (!best || gain > best.gain))
-      best = { square: move.to, piece: move.captured, gain };
-  }
+  // From a8 to h1, like chess.js: of equal captures the first one counts.
+  for (const from of [...winners].sort((a, b) => (a ^ 56) - (b ^ 56)))
+    for (const move of chess.moves({ square: squareName(from) as Square, verbose: true })) {
+      if (!move.captured || move.isEnPassant() || (ignorePawns && move.captured === 'p')) continue;
+      const gain = staticExchange(board, from, squareIndex(move.to));
+      if (gain > 0 && (!best || gain > best.gain))
+        best = { square: move.to, piece: move.captured, gain };
+    }
   return best;
 }
 

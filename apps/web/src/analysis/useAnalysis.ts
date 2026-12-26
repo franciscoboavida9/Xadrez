@@ -26,9 +26,13 @@ export function useAnalysis(gameId: string, strength: Strength, wanted: boolean)
     const { signal } = controller;
     const release = queue.hold();
     let drawn = 0;
+    let whole = false;
     analyseGame(gameId, strength, signal, (progress) => {
       const now = performance.now();
-      if (signal.aborted || now - drawn < REDRAW_MS) return;
+      // The whole game for the first time is what the user waits for.
+      const first = !whole && progress.evals.every(Boolean);
+      if (signal.aborted || (now - drawn < REDRAW_MS && !first)) return;
+      whole ||= first;
       drawn = now;
       setLive(progress);
     })

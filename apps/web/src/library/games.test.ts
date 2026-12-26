@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { GameInfo } from '../storage';
-import { matches, NO_FILTER, openingGroup, openingGroups } from './games';
+import {
+  colorOf,
+  formatTimeControl,
+  matches,
+  NO_FILTER,
+  openingGroup,
+  openingGroups,
+  outcomeFor,
+} from './games';
 
 const game = (change: Partial<GameInfo> = {}) =>
   ({
@@ -30,6 +38,35 @@ describe('openingGroup', () => {
       'Slav Defense',
     ]);
   });
+});
+
+describe('the row of a game', () => {
+  it('knows the player whatever the capitals', () => {
+    expect([' ME', 'YOU', 'else'].map((name) => colorOf(game(), name))).toEqual([
+      'white',
+      'black',
+      null,
+    ]);
+  });
+
+  it.each([
+    ['1-0', 'win', 'loss'],
+    ['0-1', 'loss', 'win'],
+    ['1/2-1/2', 'draw', 'draw'],
+    ['*', 'unknown', 'unknown'],
+  ] as const)('%s is a %s for White', (result, white, black) => {
+    expect(outcomeFor(game({ result }), 'white')).toBe(white);
+    expect(outcomeFor(game({ result }), 'black')).toBe(black);
+  });
+
+  it.each([
+    ['300', '5 min'],
+    ['180+2', '3+2'],
+    ['30', '30s'],
+    ['1/86400', '1 day'],
+    ['1/259200', '3 days'],
+    [null, ''],
+  ])('%s reads %s', (raw, shown) => expect(formatTimeControl(raw)).toBe(shown));
 });
 
 describe('matches', () => {

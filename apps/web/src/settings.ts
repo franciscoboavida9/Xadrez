@@ -34,7 +34,8 @@ let current = load();
 export const getSettings = () => current;
 export function updateSettings(change: Partial<Settings>): void {
   current = { ...current, ...change };
-  localStorage.setItem(KEY, JSON.stringify(current));
+  // What another tab saved stays. This tab goes on with its own, so an open review does not start again.
+  localStorage.setItem(KEY, JSON.stringify({ ...load(), ...change }));
   for (const listener of listeners) listener();
 }
 export const useSettings = () =>

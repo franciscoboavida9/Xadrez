@@ -43,8 +43,9 @@ settings button, or use "Paste PGN" for any other game.
   explanations and the Elo estimate. Thresholds are in `config.ts`.
 - `apps/web`: the app (Vite, React).
   - `App.tsx`: the page.
-  - `library/`: the game list and the sync with chess.com.
+  - `library/`: the game list, Progress and the sync with chess.com.
   - `analysis/`, `engine/`: running Stockfish over a game.
+  - `elo/`: the rating model.
   - `review/`: board, summary and move-by-move review.
   - `storage/`: IndexedDB.
 - `scripts`: the calibration behind the accuracy, labels and Elo, and tools for timing, screenshots, icons
@@ -107,6 +108,9 @@ converted to SVG, and the bullet has rounder corners and a new highlight. Their 
 | ONNX Runtime                         | Microsoft                                                              | MIT          | `onnxruntime-web` on npm                                                    |
 | Opening names                        | Lichess                                                                | CC0          | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) |
 | Board component                      | Ryan Gregory                                                           | MIT          | `react-chessboard` on npm                                                   |
+| React, React Router                  | Meta; Remix Software and Shopify                                       | MIT          | `react`, `react-dom`, `react-router` on npm                                 |
+| Dexie (browser database)             | David Fahlander                                                        | Apache-2.0   | `dexie` on npm                                                              |
+| dnd-kit (dragging the pieces)        | Claudéric Demers                                                       | MIT          | `@dnd-kit/core` on npm, with `react-chessboard`                             |
 | chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |
 
 Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`), and

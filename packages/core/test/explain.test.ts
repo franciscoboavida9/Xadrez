@@ -47,6 +47,34 @@ const QUIET = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'
 const FORK = 'r4rk1/pp3ppp/3R4/8/2q5/2P4Q/PP3b1P/2K1R3 w - - 0 22';
 const NOISE = '1r2rk2/3R2Rp/p1p3p1/1p6/8/2P1p2P/PP5P/6K1 w - - 1 36';
 
+describe('the side of the mover', () => {
+  it('counts for what Black loses', () => {
+    const { classification, explanation } = details('4k3/7p/8/3n4/8/8/8/3RK3 b - - 0 1', 'h6', [
+      [cp(0), 'd5f6'],
+      [cp(500), 'd1d5'],
+    ]);
+    expect(classification).toBe('blunder');
+    expect(explanation).toBe('Blunder: this loses a knight. Nf6 was best.');
+  });
+  it('says what a Great move keeps', () => {
+    const great = (score: number, second: number) => {
+      const game = parsePgn(`[SetUp "1"]\n[FEN "${QUIET}"]\n\n3. Bb5 *`);
+      const at = (fen: string, ...lines: Line[]) =>
+        ({
+          fen,
+          lines: lines.map(([s, pv]) => ({ score: s, pv: [pv], depth: 1 })),
+        }) as PositionEval;
+      const evals = [
+        at(QUIET, [cp(score), 'f1b5'], [cp(second), 'f1c4']),
+        at(game.moves[0]!.fenAfter, [cp(score), 'g8f6']),
+      ];
+      return describeMove(game, reviewGame(game, evals, {}), 1).explanation;
+    };
+    expect(great(400, 0)).toMatch(/keeps the advantage/);
+    expect(great(0, -400)).toMatch(/holds the position/);
+  });
+});
+
 describe('cutLine', () => {
   it('keeps a mate whole, also a longer one than other lines may be', () => {
     const fen = '1r1qk2r/p2pp2p/8/2pb4/3bn1B1/8/PPPB2PP/2KR1R2 b k - 0 21';

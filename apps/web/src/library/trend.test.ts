@@ -110,6 +110,8 @@ describe('minutesLeft', () => {
   it('starts with the guess and moves to what the games take', () => {
     expect(left(60, 0, 0)).toBe(10);
     expect(left(60, 28, 28 * 25)).toBe(24);
+    // One quick game hardly changes the guess.
+    expect(left(60, 1, 1)).toBe(7);
   });
 
   it('never says that no time is left', () => {

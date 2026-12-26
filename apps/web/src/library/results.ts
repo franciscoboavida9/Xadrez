@@ -45,7 +45,7 @@ function receive(results: ResultsResponse): void {
   redraw();
 }
 
-/** Reviewing a game takes about 50 ms, so a worker does it and the page never waits. */
+/** Reviewing a game takes about 25 ms, so a worker does it and the page never waits. */
 let worker: Worker | null = null;
 function startWorker(): Worker {
   const started = new Worker(workerUrl, { type: 'module' });

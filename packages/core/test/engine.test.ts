@@ -362,6 +362,27 @@ describe('EnginePool when an engine crashes', () => {
     engines.terminate();
   });
 
+  it('goes on with the tasks that already wait', async () => {
+    let created = 0;
+    const engines = new EnginePool(() => {
+      const transport = fakeEngine(new Set());
+      let fail: (error: Error) => void = () => {};
+      const crashes = ++created === 1;
+      return {
+        ...transport,
+        send: (line) =>
+          crashes && line.startsWith('go')
+            ? queueMicrotask(() => fail(new Error('crashed')))
+            : transport.send(line),
+        onError: (listener) => void (fail = listener),
+      };
+    }, 1);
+    const search = () => engines.run((run) => run({ fen: START, nodes: 1 }));
+    const [first, second] = await Promise.allSettled([search(), search()]);
+    expect([first.status, second.status]).toEqual(['rejected', 'fulfilled']);
+    engines.terminate();
+  }, 2_000);
+
   it('replaces the engines that crashed while they had nothing to do', async () => {
     const live = new Set<number>();
     const fails: ((error: Error) => void)[] = [];

@@ -22,7 +22,13 @@ export async function openApp(
 ): Promise<{ page: Page; errors: string[]; close: () => Promise<void> }> {
   const games = await allGames();
   const browser = await engine.launch();
-  const context = await browser.newContext({ deviceScaleFactor: 1, ...device, viewport });
+  const context = await browser.newContext({
+    deviceScaleFactor: 1,
+    // In WebKit its requests get past the replay below, to the real chess.com.
+    serviceWorkers: 'block',
+    ...device,
+    viewport,
+  });
   // The app asks for a username first; the saved games are this player's.
   await context.addInitScript((username) => {
     if (!localStorage.getItem('chess-review-settings'))

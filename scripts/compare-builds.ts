@@ -41,13 +41,18 @@ async function run({ url, engines }: (typeof variants)[number]): Promise<Times> 
   const start = Date.now();
   await link.click();
   const at = async (selector: string) => {
-    await page.locator(selector).first().waitFor({ timeout: 120_000 });
+    // Looks at every frame: a locator waits up to a second between two looks.
+    await page.waitForFunction((s) => document.querySelector(s), selector, { timeout: 120_000 });
     return (Date.now() - start) / 1000;
   };
   const [whole, review, elo] = await Promise.all([
     at('[data-whole="true"], [data-provisional="false"]'),
     at('[data-provisional="false"]'),
-    at('.cl-row:has-text("Estimated Elo") .cl-box:has-text("0")'),
+    page
+      .locator('.cl-row:has-text("Estimated Elo") .cl-box:has-text("0")')
+      .first()
+      .waitFor({ timeout: 120_000 })
+      .then(() => (Date.now() - start) / 1000),
   ]);
   await close();
   return { whole, review, elo };

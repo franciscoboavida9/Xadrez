@@ -25,12 +25,17 @@ let book: Promise<OpeningBook> | null = null;
 export const loadBook = (): Promise<OpeningBook> =>
   (book ??= import('@chess-review/core/openings-data').then(
     (module) => module.default as unknown as OpeningBook,
+    (error: unknown) => {
+      // The next game tries again.
+      book = null;
+      throw error;
+    },
   ));
 
 /** Gets everything ready in the background, so the first analysis starts at once. */
 export function warmUp(): void {
-  void loadBook();
   // A failure here shows up again, with a message, when a game is analysed.
+  loadBook().catch(() => undefined);
   engine.warmUp().catch(() => undefined);
   // Positions of analyses that can never be finished any more: the settings changed since.
   store.dropPartialsExcept(STRENGTHS.map(searchOf)).catch(() => undefined);

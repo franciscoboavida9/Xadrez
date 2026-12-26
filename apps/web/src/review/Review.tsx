@@ -54,7 +54,7 @@ export function Review({
         </>
       ) : (
         <div className="cl-card">
-          <Feedback ctl={ctl} on={on} retry={retry} />
+          <Feedback ctl={ctl} on={on} retry={retry} opening={(line ?? ctl.review).opening?.name} />
           {!stacked && actions}
         </div>
       )}

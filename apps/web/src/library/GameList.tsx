@@ -127,7 +127,7 @@ export function GameList({
   const filters = (
     <Filters
       filter={filter}
-      openings={openingGroups(games ?? [])}
+      openings={openingGroups((listed ? games : saved) ?? [])}
       onChange={(next) => {
         setFilter(next);
         leaveNothing();
@@ -150,7 +150,7 @@ export function GameList({
           {settingsButton}
         </header>
       )}
-      {(listed || status === failure) && (
+      {(listed || status === failure || saved?.length === 0) && (
         <p className="cl-status cl-sync" role="status" title={status}>
           {status}
         </p>
