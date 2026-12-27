@@ -88,6 +88,28 @@ describe('coming back', () => {
     expect(jobs.visit.since).toBe(start + 20 * MINUTE);
   });
 
+  it('checks once a minute at most, except in a new visit', async () => {
+    wait(MINUTE);
+    await jobs.checking(Promise.resolve());
+    expect(jobs.mayCheck()).toBe(false);
+    wait(MINUTE);
+    expect(jobs.mayCheck()).toBe(true);
+    await jobs.checking(Promise.resolve());
+    wait(1000);
+    jobs.visit.since = Date.now();
+    expect(jobs.mayCheck()).toBe(true);
+  });
+
+  it('leaves chess.com alone after it refused', async () => {
+    const { ChessComError } = await import('@chess-review/core');
+    await jobs.checking(Promise.reject(new ChessComError('', 429))).catch(() => {});
+    wait(14 * MINUTE);
+    jobs.visit.since = Date.now();
+    expect(jobs.mayCheck()).toBe(false);
+    wait(MINUTE);
+    expect(jobs.mayCheck()).toBe(true);
+  });
+
   it('knows about the return when it checks', () => {
     let seen = 0;
     jobs.onReturn(() => (seen = jobs.visit.since));

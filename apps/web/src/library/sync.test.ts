@@ -248,7 +248,12 @@ describe('syncLate', () => {
     expect(await sync.syncRecent('Me')).toBe(1);
     const { added, again } = await sync.syncLate('Me', since);
     expect(added).toBe(1);
-    expect(again).toBeGreaterThan(Date.now() + MINUTE);
+    // Nor over and over.
+    expect(again).toBe(Date.now() + 31 * MINUTE);
+    requests.length = 0;
+    wait(5);
+    await comeBack();
+    expect(requests).toEqual(['2026/12']);
   });
 
   it('does not ask for a held file, and says when to look again', async () => {
@@ -322,6 +327,10 @@ describe('syncLate', () => {
     wait(5);
     vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
     expect((await sync.syncLate('Me', Date.now())).added).toBe(0);
+    const again = vi.fn();
+    vi.stubGlobal('fetch', again);
+    await sync.syncLate('Me', Date.now());
+    expect(again).not.toHaveBeenCalled();
   });
 
   it('leaves out variants and games without moves, like the list', () => {
@@ -384,6 +393,12 @@ describe('addPgn', () => {
     expect(await sync.addPgn('[White "B"]\n\n1. e4 e5 *')).not.toBe(id);
     expect(await store.listGames(0)).toHaveLength(2);
     await expect(sync.addPgn('nonsense')).rejects.toThrow();
+  });
+
+  it('refuses a chess.com game that is still going on', async () => {
+    const pgn = '[Site "Chess.com"]\n[Result "*"]\n\n1. e4 e5 *';
+    await expect(sync.addPgn(pgn)).rejects.toThrow('not finished');
+    await sync.addPgn(pgn.replaceAll('*', '1-0'));
   });
 
   it('keeps the date of the game', async () => {

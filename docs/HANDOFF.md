@@ -191,6 +191,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   as old. Before, it counted as new, and nothing else was asked.
 - **It cannot be every game at once.** Simulated with 3,195 real games and a visit after each: about 80% are there at once,
   and about 35% of the bullet games in sessions of 5 or more. The rest wait 10 to 16 minutes (median), at most about 30.
+- Checks that nobody asked for come at most once a minute (except in a new visit), and not for 15 minutes after chess.com
+  refused one (403 or 429). An unfinished chess.com game cannot be pasted: help with a running game costs the account.
 - **Never risk Francisco's chess.com account** (27 December): only documented addresses, without a login, one at a time. A
   browser extension that reads the game from chess.com's page was built as a test and dropped for this reason.
 - The list checks when it opens, when the user comes back to the page or its window, and once when a newer answer is due

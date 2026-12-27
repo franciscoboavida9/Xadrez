@@ -125,12 +125,13 @@ export async function gamesSince(username: string, since: number): Promise<GameI
 
 /** How long chess.com repeats an answer: it was old after 29.5 minutes, and new after 30.3. */
 const HOLD = 31 * 60_000;
-/** The soonest to look again when the age of an answer is not known. */
-const SOON = 5 * 60_000;
 const isHeld = (built = 0) => Date.now() - built < HOLD;
 /** When an answer was made. One that does not say, or cannot be right, may be old: 0. */
-const builtAt = (built: number | null): number =>
-  built !== null && Math.abs(Date.now() - built) < HOLD ? built : 0;
+const builtAt = (built: number | null, before = 0): number => {
+  if (built !== null && Math.abs(Date.now() - built) < HOLD) return built;
+  // chess.com still repeats the one from before.
+  return isHeld(before) ? before : 0;
+};
 
 /** Saves the games of one month. Returns how many were new. */
 async function fetchMonth(user: string, month: string, saved?: MonthRecord): Promise<number> {
@@ -138,8 +139,7 @@ async function fetchMonth(user: string, month: string, saved?: MonthRecord): Pro
     if (!(error instanceof ChessComError) || error.status !== 404) throw error;
     // Either a month without games or a wrong name. This throws if it is the name.
     await chesscom.listMonths(user);
-    const before = saved?.listBuilt;
-    return { body: [], built: before && isHeld(before) ? before : Date.now() };
+    return { body: [], built: builtAt(null, saved?.listBuilt) || Date.now() };
   });
   const games = body.filter((g) => hasMoves(g.pgn!)).map(fromChessCom);
   const added = await store.addGames(games);
@@ -151,7 +151,7 @@ async function fetchMonth(user: string, month: string, saved?: MonthRecord): Pro
     complete: closed,
     // The PGN file may have had more.
     games: Math.max(games.length, saved?.games ?? 0),
-    listBuilt: builtAt(built),
+    listBuilt: builtAt(built, saved?.listBuilt),
   });
   return added;
 }
@@ -212,10 +212,12 @@ export async function syncLate(
       if (file) {
         const games = fromMonthPgn(file.body);
         found = await store.addGames(games);
-        newest = pgnBuilt = builtAt(file.built);
+        newest = builtAt(file.built);
         month.games = Math.max(games.length, month.games);
-        await store.putMonth({ ...month, pgnBuilt });
       }
+      // Also after a failure, so chess.com is not asked over and over.
+      pgnBuilt = newest || Date.now();
+      await store.putMonth({ ...month, pgnBuilt });
     }
     const control = newest < since ? await lastTimeControl(username, startOfMonth(name)) : null;
     if (control && !isHeld(month.archives?.[control])) {
@@ -230,8 +232,7 @@ export async function syncLate(
     }
     added += found;
     if (found && newest >= since) continue;
-    const next = Math.min(month.listBuilt, pgnBuilt && isHeld(pgnBuilt) ? pgnBuilt : Infinity);
-    again = Math.min(again, Math.max(next + HOLD, Date.now() + SOON));
+    again = Math.min(again, (month.listBuilt || Infinity) + HOLD, pgnBuilt! + HOLD);
   }
   return { added, again: again === Infinity ? null : again };
 }
@@ -272,6 +273,9 @@ export async function olderMonth(username: string, month: string | null): Promis
 /** Saves a pasted PGN and returns its game id. Pasting the same game twice gives the same id. */
 export async function addPgn(pgn: string): Promise<string> {
   const game = parsePgn(pgn);
+  // Help with a running game is cheating, and can cost the user their account.
+  if (game.result === '*' && /chess\.com/i.test(game.headers['Site'] ?? ''))
+    throw new Error('This game is not finished.');
   const key = JSON.stringify([
     game.initialFen,
     game.moves.map((m) => m.uci),
