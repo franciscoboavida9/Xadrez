@@ -1,4 +1,10 @@
-import { ChessComError, parsePgn, type ChessComGame, type GameResult } from '@chess-review/core';
+import {
+  ChessComError,
+  parsePgn,
+  timeClassOf,
+  type ChessComGame,
+  type GameResult,
+} from '@chess-review/core';
 import { store, type GameInfo, type GameRecord, type MonthRecord } from '../storage';
 import { chesscom } from './client';
 import { colorOf } from './games';
@@ -46,12 +52,59 @@ export function fromChessCom(game: ChessComGame): GameRecord {
     ending: ENDINGS[loser.result] ?? null,
     timeClass: game.time_class,
     timeControl: game.time_control,
-    rated: game.rated,
     chesscomAccuracy: game.accuracies ?? null,
     opening: openingFromUrl(game.eco),
     updatedAt: Date.now(),
   };
 }
+
+/** "Me won on time" to "timeout", in the words of `ENDINGS`. */
+function endingOf(termination: string | undefined): string | null {
+  const how = / (?:by|on|- game) (.+)$/.exec(termination ?? '')?.[1];
+  if (how === 'time') return 'timeout';
+  if (how === 'abandoned') return 'abandonment';
+  return Object.values(ENDINGS).find((ending) => ending === how) ?? null;
+}
+
+/**
+ * The standard games of a month's PGN file, the same as `fromChessCom` makes of the list. Only the
+ * headers are read, because a month can have hundreds of games.
+ */
+export function fromMonthPgn(file: string): GameRecord[] {
+  return file.split(/^(?=\[Event )/m).flatMap((pgn) => {
+    const tags = Object.fromEntries(
+      [...pgn.matchAll(/^\[(\w+) "(.*)"\]/gm)].map(([, name, value]) => [name, value]),
+    ) as Partial<Record<string, string>>;
+    // The same as `uuid` in the list. Very few have a number instead, and wait for the list.
+    const id = tags['Link']?.split('/').pop();
+    const playedAt = Date.parse(`${tags['EndDate']?.replaceAll('.', '-')}T${tags['EndTime']}Z`);
+    if (!id || /^\d+$/.test(id) || !playedAt || tags['Variant'] || !hasMoves(pgn)) return [];
+    const player = (color: 'White' | 'Black') => ({
+      name: tags[color] ?? 'Unknown',
+      rating: Number(tags[`${color}Elo`]) || null,
+    });
+    const timeControl = tags['TimeControl'] ?? null;
+    return {
+      id,
+      source: 'chesscom',
+      url: tags['Link']!,
+      pgn: pgn.trim(),
+      playedAt,
+      white: player('White'),
+      black: player('Black'),
+      result: (tags['Result'] ?? '*') as GameResult,
+      ending: endingOf(tags['Termination']),
+      timeClass: timeClassOf(timeControl),
+      timeControl,
+      chesscomAccuracy: null,
+      opening: openingFromUrl(tags['ECOUrl']),
+      updatedAt: Date.now(),
+    };
+  });
+}
+
+/** Some games end before the first move. */
+const hasMoves = (pgn: string) => /\b1\. /.test(pgn);
 
 /** "yyyy/mm" of a date, in UTC like chess.com's archives. */
 const monthOf = (time: number): string =>
@@ -70,20 +123,36 @@ export async function gamesSince(username: string, since: number): Promise<GameI
   return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
 }
 
+/** How long chess.com repeats an answer: 30 minutes were measured, and a clock may be wrong. */
+const HOLD = 33 * 60_000;
+const isHeld = (built: number | undefined): built is number =>
+  built !== undefined && Date.now() - built < HOLD;
+/** When an answer was made. If chess.com does not say, or cannot be right: when it was first asked for. */
+function builtAt(built: number | null, before: number | undefined): number {
+  if (built !== null && Math.abs(Date.now() - built) < HOLD) return built;
+  return isHeld(before) ? before : Date.now();
+}
+
 /** Saves the games of one month. Returns how many were new. */
-async function fetchMonth(user: string, month: string): Promise<number> {
-  const all = await chesscom.monthGames(user, month).catch(async (error: unknown) => {
+async function fetchMonth(user: string, month: string, saved?: MonthRecord): Promise<number> {
+  const { body, built } = await chesscom.monthGames(user, month).catch(async (error: unknown) => {
     if (!(error instanceof ChessComError) || error.status !== 404) throw error;
     // Either a month without games or a wrong name. This throws if it is the name.
     await chesscom.listMonths(user);
-    return [];
+    return { body: [], built: null };
   });
-  // Some games end before the first move.
-  const games = all.filter((g) => /\b1\. /.test(g.pgn!)).map(fromChessCom);
+  const games = body.filter((g) => hasMoves(g.pgn!)).map(fromChessCom);
   const added = await store.addGames(games);
   // chess.com publishes with a delay, so a month stays open for a few days after it ends.
   const closed = Date.parse(`${shiftMonth(month, 1).replace('/', '-')}-04`) < Date.now();
-  await store.putMonth({ id: `${user}/${month}`, complete: closed, games: games.length });
+  await store.putMonth({
+    ...saved,
+    id: `${user}/${month}`,
+    complete: closed,
+    // The PGN file may have had more.
+    games: Math.max(games.length, saved?.games ?? 0),
+    listBuilt: builtAt(built, saved?.listBuilt),
+  });
   return added;
 }
 
@@ -106,8 +175,44 @@ export async function syncRecent(username: string): Promise<number> {
   const oldest = [...saved.keys(), current].sort()[0]!;
   let added = 0;
   for (let month = current; month >= oldest; month = shiftMonth(month, -1))
-    if (!saved.get(month)?.complete) added += await fetchMonth(user, month);
+    if (!saved.get(month)?.complete) added += await fetchMonth(user, month, saved.get(month));
   return added;
+}
+
+/**
+ * Looks for games that a list from before `since` cannot have. chess.com makes a list when somebody
+ * asks for it, and repeats it for half an hour. The PGN file of the same month is held apart, so it may
+ * be newer. Asking for it holds it too: ask only when there may be a new game.
+ *
+ * Returns the number of new games. If one may still be missing, `again` is when an answer will be newer.
+ */
+export async function syncLate(
+  username: string,
+  since: number,
+): Promise<{ added: number; again: number | null }> {
+  const user = userOf(username);
+  const open = [...(await savedMonths(user))].filter(([, month]) => !month.complete);
+  let added = 0;
+  let again = Infinity;
+  for (const [name, month] of open.sort().reverse()) {
+    if (month.listBuilt === undefined || month.listBuilt >= since) continue;
+    let { pgnBuilt } = month;
+    let found = 0;
+    if (!isHeld(pgnBuilt)) {
+      // The list came, so this is no failed sync. A month without games has no file.
+      const file = await chesscom.monthPgn(user, name).catch(() => null);
+      if (file) {
+        const games = fromMonthPgn(file.body);
+        found = await store.addGames(games);
+        pgnBuilt = builtAt(file.built, undefined);
+        await store.putMonth({ ...month, games: Math.max(games.length, month.games), pgnBuilt });
+      }
+    }
+    added += found;
+    if (found && pgnBuilt! >= since) continue;
+    again = Math.min(again, month.listBuilt + HOLD, isHeld(pgnBuilt) ? pgnBuilt + HOLD : Infinity);
+  }
+  return { added, again: again === Infinity ? null : again };
 }
 
 /** The newest saved month with games, at or before `last`. No network. */
@@ -169,7 +274,6 @@ export async function addPgn(pgn: string): Promise<string> {
       ending: null,
       timeClass: game.timeClass,
       timeControl: game.timeControl,
-      rated: false,
       chesscomAccuracy: null,
       opening: openingFromUrl(game.headers['ECOUrl']),
       updatedAt: Date.now(),

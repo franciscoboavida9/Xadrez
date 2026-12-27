@@ -12,7 +12,7 @@ export async function allGames(): Promise<ChessComGame[]> {
   const client = new ChessComClient();
   const games: ChessComGame[] = [];
   for (const month of await client.listMonths(PLAYER))
-    games.push(...(await client.monthGames(PLAYER, month)));
+    games.push(...(await client.monthGames(PLAYER, month)).body);
   writeFileSync(file, JSON.stringify(games));
   return games;
 }

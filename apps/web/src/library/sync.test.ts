@@ -9,7 +9,6 @@ const raw = (uuid: string, change = {}) => ({
   time_control: '300',
   time_class: 'blitz',
   end_time: 1_790_000_000,
-  rated: true,
   rules: 'chess',
   eco: 'https://www.chess.com/openings/Italian-Game-Two-Knights-Defense-4.d3',
   white: { username: 'Me', rating: 900, result: 'win' },
@@ -111,6 +110,195 @@ describe('syncRecent', () => {
     vi.setSystemTime(new Date('2026-08-20T12:00:00Z'));
     await sync.syncRecent('Me');
     expect(await store.getGame('aborted')).toMatchObject({ result: '*', ending: null });
+  });
+});
+
+/** One game of a month's PGN file. */
+const inFile = (id: string, tags = '', moves = '1. e4 e5 1-0') => `[Event "Live Chess"]
+[Site "Chess.com"]
+[White "Me"]
+[Black "You"]
+[Result "1-0"]
+[ECOUrl "https://www.chess.com/openings/Italian-Game-Two-Knights-Defense-4.d3"]
+[WhiteElo "900"]
+[BlackElo "910"]
+[TimeControl "300"]
+[Termination "Me won by resignation"]
+${tags}[EndDate "2026.12.13"]
+[EndTime "12:05:00"]
+[Link "https://www.chess.com/game/live/${id}"]
+
+${moves}
+
+`;
+
+describe('syncLate', () => {
+  const MINUTE = 60_000;
+  /** What chess.com has, and what it repeats for 30 minutes from the first time it is asked. */
+  let list: object[];
+  let file: string;
+  let held: Map<string, { at: number; body: string }>;
+  let dated: boolean;
+  const wait = (minutes: number) => vi.setSystemTime(Date.now() + minutes * MINUTE);
+  /** A game ends: chess.com has it, but goes on repeating what it said before. */
+  const play = (id: string) => {
+    list = [...list, raw(id)];
+    file = inFile(id) + file;
+  };
+  /** What the app does when the user comes back after a while. */
+  const comeBack = async () => {
+    const since = Date.now();
+    return (await sync.syncRecent('Me')) + (await sync.syncLate('Me', since)).added;
+  };
+  const ids = async () => (await sync.gamesSince('me', 0)).map(({ id }) => id).sort();
+  beforeEach(() => {
+    list = [raw('old')];
+    file = inFile('old');
+    held = new Map();
+    dated = true;
+    vi.stubGlobal('fetch', async (url: string) => {
+      const path = url.split('/games/')[1]!;
+      requests.push(path);
+      if (!path.startsWith('2026/12')) return new Response('{"archives":[]}', { status: 200 });
+      let answer = held.get(path);
+      if (!answer || Date.now() - answer.at >= 30 * MINUTE) {
+        answer = {
+          at: Date.now(),
+          body: path.endsWith('pgn') ? file : JSON.stringify({ games: list }),
+        };
+        held.set(path, answer);
+      }
+      const expires = new Date(answer.at + 5000).toUTCString().replace(' GMT', '');
+      return new Response(answer.body, { headers: dated ? { expires } : {} });
+    });
+  });
+
+  it.each([true, false])('finds a game that the list lacks, once (dated: %s)', async (header) => {
+    dated = header;
+    await sync.syncRecent('Me');
+    wait(10);
+    play('new');
+    expect(await comeBack()).toBe(1);
+    expect(await ids()).toEqual(['new', 'old']);
+    wait(25);
+    expect(await sync.syncRecent('Me')).toBe(0);
+    expect(await ids()).toEqual(['new', 'old']);
+    // Nothing about it was worked out differently.
+    const { url: _url, updatedAt: _updated, ...late } = (await store.getGame('new'))!;
+    expect(late).toEqual({
+      ...sync.fromChessCom(raw('new') as never),
+      pgn: late.pgn,
+      playedAt: Date.parse('2026-12-13T12:05:00Z'),
+      url: undefined,
+      updatedAt: undefined,
+    });
+  });
+
+  it('finds it too when the list brings an older one', async () => {
+    held.set('2026/12', { at: Date.now() - 5 * MINUTE, body: JSON.stringify({ games: list }) });
+    play('new');
+    expect(await comeBack()).toBe(2);
+  });
+
+  it('does not ask for the file when the list is new enough', async () => {
+    expect(await comeBack()).toBe(1);
+    // Back from a review, in the same visit.
+    const since = Date.now();
+    wait(10);
+    await sync.syncRecent('Me');
+    expect(await sync.syncLate('Me', since)).toEqual({ added: 0, again: null });
+    expect(requests).toEqual(['2026/12', '2026/12']);
+  });
+
+  it('does not ask for a held file, and says when to look again', async () => {
+    const first = Date.now() + 5000;
+    await sync.syncRecent('Me');
+    wait(10);
+    play('one');
+    expect(await comeBack()).toBe(1);
+    wait(10);
+    play('two');
+    requests.length = 0;
+    await sync.syncRecent('Me');
+    expect(await sync.syncLate('Me', Date.now())).toEqual({
+      added: 0,
+      again: first + 33 * MINUTE,
+    });
+    expect(requests).toEqual(['2026/12']);
+    vi.setSystemTime(first + 33 * MINUTE);
+    expect(await comeBack()).toBe(1);
+    expect(await ids()).toEqual(['old', 'one', 'two']);
+  });
+
+  it('looks again when the file was old too', async () => {
+    await sync.syncRecent('Me');
+    wait(5);
+    play('one');
+    // Another device asked for it.
+    const other = Date.now();
+    held.set('2026/12/pgn', { at: other, body: file });
+    wait(10);
+    play('two');
+    const since = Date.now();
+    await sync.syncRecent('Me');
+    const { added, again } = await sync.syncLate('Me', since);
+    expect(added).toBe(1);
+    expect(again).toBe(other - 5 * MINUTE + 5000 + 33 * MINUTE);
+  });
+
+  it('looks in both months when one has just ended', async () => {
+    vi.setSystemTime(new Date('2027-01-01T00:30:00Z'));
+    const months: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const [, month, pgn] = /games\/([\d/]{7})(\/pgn)?/.exec(url)!;
+      if (pgn) months.push(month!);
+      return new Response(pgn ? inFile(`in ${month!.slice(5)}`) : '{"games":[]}');
+    });
+    for (const id of ['me/2026/12', 'me/2027/01'])
+      await store.putMonth({ id, complete: false, games: 0, listBuilt: Date.now() - MINUTE });
+    expect(await sync.syncLate('Me', Date.now())).toEqual({ added: 2, again: null });
+    expect(months).toEqual(['2027/01', '2026/12']);
+  });
+
+  it('keeps the number of games when an old list has fewer', async () => {
+    list = [];
+    file = '';
+    await sync.syncRecent('Me');
+    wait(5);
+    play('new');
+    await comeBack();
+    await sync.syncRecent('Me');
+    expect(await sync.savedMonth('Me')).toBe('2026/12');
+  });
+
+  it('is no failure when there is no file', async () => {
+    await sync.syncRecent('Me');
+    wait(5);
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+    expect((await sync.syncLate('Me', Date.now())).added).toBe(0);
+  });
+
+  it('leaves out variants and games without moves, like the list', () => {
+    const games = sync.fromMonthPgn(
+      inFile('variant', '[Variant "Chess960"]\n') +
+        inFile('empty', '', ' 0-1') +
+        inFile('188645861242') +
+        inFile('good'),
+    );
+    expect(games.map(({ id }) => id)).toEqual(['good']);
+    expect(sync.fromMonthPgn('')).toEqual([]);
+  });
+
+  it.each([
+    ['Me won by checkmate', 'checkmate'],
+    ['Me won on time', 'timeout'],
+    ['Me won - game abandoned', 'abandonment'],
+    ['Game drawn by timeout vs insufficient material', 'timeout vs insufficient material'],
+    ['Game drawn by 50-move rule', '50-move rule'],
+    ['Something new', null],
+  ])('reads the ending from "%s"', (termination, ending) => {
+    const pgn = inFile('a').replace('Me won by resignation', termination);
+    expect(sync.fromMonthPgn(pgn)[0]!.ending).toBe(ending);
   });
 });
 

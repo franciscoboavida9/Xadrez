@@ -1,5 +1,3 @@
-import { ChessComError } from '@chess-review/core';
-
 /** `work`, but asking again while it runs gives the same answer instead of a second run. */
 export function shared<T>(work: () => Promise<T>): () => Promise<T> {
   let running: Promise<T> | null = null;
@@ -13,13 +11,6 @@ export function shared<T>(work: () => Promise<T>): () => Promise<T> {
 export function createJobs(setStatus: (status: string) => void, setBusy: (busy: boolean) => void) {
   let working = false;
   let count = 0;
-  let quietUntil = 0;
-  /** When chess.com says it is too much, the checks nobody asked for wait a while. */
-  const failed = (error: unknown) => {
-    if (error instanceof ChessComError && error.status === 429)
-      quietUntil = Date.now() + 5 * 60_000;
-    return null;
-  };
   return {
     /** Returns the status of a failure, or null. */
     async run(message: string, work: () => Promise<string>): Promise<string | null> {
@@ -32,7 +23,6 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
         setStatus(await work());
         return null;
       } catch (error) {
-        failed(error);
         const status = `Could not sync: ${error instanceof Error ? error.message : String(error)}`;
         setStatus(status);
         return status;
@@ -43,24 +33,44 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
     },
     /** Shows only a good result, and only if the user did not start anything meanwhile. */
     async quietly(work: () => Promise<string>): Promise<void> {
-      if (working || Date.now() < quietUntil) return;
+      if (working) return;
       const before = count;
-      const status = await work().catch(failed);
+      const status = await work().catch(() => null);
       if (status !== null && count === before) setStatus(status);
     },
   };
 }
 
-/** Calls `check` every minute while the page is visible, and when it comes back. Returns a stop. */
-export function whileVisible(check: () => void): () => void {
-  const tick = () => void (document.hidden || check());
-  const timer = setInterval(tick, 60_000);
-  document.addEventListener('visibilitychange', tick);
+/** After this long somewhere else, the user may have played a game. */
+const AWAY_MS = 2 * 60_000;
+
+/** When the user last opened the app, or came back to it after some time. */
+export const visit = { since: Date.now() };
+
+/** Keeps `visit` up to date, also during a review. */
+export function trackVisits(): void {
+  // Another window may be in use while this one can be seen, or was opened behind it.
+  const inUse = () => (document.hasFocus() ? null : Date.now());
+  let left = inUse();
+  const leave = () => void (left ??= Date.now());
+  window.addEventListener('blur', leave);
+  document.addEventListener('visibilitychange', () => document.hidden && leave());
+  onReturn(() => {
+    if (left !== null && Date.now() - left >= AWAY_MS) visit.since = Date.now();
+    left = inUse();
+  });
+}
+
+/** Calls `check` when the user comes back to the page. Returns a stop. */
+export function onReturn(check: () => void): () => void {
+  const back = () => void (document.hidden || check());
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('focus', back);
   // Safari can bring a page back from its cache with only this one.
-  window.addEventListener('pageshow', tick);
+  window.addEventListener('pageshow', back);
   return () => {
-    clearInterval(timer);
-    document.removeEventListener('visibilitychange', tick);
-    window.removeEventListener('pageshow', tick);
+    document.removeEventListener('visibilitychange', back);
+    window.removeEventListener('focus', back);
+    window.removeEventListener('pageshow', back);
   };
 }

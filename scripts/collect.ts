@@ -87,7 +87,7 @@ if (process.argv[1]?.endsWith('collect.ts')) {
       const months = await client.listMonths(next);
       const latest = months.at(-1);
       if (!latest) continue;
-      const games = await client.monthGames(next, latest);
+      const { body: games } = await client.monthGames(next, latest);
       games.forEach(meet);
       if (known.has(next)) continue;
       const choice = games

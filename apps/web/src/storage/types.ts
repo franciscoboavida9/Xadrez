@@ -22,7 +22,6 @@ export interface GameInfo {
   ending: string | null;
   timeClass: TimeClass;
   timeControl: string | null;
-  rated: boolean;
   /** chess.com's own accuracy, on games that were reviewed there. */
   chesscomAccuracy: ByColor<number> | null;
   opening: string | null;
@@ -42,6 +41,9 @@ export interface MonthRecord {
   complete: boolean;
   /** How many games it has in the list. */
   games: number;
+  /** When chess.com made the last list, and the last PGN file, we got of it. In milliseconds. */
+  listBuilt?: number;
+  pgnBuilt?: number;
 }
 
 /**
