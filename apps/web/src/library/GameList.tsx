@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
@@ -23,12 +23,12 @@ import {
   type GameFilter,
 } from './games';
 import { Glyph } from './glyphs';
-import { createJobs, shared, whileVisible } from './jobs';
+import { createJobs, onReturn, shared, visit } from './jobs';
 import { leaveNothing, left } from './left';
 import { useProfile } from './profiles';
 import { Progress } from './Progress';
 import { useResults } from './results';
-import { gamesSince, olderMonth, savedMonth, startOfMonth, syncRecent } from './sync';
+import { gamesSince, olderMonth, savedMonth, startOfMonth, syncLate, syncRecent } from './sync';
 import type { WorstBlunder } from './trend';
 
 const TABS = [
@@ -83,7 +83,7 @@ export function GameList({
       aria-label="Sync"
       title="Check chess.com for new games"
       disabled={busy}
-      onClick={() => void sync().then((failed) => !listed && setFailure(failed))}
+      onClick={() => void sync(true).then((failed) => !listed && setFailure(failed))}
     >
       <Icon name="sync" size={22} />
     </button>
@@ -244,28 +244,49 @@ function useGames(username: string, filter: GameFilter) {
   const [hasMore, setHasMore] = useState(true);
   const [{ run, quietly }] = useState(() => createJobs(setStatus, setBusy));
 
-  const check = useMemo(
-    () =>
-      shared(async () => {
-        const saved = await savedMonth(username);
-        setOldest((month) => month ?? saved);
-        const added = await syncRecent(username);
-        // Early in a month there may be nothing yet, so go back to the last one with games.
-        const newest = await olderMonth(username, null);
-        setOldest((month) => month ?? newest);
-        if (!newest) setHasMore(false);
-        const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        const found = added ? `${added} new game${added === 1 ? '' : 's'}` : 'No new games';
-        return `${found} · checked at ${time}`;
-      }),
-    [username],
-  );
-  const sync = useCallback(() => run('Checking chess.com for new games…', check), [run, check]);
+  /** When chess.com will have a newer answer, if a game may be missing. */
+  const [again, setAgain] = useState<number | null>(null);
+  const { sync, check } = useMemo(() => {
+    const late = async (since: number) => {
+      const { added, again } = await syncLate(username, since);
+      setAgain(again);
+      return added;
+    };
+    const find = shared(async () => {
+      const saved = await savedMonth(username);
+      setOldest((month) => month ?? saved);
+      return (await syncRecent(username)) + (await late(visit.since));
+    });
+    const show = async (added: number) => {
+      // Early in a month there may be nothing yet, so go back to the last one with games.
+      const newest = await olderMonth(username, null);
+      setOldest((month) => month ?? newest);
+      if (!newest) setHasMore(false);
+      const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      const found = added ? `${added} new game${added === 1 ? '' : 's'}` : 'No new games';
+      return `${found} · checked at ${time}`;
+    };
+    const sync = (asked = false) =>
+      run('Checking chess.com for new games…', async () => {
+        // Who asks expects a game, like after coming back. A list of just now would have it.
+        if (asked) visit.since = Math.max(visit.since, Date.now() - 30_000);
+        const added = await find();
+        // That may have been a check from before.
+        return show(added + (asked ? await late(visit.since) : 0));
+      });
+    const check = () => quietly(async () => show(await find()));
+    return { sync, check };
+  }, [username, run, quietly]);
+  useEffect(() => {
+    if (again === null) return;
+    const timer = setTimeout(() => void (document.hidden || check()), again - Date.now());
+    return () => clearTimeout(timer);
+  }, [again, check]);
   useEffect(() => {
     const timer = setTimeout(() => void sync());
     return () => clearTimeout(timer);
   }, [sync]);
-  useEffect(() => whileVisible(() => void quietly(check)), [quietly, check]);
+  useEffect(() => onReturn(() => void check()), [check]);
 
   /** What "Load more" may look for: nothing once the list is closed. */
   const wanted = useRef<GameFilter | null>(null);

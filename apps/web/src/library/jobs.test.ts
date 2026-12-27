@@ -1,58 +1,100 @@
-import { ChessComError } from '@chess-review/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createJobs, shared, whileVisible } from './jobs';
+import { createJobs, shared } from './jobs';
 
 const MINUTE = 60_000;
 
-describe('whileVisible', () => {
-  let page: EventTarget & { hidden: boolean };
-  let stop: () => void;
-  const check = vi.fn();
+describe('coming back', () => {
+  let page: EventTarget & { hidden: boolean; hasFocus: () => boolean };
+  let focused: boolean;
+  let jobs: typeof import('./jobs');
+  let start: number;
   const show = (visible: boolean) => {
     page.hidden = !visible;
     page.dispatchEvent(new Event('visibilitychange'));
   };
-  beforeEach(() => {
-    vi.useFakeTimers();
-    check.mockClear();
-    page = Object.assign(new EventTarget(), { hidden: false });
+  const windowEvent = (name: string) => window.dispatchEvent(new Event(name));
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    page = Object.assign(new EventTarget(), { hidden: false, hasFocus: () => focused });
+    focused = true;
     vi.stubGlobal('document', page);
     vi.stubGlobal('window', new EventTarget());
-    stop = whileVisible(check);
+    vi.resetModules();
+    jobs = await import('./jobs');
+    start = jobs.visit.since;
+    jobs.trackVisits();
   });
   afterEach(() => {
-    stop();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+  const wait = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
-  it('checks every minute, but not at once', () => {
+  it('checks with every event, until it is stopped', () => {
+    const check = vi.fn();
+    const stop = jobs.onReturn(check);
+    show(false);
     expect(check).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(3 * MINUTE);
+    show(true);
+    windowEvent('focus');
+    windowEvent('pageshow');
+    expect(check).toHaveBeenCalledTimes(3);
+    stop();
+    show(true);
+    windowEvent('focus');
+    windowEvent('pageshow');
     expect(check).toHaveBeenCalledTimes(3);
   });
 
-  it('does nothing while the page is hidden', () => {
+  it('starts a visit after two minutes in another tab or window', () => {
     show(false);
-    vi.advanceTimersByTime(10 * MINUTE);
-    expect(check).not.toHaveBeenCalled();
+    windowEvent('blur');
+    wait(2 * MINUTE);
+    show(true);
+    expect(jobs.visit.since).toBe(start + 2 * MINUTE);
+    windowEvent('blur');
+    wait(3 * MINUTE);
+    windowEvent('focus');
+    expect(jobs.visit.since).toBe(start + 5 * MINUTE);
   });
 
-  it('checks on coming back, with either event', () => {
-    show(false);
-    show(true);
-    expect(check).toHaveBeenCalledTimes(1);
-    window.dispatchEvent(new Event('pageshow'));
-    expect(check).toHaveBeenCalledTimes(2);
+  it('takes a short look away, or a long stay, for the same visit', () => {
+    wait(10 * MINUTE);
+    windowEvent('blur');
+    wait(2 * MINUTE - 1);
+    windowEvent('focus');
+    wait(10 * MINUTE);
+    windowEvent('focus');
+    expect(jobs.visit.since).toBe(start);
   });
 
-  it('stops', () => {
-    stop();
+  it('knows that a page in sight is not in use', () => {
+    // Uncovered, while another window has the focus.
     show(false);
+    focused = false;
     show(true);
-    window.dispatchEvent(new Event('pageshow'));
-    vi.advanceTimersByTime(MINUTE);
-    expect(check).not.toHaveBeenCalled();
+    wait(10 * MINUTE);
+    focused = true;
+    windowEvent('focus');
+    expect(jobs.visit.since).toBe(start + 10 * MINUTE);
+  });
+
+  it('starts a visit when a tab that was opened in the background is looked at', () => {
+    focused = false;
+    jobs.trackVisits();
+    wait(20 * MINUTE);
+    focused = true;
+    show(true);
+    expect(jobs.visit.since).toBe(start + 20 * MINUTE);
+  });
+
+  it('knows about the return when it checks', () => {
+    let seen = 0;
+    jobs.onReturn(() => (seen = jobs.visit.since));
+    show(false);
+    wait(5 * MINUTE);
+    show(true);
+    expect(seen).toBe(start + 5 * MINUTE);
   });
 });
 
@@ -83,27 +125,6 @@ describe('createJobs', () => {
     expect(shown).toEqual([]);
     expect(await jobs.run('Checking', fail)).toBe('Could not sync: offline');
     expect(shown).toEqual([true, 'Checking', 'Could not sync: offline', false]);
-  });
-
-  it('pauses the checks for five minutes after a 429, and only then', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    const check = vi.fn(async () => 'checked');
-    const fail = (error: Error) => () => Promise.reject(error);
-    await jobs.quietly(fail(new TypeError('Failed to fetch')));
-    await jobs.quietly(fail(new ChessComError('down', 503)));
-    await jobs.quietly(check);
-    expect(check).toHaveBeenCalledTimes(1);
-    for (const ask of [jobs.quietly, (work: () => Promise<string>) => jobs.run('Checking', work)]) {
-      check.mockClear();
-      await ask(fail(new ChessComError('too much', 429)));
-      vi.setSystemTime(Date.now() + 5 * MINUTE - 1);
-      await jobs.quietly(check);
-      expect(check).not.toHaveBeenCalled();
-      vi.setSystemTime(Date.now() + 1);
-      await jobs.quietly(check);
-      expect(check).toHaveBeenCalledTimes(1);
-    }
-    vi.useRealTimers();
   });
 
   it('gives two checks at once one request', async () => {

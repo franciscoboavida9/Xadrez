@@ -43,14 +43,15 @@ export async function openApp(
   await context.route('https://api.chess.com/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (body: unknown) => route.fulfill({ json: body });
-    const month = /\/games\/(\d{4})\/(\d{2})$/.exec(path);
-    if (month)
-      return json({
-        games: games.filter((g) => {
-          const date = new Date(g.end_time * 1000).toISOString();
-          return date.startsWith(`${month[1]}-${month[2]}`);
-        }),
+    const month = /\/games\/(\d{4})\/(\d{2})(\/pgn)?$/.exec(path);
+    if (month) {
+      const played = games.filter((g) => {
+        const date = new Date(g.end_time * 1000).toISOString();
+        return date.startsWith(`${month[1]}-${month[2]}`);
       });
+      if (month[3]) return route.fulfill({ body: played.map((g) => g.pgn).join('\n\n') });
+      return json({ games: played });
+    }
     if (path.endsWith('/archives')) {
       const months = new Set(
         games.map((g) => new Date(g.end_time * 1000).toISOString().slice(0, 7).replace('-', '/')),

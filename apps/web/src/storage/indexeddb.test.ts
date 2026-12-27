@@ -17,7 +17,6 @@ const game = (id: string, change: Partial<GameRecord> = {}): GameRecord => ({
   ending: null,
   timeClass: 'blitz',
   timeControl: null,
-  rated: false,
   chesscomAccuracy: null,
   opening: null,
   updatedAt: 1,

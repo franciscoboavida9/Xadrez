@@ -43,9 +43,17 @@ export interface ChessComClientOptions {
 
 const BASE = 'https://api.chess.com/pub/player';
 const MAX_RETRIES = 4;
+/** Pictures get this long, because games may be waiting behind them. */
+const PROFILE_TIMEOUT_MS = 10_000;
 /** Longest wait chess.com can ask for before the request fails instead, in seconds. */
 const MAX_RETRY_AFTER = 60;
 const player = (username: string) => `${BASE}/${encodeURIComponent(username.trim().toLowerCase())}`;
+
+/** An answer, and when chess.com made it, in milliseconds. Null if it does not say. */
+export interface Dated<T> {
+  body: T;
+  built: number | null;
+}
 
 /** What a player's public profile says about them, as far as the app uses it. */
 export interface ChessComProfile {
@@ -74,14 +82,23 @@ export class ChessComClient {
 
   /** Months that contain games, oldest first, as "yyyy/mm". */
   async listMonths(username: string): Promise<string[]> {
-    const body = await this.get<{ archives: string[] }>(`${player(username)}/games/archives`);
+    const { body } = await this.get<{ archives: string[] }>(`${player(username)}/games/archives`);
     return body.archives.map((url) => url.split('/').slice(-2).join('/')).sort();
   }
 
   /** Standard-chess games of one month. Variants such as chess960 are left out. */
-  async monthGames(username: string, month: string): Promise<ChessComGame[]> {
-    const body = await this.get<{ games: ChessComGame[] }>(`${player(username)}/games/${month}`);
-    return body.games.filter((game) => game.rules === 'chess' && Boolean(game.pgn));
+  async monthGames(username: string, month: string): Promise<Dated<ChessComGame[]>> {
+    const { body, built } = await this.get<{ games: ChessComGame[] }>(
+      `${player(username)}/games/${month}`,
+    );
+    return { body: body.games.filter((game) => game.rules === 'chess' && game.pgn), built };
+  }
+
+  /** The PGN of all games of one month, variants included. chess.com makes it apart from the list. */
+  monthPgn(username: string, month: string): Promise<Dated<string>> {
+    return this.get(`${player(username)}/games/${month}/pgn`, 'games', 0, (answer) =>
+      answer.text(),
+    );
   }
 
   /**
@@ -90,7 +107,7 @@ export class ChessComClient {
    */
   async profile(username: string): Promise<ChessComProfile> {
     try {
-      const body = await this.get<{ avatar?: string; country?: string }>(
+      const { body } = await this.get<{ avatar?: string; country?: string }>(
         player(username),
         'profiles',
       );
@@ -102,9 +119,15 @@ export class ChessComClient {
     }
   }
 
-  private get<T>(url: string, kind: 'games' | 'profiles' = 'games'): Promise<T> {
+  private get<T>(
+    url: string,
+    kind: 'games' | 'profiles' = 'games',
+    /** The app can do without some answers: nobody waits for a second try. */
+    retries = kind === 'games' ? MAX_RETRIES : 0,
+    read: (answer: Response) => Promise<T> = (answer) => answer.json() as Promise<T>,
+  ): Promise<Dated<T>> {
     return new Promise((resolve, reject) => {
-      this.waiting[kind].push(() => this.request<T>(url).then(resolve, reject));
+      this.waiting[kind].push(() => this.request(url, kind, retries, read).then(resolve, reject));
       void this.drain();
     });
   }
@@ -117,17 +140,25 @@ export class ChessComClient {
     this.busy = false;
   }
 
-  private async request<T>(url: string): Promise<T> {
+  private async request<T>(
+    url: string,
+    kind: 'games' | 'profiles',
+    retries: number,
+    read: (answer: Response) => Promise<T>,
+  ): Promise<Dated<T>> {
+    const timeoutMs =
+      kind === 'games' ? this.timeoutMs : Math.min(this.timeoutMs, PROFILE_TIMEOUT_MS);
     for (let attempt = 0; ; attempt++) {
       // Always ask chess.com, but let the browser send its ETag so unchanged months cost nothing.
       // A request that never ends would hold up the whole queue. The limit is generous because a
       // busy player's month is several MB on a slow phone, and a timeout is not retried.
-      const signal = AbortSignal.timeout(this.timeoutMs);
+      const signal = AbortSignal.timeout(timeoutMs);
       const response = await this.fetchFn(url, { cache: 'no-cache', signal }).catch(timedOut);
-      if (response.ok) return (await response.json().catch(timedOut)) as T;
+      if (response.ok)
+        return { body: await read(response).catch(timedOut), built: builtAt(response) };
       const retryable = response.status === 429 || response.status >= 500;
       const retryAfter = Number(response.headers.get('retry-after'));
-      if (!retryable || attempt >= MAX_RETRIES || retryAfter > MAX_RETRY_AFTER) {
+      if (!retryable || attempt >= retries || retryAfter > MAX_RETRY_AFTER) {
         throw new ChessComError(
           response.status === 404
             ? 'chess.com does not know this player or month.'
@@ -138,6 +169,15 @@ export class ChessComClient {
       await this.sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
     }
   }
+}
+
+/**
+ * An answer is said to expire 5 seconds after it was made, even when chess.com repeats it for half an
+ * hour. That date has no time zone, but it is UTC.
+ */
+function builtAt({ headers }: Response): number | null {
+  const expires = headers.get('expires');
+  return (expires && Date.parse(`${expires.replace(/ GMT$/, '')} GMT`)) || null;
 }
 
 function timedOut(error: unknown): never {

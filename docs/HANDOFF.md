@@ -1,4 +1,4 @@
-# Handoff (updated 26 December 2026)
+# Handoff (updated 27 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -175,8 +175,19 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 - The API is public and can be called straight from the browser. Requests go one at a time, and wait and try
   again when chess.com says it is too much.
-- The list checks for new games when it opens, every minute while the page is visible, and when it comes back
-  (`library/jobs.ts`). These extra checks show nothing until they succeed, and a failed one shows nothing at all.
+- **chess.com repeats an answer for 30 minutes** from the first time anybody asks for it, although it says 5 seconds.
+  A list from just before a game ended therefore lacks that game for up to half an hour, and asking more often does not
+  help. Measured on 27 December with about 60 public players: no answer was older than 1,792 s, and new answers had
+  games that ended 11 s before. The `Expires` header, which the browser may read, is when it was made plus 5 s.
+- **So the month's PGN file is asked for too** (`syncLate` in `library/sync.ts`): it is held apart from the list. It has
+  the same ids and gave the same games for 1,044 real ones (one saved game of 7,167 has a number there: such a game
+  waits for the list). Asking for it holds it as well, so it is asked for only
+  when the list is older than the user's visit (`visit` in `library/jobs.ts`: opened, or back after 2 minutes), or when
+  they press Sync. Going back from a review is no new visit. With quick games in a row both can be too old.
+- The list checks when it opens, when the user comes back to the page or its window, and once when a newer answer is due
+  if a game may be missing. There is no check every minute: it only made chess.com hold an old list again. These checks
+  show nothing until they succeed, and a failed one shows nothing at all.
+- Pictures get one try and 10 seconds, because games may be waiting behind them.
 - Do not send any custom header (`If-None-Match`, for example): chess.com refuses it (403). The browser's
   own cache does that job, and unchanged months come back as 304.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the

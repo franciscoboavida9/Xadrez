@@ -27,7 +27,7 @@ describe('ChessComClient', () => {
       // The browser adds the ETag itself; a header of our own would be refused.
       { cache: 'no-cache', signal: expect.any(AbortSignal) },
     ]);
-    expect(await client.monthGames('someone', '2026/12')).toHaveLength(1);
+    expect((await client.monthGames('someone', '2026/12')).body).toHaveLength(1);
   });
 
   it('reads avatar and country, and knows unknown players', async () => {
@@ -41,6 +41,43 @@ describe('ChessComClient', () => {
     expect(await client.profile('SomeOne')).toEqual({ avatar: 'https://img/a.png', country: 'PT' });
     expect(fetch.mock.calls[0]![0]).toBe('https://api.chess.com/pub/player/someone');
     expect(await client.profile('nobody')).toEqual({ avatar: null, country: null });
+  });
+
+  it('gives the PGN file of a month, and when an answer was made', async () => {
+    const date = 'Sun, 27 Dec 2026 19:38:59';
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('[Event "x"]', { headers: { expires: date } }))
+      .mockResolvedValueOnce(json({ games: [] }, 200, { expires: `${date} GMT` }))
+      .mockResolvedValueOnce(json({ games: [] }, 200, { expires: '0' }))
+      .mockResolvedValueOnce(json({ games: [] }));
+    const client = new ChessComClient({ fetch });
+    const built = Date.UTC(2026, 11, 27, 19, 38, 59);
+    expect(await client.monthPgn('Me', '2026/12')).toEqual({ body: '[Event "x"]', built });
+    expect(fetch.mock.calls[0]![0]).toMatch(/\/me\/games\/2026\/12\/pgn$/);
+    expect((await client.monthGames('me', '2026/12')).built).toBe(built);
+    await client.monthGames('me', '2026/12');
+    fetch.mockResolvedValueOnce(json({}, 429));
+    expect((await client.monthGames('me', '2026/12')).built).toBeNull();
+    // The list is there already, so nobody waits for a second try.
+    await expect(client.monthPgn('me', '2026/12')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('does not let a picture hold up the games', async () => {
+    const sleep = vi.fn(async () => {});
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json({}, 429, { 'retry-after': '30' }))
+      .mockResolvedValueOnce(json({ games: [] }));
+    const client = new ChessComClient({ fetch, sleep });
+    const profile = client.profile('a');
+    const games = client.monthGames('me', '2026/12');
+    await expect(profile).rejects.toMatchObject({ status: 429 });
+    await games;
+    expect(sleep).not.toHaveBeenCalled();
+    expect(timeout.mock.calls).toEqual([[10_000], [120_000]]);
+    timeout.mockRestore();
   });
 
   it('never runs two requests at once', async () => {
@@ -88,7 +125,7 @@ describe('ChessComClient', () => {
     await expect(stalled).rejects.toEqual(
       new ChessComError('chess.com did not answer in time.', 0),
     );
-    expect(await next).toEqual([]);
+    expect((await next).body).toEqual([]);
   });
 
   it('backs off on 429 and keeps working after a failure', async () => {
