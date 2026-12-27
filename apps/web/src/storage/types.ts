@@ -44,6 +44,8 @@ export interface MonthRecord {
   /** When chess.com made the last list, and the last PGN file, we got of it. In milliseconds. */
   listBuilt?: number;
   pgnBuilt?: number;
+  /** When we last asked for the archive of a time control. */
+  archives?: Record<string, number>;
 }
 
 /**

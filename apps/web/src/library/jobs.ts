@@ -42,7 +42,7 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
 }
 
 /** After this long somewhere else, the user may have played a game. */
-const AWAY_MS = 2 * 60_000;
+const AWAY_MS = 60_000;
 
 /** When the user last opened the app, or came back to it after some time. */
 export const visit = { since: Date.now() };

@@ -52,6 +52,12 @@ export async function openApp(
       if (month[3]) return route.fulfill({ body: played.map((g) => g.pgn).join('\n\n') });
       return json({ games: played });
     }
+    const control = /\/games\/live\/(\d+)\/(\d+)$/.exec(path);
+    if (control) {
+      const [, base, increment] = control;
+      const name = increment === '0' ? base : `${base}+${increment}`;
+      return json({ games: games.filter((g) => g.time_control === name) });
+    }
     if (path.endsWith('/archives')) {
       const months = new Set(
         games.map((g) => new Date(g.end_time * 1000).toISOString().slice(0, 7).replace('-', '/')),

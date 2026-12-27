@@ -137,6 +137,7 @@ describe('syncLate', () => {
   /** What chess.com has, and what it repeats for 30 minutes from the first time it is asked. */
   let list: object[];
   let file: string;
+  let archive: object[];
   let held: Map<string, { at: number; body: string }>;
   let dated: boolean;
   const wait = (minutes: number) => vi.setSystemTime(Date.now() + minutes * MINUTE);
@@ -144,6 +145,7 @@ describe('syncLate', () => {
   const play = (id: string) => {
     list = [...list, raw(id)];
     file = inFile(id) + file;
+    archive = [...archive, { pgn: inFile(id), end_time: Date.now() / 1000 }];
   };
   /** What the app does when the user comes back after a while. */
   const comeBack = async () => {
@@ -154,22 +156,29 @@ describe('syncLate', () => {
   beforeEach(() => {
     list = [raw('old')];
     file = inFile('old');
+    // With a game of another month.
+    archive = [{ pgn: inFile('ancient'), end_time: 1_700_000_000 }];
     held = new Map();
     dated = true;
     vi.stubGlobal('fetch', async (url: string) => {
       const path = url.split('/games/')[1]!;
       requests.push(path);
-      if (!path.startsWith('2026/12')) return new Response('{"archives":[]}', { status: 200 });
+      if (!/^(2026\/12|live)/.test(path)) return new Response('{"archives":[]}', { status: 200 });
       let answer = held.get(path);
       if (!answer || Date.now() - answer.at >= 30 * MINUTE) {
         answer = {
           at: Date.now(),
-          body: path.endsWith('pgn') ? file : JSON.stringify({ games: list }),
+          body: path.endsWith('pgn')
+            ? file
+            : JSON.stringify({ games: path.startsWith('live') ? archive : list }),
         };
         held.set(path, answer);
       }
       const expires = new Date(answer.at + 5000).toUTCString().replace(' GMT', '');
-      return new Response(answer.body, { headers: dated ? { expires } : {} });
+      // "Sun, 13 Dec 2026 12:00:00 GMT" the way chess.com writes it here.
+      const [day, date, month, year, time] = new Date(answer.at).toUTCString().split(/,? /);
+      const modified = { 'last-modified': `${day}day, ${date}-${month}-${year} ${time} GMT+0000` };
+      return new Response(answer.body, { headers: dated ? { expires, ...modified } : {} });
     });
   });
 
@@ -210,7 +219,40 @@ describe('syncLate', () => {
     expect(requests).toEqual(['2026/12', '2026/12']);
   });
 
+  it('finds the next one in the archive of its time control', async () => {
+    await sync.syncRecent('Me');
+    wait(3);
+    play('one');
+    expect(await comeBack()).toBe(1);
+    expect(requests).not.toContain('live/300/0');
+    wait(3);
+    play('two');
+    requests.length = 0;
+    expect(await comeBack()).toBe(1);
+    expect(requests).toEqual(['2026/12', 'live/300/0']);
+    expect(await ids()).toEqual(['old', 'one', 'two']);
+    // Now all three are old, so the next one waits, without asking for more than the list.
+    wait(3);
+    play('three');
+    requests.length = 0;
+    expect(await comeBack()).toBe(0);
+    expect(requests).toEqual(['2026/12']);
+  });
+
+  it('takes an answer that does not say its age for an old one', async () => {
+    dated = false;
+    held.set('2026/12', { at: Date.now() - 5 * MINUTE, body: JSON.stringify({ games: list }) });
+    play('new');
+    // The page was just opened: the list looks new, but is not.
+    const since = Date.now();
+    expect(await sync.syncRecent('Me')).toBe(1);
+    const { added, again } = await sync.syncLate('Me', since);
+    expect(added).toBe(1);
+    expect(again).toBeGreaterThan(Date.now() + MINUTE);
+  });
+
   it('does not ask for a held file, and says when to look again', async () => {
+    held.set('live/300/0', { at: Date.now(), body: '{"games":[]}' });
     const first = Date.now() + 5000;
     await sync.syncRecent('Me');
     wait(10);
@@ -222,10 +264,10 @@ describe('syncLate', () => {
     await sync.syncRecent('Me');
     expect(await sync.syncLate('Me', Date.now())).toEqual({
       added: 0,
-      again: first + 33 * MINUTE,
+      again: first + 31 * MINUTE,
     });
-    expect(requests).toEqual(['2026/12']);
-    vi.setSystemTime(first + 33 * MINUTE);
+    expect(requests).toEqual(['2026/12', 'live/300/0']);
+    vi.setSystemTime(first + 31 * MINUTE);
     expect(await comeBack()).toBe(1);
     expect(await ids()).toEqual(['old', 'one', 'two']);
   });
@@ -237,13 +279,14 @@ describe('syncLate', () => {
     // Another device asked for it.
     const other = Date.now();
     held.set('2026/12/pgn', { at: other, body: file });
+    held.set('live/300/0', { at: other, body: '{"games":[]}' });
     wait(10);
     play('two');
     const since = Date.now();
     await sync.syncRecent('Me');
     const { added, again } = await sync.syncLate('Me', since);
     expect(added).toBe(1);
-    expect(again).toBe(other - 5 * MINUTE + 5000 + 33 * MINUTE);
+    expect(again).toBe(other - 5 * MINUTE + 5000 + 31 * MINUTE);
   });
 
   it('looks in both months when one has just ended', async () => {
@@ -252,7 +295,10 @@ describe('syncLate', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       const [, month, pgn] = /games\/([\d/]{7})(\/pgn)?/.exec(url)!;
       if (pgn) months.push(month!);
-      return new Response(pgn ? inFile(`in ${month!.slice(5)}`) : '{"games":[]}');
+      const expires = new Date(Date.now() + 5000).toUTCString();
+      return new Response(pgn ? inFile(`in ${month!.slice(5)}`) : '{"games":[]}', {
+        headers: { expires },
+      });
     });
     for (const id of ['me/2026/12', 'me/2027/01'])
       await store.putMonth({ id, complete: false, games: 0, listBuilt: Date.now() - MINUTE });

@@ -46,22 +46,22 @@ describe('coming back', () => {
     expect(check).toHaveBeenCalledTimes(3);
   });
 
-  it('starts a visit after two minutes in another tab or window', () => {
+  it('starts a visit after a minute in another tab or window', () => {
     show(false);
     windowEvent('blur');
-    wait(2 * MINUTE);
+    wait(MINUTE);
     show(true);
-    expect(jobs.visit.since).toBe(start + 2 * MINUTE);
+    expect(jobs.visit.since).toBe(start + MINUTE);
     windowEvent('blur');
     wait(3 * MINUTE);
     windowEvent('focus');
-    expect(jobs.visit.since).toBe(start + 5 * MINUTE);
+    expect(jobs.visit.since).toBe(start + 4 * MINUTE);
   });
 
   it('takes a short look away, or a long stay, for the same visit', () => {
     wait(10 * MINUTE);
     windowEvent('blur');
-    wait(2 * MINUTE - 1);
+    wait(MINUTE - 1);
     windowEvent('focus');
     wait(10 * MINUTE);
     windowEvent('focus');
