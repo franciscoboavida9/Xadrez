@@ -182,8 +182,23 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - **So the month's PGN file is asked for too** (`syncLate` in `library/sync.ts`): it is held apart from the list. It has
   the same ids and gave the same games for 1,044 real ones (one saved game of 7,167 has a number there: such a game
   waits for the list). Asking for it holds it as well, so it is asked for only
-  when the list is older than the user's visit (`visit` in `library/jobs.ts`: opened, or back after 2 minutes), or when
+  when the list is older than the user's visit (`visit` in `library/jobs.ts`: opened, or back after a minute), or when
   they press Sync. Going back from a review is no new visit. With quick games in a row both can be too old.
+- **Third, the archive of the last time control** (`/games/live/180/2`), when both are too old. It has every month, without
+  `uuid` (the PGN's link has it), and failed for 4 of 20 public players. chess.com repeats it for more than 30 minutes and
+  then confirms the old one with a new `Expires`, so only `Last-Modified` tells its age.
+- Some repeated answers have no `Expires` (27 December). Then `Last-Modified` is used, and an answer of unknown age counts
+  as old. Before, it counted as new, and nothing else was asked.
+- **It cannot be every game at once.** Simulated with 3,195 real games and a visit after each: about 80% are there at once,
+  and about 35% of the bullet games in sessions of 5 or more. The rest wait 10 to 16 minutes (median), at most about 30.
+- Checks that nobody asked for come at most once a minute (except in a new visit), and not for 15 minutes after chess.com
+  refused one (403 or 429). An unfinished chess.com game cannot be pasted: help with a running game costs the account.
+- **Share on the iPhone** (`findShared` in `library/sync.ts`): the app shares only "… A vs B - https://…/number" (27 December).
+  A shortcut opens `/#share=` with that text, and the game is looked up in the opponent's list, which is held apart from
+  the user's. One real game was found that way in 0.35 s, with the same id as in the user's own list. An opponent whose
+  list was asked for in the last 30 minutes can still lack it: then the normal list opens.
+- **Never risk Francisco's chess.com account** (27 December): only documented addresses, without a login, one at a time. A
+  browser extension that reads the game from chess.com's page was built as a test and dropped for this reason.
 - The list checks when it opens, when the user comes back to the page or its window, and once when a newer answer is due
   if a game may be missing. There is no check every minute: it only made chess.com hold an old list again. These checks
   show nothing until they succeed, and a failed one shows nothing at all.

@@ -1,3 +1,5 @@
+import { ChessComError } from '@chess-review/core';
+
 /** `work`, but asking again while it runs gives the same answer instead of a second run. */
 export function shared<T>(work: () => Promise<T>): () => Promise<T> {
   let running: Promise<T> | null = null;
@@ -42,10 +44,33 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
 }
 
 /** After this long somewhere else, the user may have played a game. */
-const AWAY_MS = 2 * 60_000;
+const AWAY_MS = 60_000;
 
 /** When the user last opened the app, or came back to it after some time. */
 export const visit = { since: Date.now() };
+
+const CHECK_GAP_MS = 60_000;
+const REFUSED_MS = 15 * 60_000;
+/** The last check of the list, and until when chess.com is left alone after it refused one. */
+const last = { check: 0, refusedUntil: 0 };
+
+/** Remembers a check, for `mayCheck`. */
+export async function checking<T>(work: Promise<T>): Promise<T> {
+  last.check = Date.now();
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof ChessComError && [403, 429].includes(error.status))
+      last.refusedUntil = Date.now() + REFUSED_MS;
+    throw error;
+  }
+}
+
+/** Whether to check without being asked: not over and over, and not when chess.com has had enough. */
+export function mayCheck(): boolean {
+  const now = Date.now();
+  return now >= last.refusedUntil && (visit.since > last.check || now - last.check >= CHECK_GAP_MS);
+}
 
 /** Keeps `visit` up to date, also during a review. */
 export function trackVisits(): void {

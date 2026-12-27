@@ -23,7 +23,7 @@ import {
   type GameFilter,
 } from './games';
 import { Glyph } from './glyphs';
-import { createJobs, onReturn, shared, visit } from './jobs';
+import { checking, createJobs, mayCheck, onReturn, shared, visit } from './jobs';
 import { leaveNothing, left } from './left';
 import { useProfile } from './profiles';
 import { Progress } from './Progress';
@@ -255,7 +255,7 @@ function useGames(username: string, filter: GameFilter) {
     const find = shared(async () => {
       const saved = await savedMonth(username);
       setOldest((month) => month ?? saved);
-      return (await syncRecent(username)) + (await late(visit.since));
+      return (await checking(syncRecent(username))) + (await late(visit.since));
     });
     const show = async (added: number) => {
       // Early in a month there may be nothing yet, so go back to the last one with games.
@@ -274,7 +274,9 @@ function useGames(username: string, filter: GameFilter) {
         // That may have been a check from before.
         return show(added + (asked ? await late(visit.since) : 0));
       });
-    const check = () => quietly(async () => show(await find()));
+    const check = async () => {
+      if (mayCheck()) await quietly(async () => show(await find()));
+    };
     return { sync, check };
   }, [username, run, quietly]);
   useEffect(() => {

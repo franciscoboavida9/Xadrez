@@ -46,22 +46,22 @@ describe('coming back', () => {
     expect(check).toHaveBeenCalledTimes(3);
   });
 
-  it('starts a visit after two minutes in another tab or window', () => {
+  it('starts a visit after a minute in another tab or window', () => {
     show(false);
     windowEvent('blur');
-    wait(2 * MINUTE);
+    wait(MINUTE);
     show(true);
-    expect(jobs.visit.since).toBe(start + 2 * MINUTE);
+    expect(jobs.visit.since).toBe(start + MINUTE);
     windowEvent('blur');
     wait(3 * MINUTE);
     windowEvent('focus');
-    expect(jobs.visit.since).toBe(start + 5 * MINUTE);
+    expect(jobs.visit.since).toBe(start + 4 * MINUTE);
   });
 
   it('takes a short look away, or a long stay, for the same visit', () => {
     wait(10 * MINUTE);
     windowEvent('blur');
-    wait(2 * MINUTE - 1);
+    wait(MINUTE - 1);
     windowEvent('focus');
     wait(10 * MINUTE);
     windowEvent('focus');
@@ -86,6 +86,28 @@ describe('coming back', () => {
     focused = true;
     show(true);
     expect(jobs.visit.since).toBe(start + 20 * MINUTE);
+  });
+
+  it('checks once a minute at most, except in a new visit', async () => {
+    wait(MINUTE);
+    await jobs.checking(Promise.resolve());
+    expect(jobs.mayCheck()).toBe(false);
+    wait(MINUTE);
+    expect(jobs.mayCheck()).toBe(true);
+    await jobs.checking(Promise.resolve());
+    wait(1000);
+    jobs.visit.since = Date.now();
+    expect(jobs.mayCheck()).toBe(true);
+  });
+
+  it('leaves chess.com alone after it refused', async () => {
+    const { ChessComError } = await import('@chess-review/core');
+    await jobs.checking(Promise.reject(new ChessComError('', 429))).catch(() => {});
+    wait(14 * MINUTE);
+    jobs.visit.since = Date.now();
+    expect(jobs.mayCheck()).toBe(false);
+    wait(MINUTE);
+    expect(jobs.mayCheck()).toBe(true);
   });
 
   it('knows about the return when it checks', () => {

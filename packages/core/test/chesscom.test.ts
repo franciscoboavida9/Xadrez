@@ -53,7 +53,7 @@ describe('ChessComClient', () => {
       .mockResolvedValueOnce(json({ games: [] }));
     const client = new ChessComClient({ fetch });
     const built = Date.UTC(2026, 11, 27, 19, 38, 59);
-    expect(await client.monthPgn('Me', '2026/12')).toEqual({ body: '[Event "x"]', built });
+    expect(await client.monthPgn('Me', '2026/12')).toMatchObject({ body: '[Event "x"]', built });
     expect(fetch.mock.calls[0]![0]).toMatch(/\/me\/games\/2026\/12\/pgn$/);
     expect((await client.monthGames('me', '2026/12')).built).toBe(built);
     await client.monthGames('me', '2026/12');
@@ -61,6 +61,27 @@ describe('ChessComClient', () => {
     expect((await client.monthGames('me', '2026/12')).built).toBeNull();
     // The list is there already, so nobody waits for a second try.
     await expect(client.monthPgn('me', '2026/12')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('knows the age of an answer without `Expires`, and of a confirmed archive', async () => {
+    const modified = { 'last-modified': 'Sunday, 27-Dec-2026 19:29:09 GMT+0000' };
+    const expires = 'Sun, 27 Dec 2026 21:00:00';
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json({ games: [] }, 200, modified))
+      .mockResolvedValueOnce(json({ games: [] }, 200, { ...modified, expires }))
+      .mockResolvedValueOnce(json({ games: [] }, 200, { ...modified, expires }))
+      .mockResolvedValueOnce(json({}, 404));
+    const client = new ChessComClient({ fetch });
+    const built = Date.UTC(2026, 11, 27, 19, 29, 9);
+    expect((await client.monthGames('me', '2026/12')).built).toBe(built);
+    expect((await client.archive('Me', '180+2')).built).toBe(built);
+    await client.archive('me', '60');
+    expect(fetch.mock.calls.slice(1).map(([url]) => url.split('/player/')[1])).toEqual([
+      'me/games/live/180/2',
+      'me/games/live/60/0',
+    ]);
+    await expect(client.archive('me', '60')).rejects.toMatchObject({ status: 404 });
   });
 
   it('does not let a picture hold up the games', async () => {
