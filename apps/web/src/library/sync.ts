@@ -270,30 +270,6 @@ export async function olderMonth(username: string, month: string | null): Promis
   return null;
 }
 
-/**
- * The id of a game from the text that chess.com's Share button gives, "… A vs B - https://…/123".
- * It is looked up in the list of the opponent, which chess.com holds apart from the user's own. Only
- * finished games are in there. Null if it is not found.
- */
-export async function findShared(text: string, username: string): Promise<string | null> {
-  const [, white, black, number] = /([\w-]+) \S+ ([\w-]+) - \S+\/(\d+)/.exec(text) ?? [];
-  if (!white || !black) return null;
-  const isIt = ({ url }: { url: string | null }) => Boolean(url?.endsWith(`/${number}`));
-  const saved = (await store.listGames(0)).find(isIt);
-  if (saved) return saved.id;
-  const opponent = userOf(white) === userOf(username) ? black : white;
-  // Around midnight it can be in the month before.
-  const months = new Set([Date.now(), Date.now() - 24 * 3_600_000].map(monthOf));
-  for (const month of months) {
-    const list = await chesscom.monthGames(opponent, month).catch(() => null);
-    const game = list?.body.find(isIt);
-    if (!game) continue;
-    await store.addGames([fromChessCom(game)]);
-    return game.uuid;
-  }
-  return null;
-}
-
 /** Saves a pasted PGN and returns its game id. Pasting the same game twice gives the same id. */
 export async function addPgn(pgn: string): Promise<string> {
   const game = parsePgn(pgn);

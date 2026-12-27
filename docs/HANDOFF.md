@@ -193,10 +193,9 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   and about 35% of the bullet games in sessions of 5 or more. The rest wait 10 to 16 minutes (median), at most about 30.
 - Checks that nobody asked for come at most once a minute (except in a new visit), and not for 15 minutes after chess.com
   refused one (403 or 429). An unfinished chess.com game cannot be pasted: help with a running game costs the account.
-- **Share on the iPhone** (`findShared` in `library/sync.ts`): the app shares only "… A vs B - https://…/number" (27 December).
-  A shortcut opens `/#share=` with that text, and the game is looked up in the opponent's list, which is held apart from
-  the user's. One real game was found that way in 0.35 s, with the same id as in the user's own list. An opponent whose
-  list was asked for in the last 30 minutes can still lack it: then the normal list opens.
+- **Settled on 27 December, don't start again:** 16 similar tools were looked at, and none gets every new game at once by an
+  allowed way. A shortcut for the iPhone's Share button worked, but was taken out: Francisco wants to play, open the site and
+  review, with no step in between.
 - **Never risk Francisco's chess.com account** (27 December): only documented addresses, without a login, one at a time. A
   browser extension that reads the game from chess.com's page was built as a test and dropped for this reason.
 - The list checks when it opens, when the user comes back to the page or its window, and once when a newer answer is due
