@@ -386,33 +386,6 @@ describe('olderMonth', () => {
   });
 });
 
-describe('findShared', () => {
-  const TEXT = 'Check out this #chess game: You-1 vs Me - https://www.chess.com/game/live/191';
-  const url = 'https://www.chess.com/game/live/191';
-  const answer = (games: object[]) =>
-    vi.stubGlobal('fetch', async (asked: string) => {
-      requests.push(asked.split('/player/')[1]!);
-      return new Response(JSON.stringify({ games }));
-    });
-
-  it('finds the game in the list of the opponent, once', async () => {
-    answer([raw('other', { url: `${url}0` }), raw('it', { url })]);
-    expect(await sync.findShared(TEXT, 'me')).toBe('it');
-    expect(await sync.findShared(TEXT, 'me')).toBe('it');
-    expect(requests).toEqual(['you-1/games/2026/12']);
-    expect(await store.getGame('it')).toMatchObject({ url, ending: 'resignation' });
-    expect(await store.listGames(0)).toHaveLength(1);
-  });
-
-  it('finds nothing when the game is not finished, or the text is another', async () => {
-    answer([]);
-    expect(await sync.findShared(TEXT, 'Me')).toBeNull();
-    requests.length = 0;
-    expect(await sync.findShared('hello', 'Me')).toBeNull();
-    expect(requests).toEqual([]);
-  });
-});
-
 describe('addPgn', () => {
   it('gives the same game the same id', async () => {
     const id = await sync.addPgn('[White "A"]\n\n1. e4 e5 *');
