@@ -12,30 +12,20 @@ Read these when the task touches them:
 - `docs/DESIGN.md`: before changing how anything looks.
 - `docs/CALIBRATION.md`: before changing accuracy, labels, Elo or the search. It is long; search it.
 - `docs/BACKLOG.md`: before building a feature. It may already exist on `parked/extra-features`.
-- `docs/PROMPTING.md`: Francisco's guide to asking, when the way of working is the topic.
-- `README.md`: folder layout, all commands, credits for every asset.
+- `README.md`: folder layout and all commands. `CREDITS.md`: credits for every asset.
 
 ## Working on it
 
 - Start a branch from `origin/main` (`ui/…`, `fix/…`, `docs/…`, `perf/…`), commit and push it. Ask before
-  merging to `main`, because that deploys. `gh` is not installed.
+  merging to `main`, because that deploys.
 - Keep it small: fewer features done well. Look for existing code before adding a helper, and don't add
   options nobody asked for.
 - No explanatory text or badges in the UI. A control shows by itself that it worked (Save → Saved).
-- The repo stays private and the app is only for friends. Don't propose going public.
-- New assets must be open-licensed, with their credit in `README.md`.
+- New assets must be open-licensed, with their credit in `CREDITS.md`.
 - When something here or in `docs/` stops being true, change it in the same branch.
-
-## Spending few tokens
-
-Francisco is on the Pro plan.
-
-- Work in the main chat. Start an agent only for a big search or a review, one at a time, and say why. When Francisco
-  asks for "agents" or "a team", use the fewest that do the job.
-- If a bigger request does not say when it is done, or leaves out something that changes the solution (which device,
-  which browser), ask that first, in one message. Small fixes need no questions and no plan.
-- When Francisco gives the same instruction a second time, offer to make it a rule or a skill.
-- When a new topic starts in a long chat, suggest `/wrap-up` and `/clear`.
+- When a visible feature is added, changed or removed, update `README.md` in the same branch: the text, and the images
+  and film that show it (`npx tsx scripts/readme-shots.ts <part>`). A new tab needs a new image, and a place in the film.
+- The names of real opponents never go into a file or an image. The README shows games of famous players only.
 
 ## Checks before pushing
 
