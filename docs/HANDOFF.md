@@ -1,4 +1,4 @@
-# Handoff (updated 27 December 2026)
+# Handoff (updated 28 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -45,7 +45,7 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 **Evaluated on 26 December:** five agents looked for bugs, wrong numbers and slow parts in the app as it is. What they
 proved is mostly fixed and live; what is still open is in `BACKLOG.md`, and the speed tests are in `CALIBRATION.md`.
 
-`.claude/agents/reviewer.md` reviews a branch before it is pushed.
+`/wrap-up` finishes a task: checks, the `reviewer` agent if it is worth it, docs and push. Only Francisco starts it.
 
 **Don't merge** `labels/great-miss` (pushed): Great for the best answer to a mistake, and Miss from any
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
