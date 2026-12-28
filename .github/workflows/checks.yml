@@ -1,0 +1,27 @@
+# The checks from CLAUDE.md, run by GitHub on every push
+name: Checks
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Each check runs even if the one before it failed, so one push shows every problem
+      - run: npm run typecheck
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm test
+        if: ${{ !cancelled() }}
+      - run: npx prettier --check .
+        if: ${{ !cancelled() }}

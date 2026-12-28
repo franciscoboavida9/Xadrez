@@ -12,6 +12,7 @@ Read these when the task touches them:
 - `docs/DESIGN.md`: before changing how anything looks.
 - `docs/CALIBRATION.md`: before changing accuracy, labels, Elo or the search. It is long; search it.
 - `docs/BACKLOG.md`: before building a feature. It may already exist on `parked/extra-features`.
+- `docs/PROMPTING.md`: Francisco's guide to asking, when the way of working is the topic.
 - `README.md`: folder layout, all commands, credits for every asset.
 
 ## Working on it
@@ -25,6 +26,17 @@ Read these when the task touches them:
 - New assets must be open-licensed, with their credit in `README.md`.
 - When something here or in `docs/` stops being true, change it in the same branch.
 
+## Spending few tokens
+
+Francisco is on the Pro plan.
+
+- Work in the main chat. Start an agent only for a big search or a review, one at a time, and say why. When Francisco
+  asks for "agents" or "a team", use the fewest that do the job.
+- If a bigger request does not say when it is done, or leaves out something that changes the solution (which device,
+  which browser), ask that first, in one message. Small fixes need no questions and no plan.
+- When Francisco gives the same instruction a second time, offer to make it a rule or a skill.
+- When a new topic starts in a long chat, suggest `/wrap-up` and `/clear`.
+
 ## Checks before pushing
 
 They don't depend on each other, so run them side by side:
@@ -35,6 +47,8 @@ npm run lint
 npm test
 npx prettier --check --end-of-line auto .
 ```
+
+GitHub runs the same four on every push (`.github/workflows/checks.yml`).
 
 For anything visible, also look at it in a real browser at 1440x1000, 1366x768 and 390x844. With
 `npm run dev` running:
