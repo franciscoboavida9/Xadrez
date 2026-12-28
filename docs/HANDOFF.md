@@ -227,6 +227,10 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 
 ## Hosting and licence
 
+- **A red check should stop a deploy** (set on 28 December, not seen working yet): Vercel's Deployment Checks (project
+  settings, Build and Deployment) wait for the GitHub job `checks`, and the old version stays online until then. The setting
+  goes by the job's name in `checks.yml`, so renaming the job means changing it there too. In an emergency: Force Promote
+  on the deployment's page. Vercel's guide does not say whether it also holds back a `.vercel.app` address.
 - It costs nothing to run: static files on Vercel's free plan, no paid services. Search engines are told to
   stay away (`noindex`), but anyone with the link can open it. Vercel may be able to put a login in front of
   it on the free plan; that was noted in December and never tried.
