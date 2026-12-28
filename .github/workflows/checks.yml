@@ -1,4 +1,4 @@
-# The checks from CLAUDE.md, run by GitHub on every push
+# The checks from CLAUDE.md, and whether the site opens, run by GitHub on every push
 name: Checks
 
 on: push
@@ -24,4 +24,11 @@ jobs:
       - run: npm test
         if: ${{ !cancelled() }}
       - run: npx prettier --check .
+        if: ${{ !cancelled() }}
+      # Opens the built site: the other checks would not notice a blank page
+      - run: npm run build
+        if: ${{ !cancelled() }}
+      - run: npx playwright install --only-shell chromium
+        if: ${{ !cancelled() }}
+      - run: npx tsx scripts/site-check.ts
         if: ${{ !cancelled() }}

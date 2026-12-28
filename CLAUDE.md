@@ -38,7 +38,8 @@ npm test
 npx prettier --check --end-of-line auto .
 ```
 
-GitHub runs the same four on every push (`.github/workflows/checks.yml`).
+GitHub runs the same four on every push (`.github/workflows/checks.yml`), and then opens the built site with a
+made-up game (`scripts/site-check.ts`, after `npm run build`).
 
 For anything visible, also look at it in a real browser at 1440x1000, 1366x768 and 390x844. With
 `npm run dev` running:
