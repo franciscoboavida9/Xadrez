@@ -21,7 +21,7 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
   game.
 - Progress (25 December): "Analyse N games" for the games of the list, accuracy and estimated Elo with a chart, and the
   five worst blunders, at most one of each game. A blunder opens its game at that move (`/game/<id>?ply=<ply>`), and
-  back leads to Progress. Francisco chose one blunder at a time "for now": `library/Blunders.tsx` can be replaced alone.
+  back leads to Progress. One blunder at a time is "for now": `library/Blunders.tsx` can be replaced alone.
 - Filters above both tabs: one button per time control (22 December), and a fifth that opens colour and opening
   (25 December). Pressing an active one shows all games again. With a filter on, "Load more" goes back month by month
   until it finds a game that fits. Openings are grouped by the first part of their name (`openingGroup`).
@@ -45,7 +45,7 @@ https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `mai
 **Evaluated on 26 December:** five agents looked for bugs, wrong numbers and slow parts in the app as it is. What they
 proved is mostly fixed and live; what is still open is in `BACKLOG.md`, and the speed tests are in `CALIBRATION.md`.
 
-`/wrap-up` finishes a task: checks, the `reviewer` agent if it is worth it, docs and push. Only Francisco starts it.
+`/wrap-up` finishes a task: checks, the `reviewer` agent if it is worth it, docs and push. Only the user starts it.
 
 **Don't merge** `labels/great-miss` (pushed): Great for the best answer to a mistake, and Miss from any
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
@@ -54,8 +54,7 @@ position. They were chosen on those 63 games and gained nothing on 21 new ones (
 The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
 Lichess.
 
-**How Francisco wants to work:** short explanations, sensible decisions without many questions, and
-everything verified before it is called done. Push the branch; Francisco reviews and merges. Never open
+Everything is verified before it is called done. Branches are pushed, then reviewed and merged by the owner: never open
 or merge a PR, and ask before deploying.
 
 ## State
@@ -66,7 +65,7 @@ or merge a PR, and ask before deploying.
   flags were checked live on 13 December. Screenshots use saved games, so they show the grey pawn instead.
 - The phone screens were tested in Safari's engine (Playwright's WebKit) on Windows. That is not the iPhone: there
   Safari also scrolls past the end of a list when the code asks for it, and the row of moves slid out of sight
-  (25 December). `phone-check.ts` now fails when the code asks for that. Francisco tests on an iPhone.
+  (25 December). `phone-check.ts` now fails when the code asks for that. The tests by hand are on an iPhone.
 - Still to be tried on the iPhone: swiping back from the review, and the app without internet. Never tried: Firefox.
 
 | Timing (laptop, production build, 40-move game) | 19 December, evening     |
@@ -89,7 +88,7 @@ games (`scripts/compare-builds.ts`, 2 rounds).
 
 ## Next steps
 
-Francisco wants to keep improving the UI, and maybe add a backend later. Ask what to start with.
+The UI keeps improving, and a backend may come later. Ask what to start with.
 
 1. UI improvements. Board and pieces stay as they are.
 2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
@@ -131,7 +130,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   rating, to have a rating to start from. If it cannot load, the engine's numbers take its place, and the next visit
   to that game tries Maia again.
 - **Why Maia-3 and not Maia-2:** Maia-2 puts everyone under 1100 in one group, and 81% of the player ratings
-  in Francisco's games are below that. Maia-3 tells lower ratings apart (the app asks it at 400 to 2800) and
+  in the games it was calibrated on first are below that. Maia-3 tells lower ratings apart (the app asks it at 400 to 2800) and
   runs in the browser, so there is no server.
 - **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Forced moves count in
   neither the accuracy nor the label totals. Changing the labels' search means fitting the accuracy
@@ -194,9 +193,9 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - Checks that nobody asked for come at most once a minute (except in a new visit), and not for 15 minutes after chess.com
   refused one (403 or 429). An unfinished chess.com game cannot be pasted: help with a running game costs the account.
 - **Settled on 27 December, don't start again:** 16 similar tools were looked at, and none gets every new game at once by an
-  allowed way. A shortcut for the iPhone's Share button worked, but was taken out: Francisco wants to play, open the site and
+  allowed way. A shortcut for the iPhone's Share button worked, but was taken out: it should be play, open the site and
   review, with no step in between.
-- **Never risk Francisco's chess.com account** (27 December): only documented addresses, without a login, one at a time. A
+- **Never risk the user's chess.com account** (27 December): only documented addresses, without a login, one at a time. A
   browser extension that reads the game from chess.com's page was built as a test and dropped for this reason.
 - The list checks when it opens, when the user comes back to the page or its window, and once when a newer answer is due
   if a game may be missing. There is no check every minute: it only made chess.com hold an old list again. These checks
@@ -232,5 +231,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   stay away (`noindex`), but anyone with the link can open it. Vercel may be able to put a login in front of
   it on the free plan; that was noted in December and never tried.
 - **Licence:** AGPL-3.0-or-later, because of Stockfish, Merida, the board and Maia (credits in
-  `README.md`). The settings link to the GitHub repo, which stays private: the app is only for
-  friends, so give them access to the repo, or the code when they ask.
+  `CREDITS.md`). The settings link to the GitHub repo. While it is private, whoever uses the app must get access to the
+  repo, or the code when they ask.
+- **The images and the film in the README** come from `scripts/readme-shots.ts`, which plays public games of Hikaru
+  Nakamura. `games-hikaru.json` and `readme-state.json` in `scripts/.cache` belong to it, and can be made again.

@@ -18,9 +18,19 @@ export const URL_BASE = process.env['APP_URL'] ?? 'http://localhost:5173';
 
 export async function openApp(
   viewport = { width: 1440, height: 1000 },
-  { engine = chromium, ...device }: BrowserContextOptions & { engine?: BrowserType } = {},
+  {
+    engine = chromium,
+    player = PLAYER,
+    saved,
+    ...device
+  }: BrowserContextOptions & {
+    engine?: BrowserType;
+    player?: string;
+    /** The games chess.com has of this player. */
+    saved?: ChessComGame[];
+  } = {},
 ): Promise<{ page: Page; errors: string[]; close: () => Promise<void> }> {
-  const games = await allGames();
+  const games = saved ?? (await allGames());
   const browser = await engine.launch();
   const context = await browser.newContext({
     deviceScaleFactor: 1,
@@ -33,7 +43,7 @@ export async function openApp(
   await context.addInitScript((username) => {
     if (!localStorage.getItem('chess-review-settings'))
       localStorage.setItem('chess-review-settings', JSON.stringify({ username }));
-  }, PLAYER);
+  }, player);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -65,7 +75,7 @@ export async function openApp(
       return json({ archives: [...months].map((m) => `https://api.chess.com/pub/x/games/${m}`) });
     }
     const name = path.split('/').pop();
-    const country = name === PLAYER ? 'PT' : name === 'shimm38' ? 'SG' : 'XX';
+    const country = name === PLAYER ? 'PT' : 'XX';
     return json({ country: `https://api.chess.com/pub/country/${country}` });
   });
   return { page, errors, close: () => browser.close() };

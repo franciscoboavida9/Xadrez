@@ -1,5 +1,5 @@
 /**
- * Times what Francisco waits for, in a real browser: the game list, a full analysis of one fixed
+ * Times what the user waits for, in a real browser: the game list, a full analysis of one fixed
  * 40-move blitz game, and opening it again. Usage: npm run perf [-- <app url> <runs> <deep>]
  * Run it against a production build (npm run build, then npm run preview).
  */

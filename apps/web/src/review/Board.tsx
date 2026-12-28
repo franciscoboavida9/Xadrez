@@ -26,7 +26,7 @@ import {
 } from '@chess-review/core';
 import { ClassIcon, classColor } from './classes';
 import { whiteShare } from './useReview';
-/** Lichess's "wood4" board. Credits are in README.md. */
+/** Lichess's "wood4" board. Credits are in CREDITS.md. */
 import boardImage from './board.jpg';
 
 const files = import.meta.glob<string>('./pieces/*.svg', {

@@ -4,7 +4,7 @@
 > wood board and Merida pieces. This brief was written for three designs, of which none was kept; what is
 > left here still applies.
 
-**Locked on 13 December 2026:** the Merida pieces and the `wood4` board. Francisco is happy with them, so
+**Locked on 13 December 2026:** the Merida pieces and the `wood4` board. They are settled, so
 do not change them unless asked.
 
 In the summary: counts keep their class colour when they are 0, and each player is a column of name,
@@ -14,77 +14,73 @@ fits without scrolling from 650px of window height, also with a row for Brillian
 In the game list, the status is one line without the username, so the list does not jump when it changes. A filter
 without games says "No games". The green buttons keep white text: darker ones were shown and turned down (26 December).
 
-## Guidance from Francisco
+## What it should feel like
 
-> I don't like Lichess's review UI: the accuracy numbers are tiny and everything is cramped. I want
-> the visual style of chess.com's Game Review instead. That means:
->
-> - big, bold accuracy numbers as the hero of the summary card;
-> - chunky rounded buttons;
-> - generous spacing;
-> - a clear hierarchy (summary first, details on demand);
-> - large, readable classification icons and counts.
->
-> Use chess.com as inspiration only, not something to copy. We still use our own colours, icons and
-> piece set.
->
-> Minimum readability rules:
->
-> - accuracy and Elo numbers at least ~32px on desktop and ~28px on mobile;
-> - body text at least 14px;
-> - no dense tables in the summary.
+Lichess's review has tiny accuracy numbers, and everything in it is cramped. The visual style to aim for is chess.com's
+Game Review:
 
-## Screen flow (second message)
+- big, bold accuracy numbers as the hero of the summary card;
+- chunky rounded buttons;
+- generous spacing;
+- a clear hierarchy (summary first, details on demand);
+- large, readable classification icons and counts.
 
-> The Lichess move list is what I DON'T want. It is cluttered: every mistake inserts a block of text
-> ("Blunder. h4 was best.") plus a full engine line between the moves.
->
-> The chess.com screenshots show the structure I want. Use them for flow and layout only. Don't copy
-> their icons, colours, coach character or exact styling.
->
-> **Screen 1 — Summary** ("home" of a game), shown before the review starts:
->
-> - Both players (name and rating) at the top.
-> - Accuracy for each player in large, bold boxes.
-> - A table of classification counts: one row per class (Brilliant, Great, Best, Excellent, Good,
->   Book, Inaccuracy, Mistake, Miss, Blunder). Each row has my count on the left, our icon in the
->   middle and the opponent's count on the right. Colour each count with its class colour. Hide the
->   rarer classes behind a "show more" chevron.
-> - The estimated Elo ("Game Rating") for each player in large boxes below the table.
-> - One big primary "Start Review" button at the bottom.
->
-> **Screen 2 — Review** (opens after pressing Start Review):
->
-> - At the top, a single feedback card for the current move only: its classification icon, a one-line
->   message ("cxb5 is best" / "Blunder — Kh8 was best") and the eval. Add an "Explain" button that
->   expands the short explanation and best line inside that card, plus a "Next" button. Use a plain
->   card here, not a coach character.
-> - The move list comes next: a clean 2-column table (move number, white, black). Classified moves
->   are shown only by colour plus a small icon next to the move. There must be no text and no engine
->   lines inserted between moves, ever.
-> - Clicking a move jumps the board to it and updates the feedback card.
-> - The eval graph sits at the bottom of the panel. It's an area chart with white/black fill and
->   coloured dots for key moments (brilliant, great, mistake, miss, blunder), plus a vertical marker
->   for the current move. The graph is clickable.
-> - Big navigation buttons at the very bottom: first, previous, play/autoplay, next, last.
+chess.com is inspiration only, not something to copy. The colours, icons and piece set are our own.
+
+Minimum readability rules:
+
+- accuracy and Elo numbers at least ~32px on desktop and ~28px on mobile;
+- body text at least 14px;
+- no dense tables in the summary.
+
+## Screen flow
+
+The move list must not become like Lichess's, which is cluttered: every mistake inserts a block of text ("Blunder. h4
+was best.") plus a full engine line between the moves.
+
+chess.com's screens have the right structure. They are used for flow and layout only: no copying of their icons,
+colours, coach character or exact styling.
+
+**Screen 1: Summary** ("home" of a game), shown before the review starts:
+
+- Both players (name and rating) at the top.
+- Accuracy for each player in large, bold boxes.
+- A table of classification counts: one row per class (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy,
+  Mistake, Miss, Blunder). Each row has the user's count on the left, our icon in the middle and the opponent's count on
+  the right. Each count has its class colour. The rarer classes hide behind a "show more" chevron.
+- The estimated Elo ("Game Rating") for each player in large boxes below the table.
+- One big primary "Start Review" button at the bottom.
+
+**Screen 2: Review** (opens after pressing Start Review):
+
+- At the top, a single feedback card for the current move only: its classification icon, a one-line message ("cxb5 is
+  best" / "Blunder — Kh8 was best") and the eval. An "Explain" button expands the short explanation and best line inside
+  that card, next to a "Next" button. It is a plain card, not a coach character.
+- The move list comes next: a clean 2-column table (move number, white, black). Classified moves are shown only by
+  colour plus a small icon next to the move. There must be no text and no engine lines inserted between moves, ever.
+- Clicking a move jumps the board to it and updates the feedback card.
+- The eval graph sits at the bottom of the panel. It's an area chart with white/black fill and coloured dots for key
+  moments (brilliant, great, mistake, miss, blunder), plus a vertical marker for the current move. The graph is
+  clickable.
+- Big navigation buttons at the very bottom: first, previous, play/autoplay, next, last.
 
 ### What the chess.com screenshots show (structure only)
 
-- **Summary:** one tall panel beside the board. Labels on the left, my values in the middle, the
+- **Summary:** one tall panel beside the board. Labels on the left, the user's values in the middle, the
   opponent's on the right. Rows are about 50px tall with nothing else competing for attention. Always
   visible: Great, Best, Excellent, Mistake, Miss, Blunder. The "Start Review" button spans the panel.
 - **Review:** feedback card, then two equal wide buttons (Explain, Next), then the move list as the
   only scrolling part, then the graph, then five equal navigation buttons.
 
-### Decisions where the messages meet
+### Decisions where these meet
 
 - The counts table replaces the earlier "no dense tables" rule. Its rows stay large and spaced.
-- "My" side is always on the left, whichever colour I played.
+- The user's side is always on the left, whichever colour they played.
 - Brilliant also stays visible whenever either player has one.
 
 ### Changed since: Review and Analysis (24 December 2026)
 
-Chosen by Francisco from prototypes in the real app, after chess.com's two panels:
+Chosen from prototypes in the real app, after chess.com's two panels:
 
 - Two tabs on top of the panel. **Review** has the card, the moves and the graph; **Analysis** has the verdict
   in one row, the engine's three lines and the moves. The engine's lines are never in the review.
@@ -108,35 +104,32 @@ Chosen by Francisco from prototypes in the real app, after chess.com's two panel
   forward returns to the same move (26 December).
 - The board has no other colours off the game. An earlier version with a purple edge and white boxes was too much.
 
-## Player bars (third message)
+## Player bars
 
-> Add a player bar above and below the board. Opponent on top, me (franciscoboavida) at the bottom.
-> Default the board orientation so my pieces are at the bottom. When the board is flipped, the bars
-> swap with it.
->
-> Each bar shows: avatar, username, rating in brackets, a country flag, and a clock on the right.
->
-> **Avatar and flag data**
->
-> - Fetch `https://api.chess.com/pub/player/{username}`. It returns `avatar` (an image URL) and
->   `country` (an API URL ending in the ISO code, e.g. `/pub/country/PT`).
-> - Cache profiles locally so each player is fetched only once.
-> - Missing avatar: use our own generic placeholder, not chess.com's pawn image.
-> - Flags: use emoji flags or an open-licensed flag icon set (e.g. flag-icons, MIT). Don't use
->   chess.com's flag images.
->
-> **Clock**
->
-> - Parse the `[%clk h:mm:ss]` comments in core (`pgn.ts`) so that, as I step through the game, each
->   clock shows the time that player had left at that move.
-> - At the start position, show the initial time from the TimeControl header (e.g. 300 → 5:00,
->   180+2 → 3:00).
-> - Clock colour matches the player's piece colour: a light box with dark digits for White, a dark
->   box with light digits for Black. Highlight the clock of the side to move (e.g. a brighter border
->   or a small active indicator). Show low time (< 20s) in red.
->
-> **Nice extra (optional):** in the move list, a small bar next to each move showing how long that
-> move took, computed from consecutive `%clk` values. The bar width is proportional to the time spent.
+A player bar above and below the board, the opponent on top and the user at the bottom. By default the board is turned so
+that the user's pieces are at the bottom. When the board is flipped, the bars swap with it.
+
+Each bar shows: avatar, username, rating in brackets, a country flag, and a clock on the right.
+
+**Avatar and flag data**
+
+- From `https://api.chess.com/pub/player/{username}`. It returns `avatar` (an image URL) and `country` (an API URL ending
+  in the ISO code, e.g. `/pub/country/PT`).
+- Profiles are cached locally, so each player is fetched only once.
+- Missing avatar: our own generic placeholder, not chess.com's pawn image.
+- Flags: emoji flags or an open-licensed flag icon set (e.g. flag-icons, MIT), not chess.com's flag images.
+
+**Clock**
+
+- The `[%clk h:mm:ss]` comments are parsed in core (`pgn.ts`), so that each clock shows the time that player had left at
+  the move on the board.
+- At the start position, the initial time from the TimeControl header (e.g. 300 → 5:00, 180+2 → 3:00).
+- The clock's colour matches the player's pieces: a light box with dark digits for White, a dark box with light digits
+  for Black. The clock of the side to move is highlighted (e.g. a brighter border or a small active indicator). Low time
+  (< 20s) is red.
+
+**Extra:** in the move list, a small bar next to each move shows how long that move took, computed from consecutive
+`%clk` values. Its width is proportional to the time spent.
 
 ### Decisions
 
@@ -174,7 +167,7 @@ instead of always in sight. A game has no such bar.
 
 ## Progress (25 December 2026)
 
-Chosen by Francisco from prototypes. From top to bottom:
+Chosen from prototypes. From top to bottom:
 
 - **Analyse N games**, for the games of the list that are not analysed yet. While it runs the bar stands in its place,
   with the count, the minutes left, pause and cancel, and the tab says "14 / 64". Nothing is there when all are done.

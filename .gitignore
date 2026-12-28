@@ -11,3 +11,7 @@ scripts/.cache/
 # copied from node_modules at build time
 apps/web/public/engine/
 apps/web/public/flags/
+# personal rules for Claude Code
+CLAUDE.local.md
+# personal notes
+docs/private/

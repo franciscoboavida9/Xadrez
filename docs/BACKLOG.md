@@ -14,14 +14,14 @@ most items need some rework to fit in again.
 
 ## Saved for later (24 December 2026)
 
-Left out on purpose when the Review and Analysis tabs were built. Francisco wants to look at these again:
+Left out on purpose when the Review and Analysis tabs were built. To be looked at again:
 
 - **Engine settings** in the analysis: how many lines (phone 1-3, PC 1-5), how deep (Quick, Normal, Deep: 1, 3 or 10M
-  nodes, 3M is today's). Of two prototypes Francisco liked the one in the settings on the first page, but wants that
-  page to stay simple: look at it again another day (25 December).
+  nodes, 3M is today's). Of two prototypes the one in the settings on the first page was the better one, but that
+  page has to stay simple: look at it again another day (25 December).
 - **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 
-Francisco said no to these (25 December), so don't propose them again: a backup file, moving pieces with the keyboard,
+Decided against (25 December), so don't propose them again: a backup file, moving pieces with the keyboard,
 saving the lines you try.
 
 Seen while testing, not fixed: more than 50 fast taps on Next (one every 0.1 s) can print "Maximum update depth exceeded"
