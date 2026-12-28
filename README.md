@@ -4,7 +4,7 @@
 
 <h1 align="center">Xadrez</h1>
 
-<p align="center"><b>A full review of your chess.com games, on your own computer.</b></p>
+<p align="center"><b>Free, unlimited game reviews for your chess.com games.</b></p>
 
 <p align="center">
 See where a game was won and lost. In the browser, with no server and no account.
