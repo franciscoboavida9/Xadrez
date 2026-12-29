@@ -29,6 +29,8 @@ export interface ClassifyInput {
   before: PositionEval;
   after: PositionEval;
   isBook: boolean;
+  /** See `isForced`. */
+  forced: boolean;
 }
 
 const zone = (win: number): number =>
@@ -131,7 +133,7 @@ export function needsSecondLine(
 }
 
 export function classifyMove(input: ClassifyInput): Omit<MoveReview, 'ply'> {
-  const { move, previous, previousLoss, before, after, isBook } = input;
+  const { move, previous, previousLoss, before, after, isBook, forced } = input;
   const pov = move.color;
   const [best, second] = before.lines;
   /** The engine's own choice, as opposed to a move that is just as good. */
@@ -149,6 +151,7 @@ export function classifyMove(input: ClassifyInput): Omit<MoveReview, 'ply'> {
   });
 
   if (isBook) return result('book');
+  if (forced) return result('forced');
   if (intoMate && loss <= limits.inaccuracy) return result('mistake');
   // Win chances treat a mate like +10, so a move that keeps +12 would lose nothing. A short mate
   // given up is a missed chance, unless the move is bad enough for a worse label of its own.
@@ -212,6 +215,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
   if (game.moves.length !== Math.max(0, evals.length - 1))
     throw new Error(`Expected ${game.moves.length + 1} evaluations, got ${evals.length}`);
   const { bookPlies, opening } = findOpening(game, book);
+  const forced = game.moves.map((move, i) => isForced(move, evals[i]!));
   let previousLoss = 0;
 
   const moves = game.moves.map((move, index): MoveReview => {
@@ -225,6 +229,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
       before,
       after,
       isBook: move.ply <= bookPlies,
+      forced: forced[index]!,
     });
     // A book move loses nothing, so it cannot make the next move a Miss.
     previousLoss = verdict.loss;
@@ -244,7 +249,7 @@ export function reviewGame(game: ParsedGame, evals: PositionEval[], book: Openin
       own++;
       win += moves[i]!.winAfter;
       // Like chess.com, moves without a choice count for neither the accuracy nor the totals.
-      if (!isForced(move, evals[i]!)) {
+      if (!forced[i]) {
         losses.push(loss);
         counts[moves[i]!.classification]++;
       }

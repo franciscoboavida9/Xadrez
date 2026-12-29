@@ -77,6 +77,8 @@ colours, coach character or exact styling.
 - The counts table replaces the earlier "no dense tables" rule. Its rows stay large and spaced.
 - The user's side is always on the left, whichever colour they played.
 - Brilliant also stays visible whenever either player has one.
+- A move without a choice is **Forced**: an arrow on a quiet grey-green, on the board, in the moves and in the card. The
+  summary has no row for it, because these moves are not counted (29 December).
 
 ### Changed since: Review and Analysis (24 December 2026)
 

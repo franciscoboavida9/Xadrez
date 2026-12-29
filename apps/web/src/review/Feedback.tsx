@@ -11,7 +11,7 @@ import { aheadIn, headline, numbered, type OnBoard, type ReviewController } from
 function reason(on: OnBoard, bestLine: boolean, opening: string | undefined): string {
   const { review } = on;
   const { explanation } = answerOf(on, bestLine);
-  if (!review || !explanation || review.classification === 'best') return '';
+  if (!review || !explanation || ['best', 'forced'].includes(review.classification)) return '';
   if (review.classification === 'book') return opening ?? '';
   const text = explanation.replace(`${CLASS_LABEL[review.classification]}: `, '');
   return text[0]!.toUpperCase() + text.slice(1);

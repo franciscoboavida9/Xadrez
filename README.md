@@ -86,9 +86,9 @@ Ideas that did not hold up on new games were left out. [CALIBRATION.md](docs/CAL
 
 - **Move labels** come from the share of winning chances a move gives up. Brilliant, Great and Miss have extra rules.
   **Best** is the engine's choice, or a move that gives up less than 0.5% win chance, which is less than the noise of a
-  search.
+  search. **Forced** is the only legal move.
 - **Accuracy** scores every move 100 minus a penalty for the winning chances it gives up: little for small losses, a lot
-  for big ones. Bad moves count for more in the game's average, and moves with only one legal reply do not count.
+  for big ones. Bad moves count for more in the game's average, and forced moves do not count.
 - **Estimated Elo** says how well someone played in this game. It starts from their real rating and goes up or down with
   the accuracy, which counts for less in a lost position. It is rounded to the nearest 50.
 

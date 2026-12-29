@@ -250,6 +250,8 @@ export function headline({ move, review }: OnBoard): string {
       return `${move.san} is good`;
     case 'book':
       return `${move.san} is a book move`;
+    case 'forced':
+      return `${move.san} is forced`;
     case 'inaccuracy':
       return `${move.san} is an inaccuracy`;
     default:

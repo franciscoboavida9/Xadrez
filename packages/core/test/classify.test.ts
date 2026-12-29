@@ -47,6 +47,7 @@ function play(
     before: evaluation(fen, ...(before as [[Score, string]])),
     after: evaluation(move.fenAfter, after),
     isBook: false,
+    forced: false,
   };
   return { ...input, ...classifyMove(input) };
 }
@@ -345,6 +346,7 @@ describe('walking into mate', () => {
     const r = at(cp(-900), blackMates(1), { isBook: true });
     expect(r.classification).toBe('book');
     expect(r.loss).toBe(0);
+    expect(classifyMove({ ...r, isBook: true, forced: true }).classification).toBe('book');
   });
 
   it('counts as a large loss for the opponent’s next move', () => {
@@ -510,9 +512,10 @@ describe('reviewGame', () => {
       evaluation(forced.moves[1]!.fenAfter, [cp(0), 'g2g3']),
     ];
     const { stats, moves } = reviewGame(forced, scores, {});
-    expect(moves[0]!.classification).toBe('best');
+    expect(moves[0]).toMatchObject({ classification: 'forced', loss: 0 });
+    expect(moves[1]!.classification).toBe('best');
     expect(stats.black.moves).toBe(1);
-    expect(stats.black.counts.best).toBe(0);
+    expect(Object.values(stats.black.counts).every((count) => count === 0)).toBe(true);
     expect(stats.white.counts.best).toBe(1);
   });
   it('reviews the part of a game that is evaluated so far', () => {

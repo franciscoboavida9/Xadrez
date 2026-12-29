@@ -30,7 +30,10 @@ export function Summary({ ctl }: { ctl: ReviewController }) {
   const { record, game, review, elo, left, right, analysis } = ctl;
   const percent = Math.round(analysis.percent);
   const [expanded, setExpanded] = useState(false);
-  const classes = expanded ? CLASSIFICATIONS : summaryClasses(review.stats);
+  // Forced moves are not counted, so they have no row.
+  const classes = expanded
+    ? CLASSIFICATIONS.filter((type) => type !== 'forced')
+    : summaryClasses(review.stats);
   // The graph opens the review on the move that was clicked.
   const openAt = (ply: number) => {
     ctl.startReview();
