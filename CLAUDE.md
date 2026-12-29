@@ -16,8 +16,9 @@ Read these when the task touches them:
 
 ## Working on it
 
-- Start a branch from `origin/main` (`ui/…`, `fix/…`, `docs/…`, `perf/…`), commit and push it. Ask before
-  merging to `main`, because that deploys.
+- Start a branch from `origin/main` (`ui/…`, `fix/…`, `docs/…`, `perf/…`), commit and push it.
+- Merging to `main` deploys. Small changes and logic changes: merge without asking once all checks pass, then say what
+  went live. Ask first for UI changes, bigger tasks and decisions, and when in doubt. Never open a PR.
 - Keep it small: fewer features done well. Look for existing code before adding a helper, and don't add
   options nobody asked for.
 - No explanatory text or badges in the UI. A control shows by itself that it worked (Save → Saved).
