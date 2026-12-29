@@ -1,15 +1,13 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Icon } from '../review/icons';
 import { PanelHead } from '../review/PanelHead';
 import { Avatar, Flag } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
-import { Tabs } from '../review/Tabs';
 import type { ByColor } from '@chess-review/core';
-import { useQueue } from '../analysis/queue';
-import { useStacked } from '../stacked';
 import type { GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
+import { AnalyseGames } from './AnalyseGames';
 import { Filters, SPEED } from './Filters';
 import { PgnForm, SettingsForm } from './forms';
 import {
@@ -24,199 +22,118 @@ import {
 } from './games';
 import { Glyph } from './glyphs';
 import { checking, createJobs, mayCheck, onReturn, shared, visit } from './jobs';
-import { leaveNothing, left } from './left';
+import { left } from './left';
 import { useProfile } from './profiles';
-import { Progress } from './Progress';
 import { useResults } from './results';
 import { gamesSince, olderMonth, savedMonth, startOfMonth, syncLate, syncRecent } from './sync';
-import type { WorstBlunder } from './trend';
 
-const TABS = [
-  { name: '/', label: 'Games', icon: 'games' },
-  { name: '/progress', label: 'Progress', icon: 'progress' },
-] as const;
-
-/** Step 1: pick a game, or look at how all of them went. */
-export function GameList({
-  username,
-  onBlunder,
-}: {
-  username: string;
-  /** The blunder for the big board, or null for none. */
-  onBlunder: (blunder: WorstBlunder | null) => void;
-}) {
-  const path = useLocation().pathname === '/progress' ? '/progress' : '/';
-  const navigate = useNavigate();
-  const listed = path === '/';
-  const stacked = useStacked();
+/** Step 1: pick a game. */
+export function GameList({ username }: { username: string }) {
   const [filter, setFilter] = useState(left.username === username ? left.filter : NO_FILTER);
   const { games, busy, status, hasMore, sync, loadMore } = useGames(username, filter);
   const shown = games?.filter((game) => matches(game, filter, username));
-  /** The charts are about every saved game, not only the months in the list. */
-  const saved = useStored(
-    async () => (listed ? undefined : gamesSince(username, 0)),
-    [listed, username],
-  );
-  const results = useResults(listed ? games : saved);
-  const { total, waiting } = useQueue();
+  const results = useResults(games);
+  const todo = results
+    ? (shown ?? []).filter(({ id }) => results.todo.has(id)).map(({ id }) => id)
+    : [];
   const [open, setOpen] = useState<'settings' | 'pgn' | null>(null);
-  /** The status of a failed sync that was asked for in Progress, where the status is not shown. */
-  const [failure, setFailure] = useState<string | null>(null);
-  /** What scrolls: the list, or the charts. */
-  const scroller = useRef<HTMLUListElement & HTMLDivElement>(null);
-  const filled = Boolean(listed ? games?.length : results?.numbers.size);
+  const list = useRef<HTMLUListElement>(null);
+  const filled = Boolean(games?.length);
   useLayoutEffect(() => {
-    left.path = path;
     if (!filled || left.username !== username) return;
     // On a phone the page scrolls instead.
-    scroller.current?.scrollTo({ top: left.scroll[path] });
-    scrollTo({ top: left.scroll[path] });
-  }, [path, filled, username]);
-  const remember = () => {
-    left.scroll[path] = Math.max(scroller.current?.scrollTop ?? 0, scrollY);
-  };
+    list.current?.scrollTo({ top: left.scroll });
+    scrollTo({ top: left.scroll });
+  }, [filled, username]);
   const toggle = (form: 'settings' | 'pgn') => setOpen(open === form ? null : form);
-  const syncButton = (
-    <button
-      type="button"
-      className="cl-tool"
-      aria-label="Sync"
-      title="Check chess.com for new games"
-      disabled={busy}
-      onClick={() => void sync(true).then((failed) => !listed && setFailure(failed))}
-    >
-      <Icon name="sync" size={22} />
-    </button>
-  );
-  const settingsButton = (
-    <button
-      type="button"
-      className="cl-tool"
-      aria-label="Settings"
-      title="Settings"
-      aria-expanded={open === 'settings'}
-      onClick={() => toggle('settings')}
-    >
-      <Icon name="settings" />
-    </button>
-  );
-  const tabs = (
-    <Tabs
-      tabs={TABS}
-      selected={path}
-      onSelect={(next) => {
-        if (next === path) return;
-        remember();
-        void navigate(next);
-      }}
-      busy={
-        waiting.length > 0
-          ? {
-              '/progress': (
-                <>
-                  <Icon name="progress" size={20} />
-                  {total - waiting.length} / {total}
-                </>
-              ),
-            }
-          : undefined
-      }
-      className={stacked ? 'cl-tabbar' : undefined}
-    />
-  );
-  const filters = (
-    <Filters
-      filter={filter}
-      openings={openingGroups((listed ? games : saved) ?? [])}
-      onChange={(next) => {
-        setFilter(next);
-        leaveNothing();
-        scroller.current?.scrollTo({ top: 0 });
-      }}
-    />
-  );
   return (
-    <section className="cl-panel" aria-label={listed ? 'My games' : 'Progress'}>
-      {stacked ? (
-        <PanelHead
-          title={listed ? 'My Games' : 'Progress'}
-          left={syncButton}
-          right={settingsButton}
-        />
-      ) : (
-        <header className="cl-head">
-          {syncButton}
-          {tabs}
-          {settingsButton}
-        </header>
-      )}
-      {(listed || status === failure || saved?.length === 0) && (
-        <p className="cl-status cl-sync" role="status" title={status}>
-          {status}
-        </p>
-      )}
+    <section className="cl-panel" aria-label="My games">
+      <PanelHead
+        title="My Games"
+        left={
+          <button
+            type="button"
+            className="cl-tool"
+            aria-label="Sync"
+            title="Check chess.com for new games"
+            disabled={busy}
+            onClick={() => void sync(true)}
+          >
+            <Icon name="sync" size={22} />
+          </button>
+        }
+        right={
+          <button
+            type="button"
+            className="cl-tool"
+            aria-label="Settings"
+            title="Settings"
+            aria-expanded={open === 'settings'}
+            onClick={() => toggle('settings')}
+          >
+            <Icon name="settings" />
+          </button>
+        }
+      />
+      <p className="cl-status cl-sync" role="status" title={status}>
+        {status}
+      </p>
       {open === 'settings' && <SettingsForm />}
-      {open === 'pgn' && (
-        // Only hidden, so a pasted game is still there after a look at Progress.
-        <div hidden={!listed}>
-          <PgnForm />
-        </div>
-      )}
-      {listed ? (
-        <>
-          {filters}
-          <ul className="cl-games" data-testid="game-list" ref={scroller} onClick={remember}>
-            {shown?.map((game, i) => {
-              const day = dayOf(game);
-              const previous = shown[i - 1];
-              const numbers = results?.numbers.get(game.id);
-              return (
-                <GameRow
-                  key={game.id}
-                  game={game}
-                  username={username}
-                  day={previous && dayOf(previous) === day ? null : day}
-                  accuracies={
-                    numbers === undefined ? undefined : (numbers?.accuracy ?? game.chesscomAccuracy)
-                  }
-                />
-              );
-            })}
-            {games?.length && !shown?.length ? <li className="cl-day">No games</li> : null}
-          </ul>
-          <footer className="cl-games-footer">
-            <button
-              type="button"
-              className="cl-btn"
-              disabled={busy || !hasMore}
-              onClick={() => void loadMore()}
-            >
-              {hasMore ? 'Load more' : 'No older games'}
-            </button>
-            <button
-              type="button"
-              className="cl-link"
-              aria-expanded={open === 'pgn'}
-              onClick={() => toggle('pgn')}
-            >
-              Paste PGN
-            </button>
-          </footer>
-        </>
-      ) : (
-        <Progress
-          username={username}
-          listed={shown}
-          saved={saved}
-          results={results}
-          filter={filter}
-          filters={filters}
-          scroller={scroller}
-          onLeave={remember}
-          onBlunder={onBlunder}
-        />
-      )}
-      {stacked && tabs}
+      {open === 'pgn' && <PgnForm />}
+      <Filters
+        filter={filter}
+        openings={openingGroups(games ?? [])}
+        onChange={(next) => {
+          setFilter(next);
+          left.scroll = 0;
+          list.current?.scrollTo({ top: 0 });
+        }}
+      />
+      <ul
+        className="cl-games"
+        data-testid="game-list"
+        ref={list}
+        onClick={() => {
+          left.scroll = Math.max(list.current?.scrollTop ?? 0, scrollY);
+        }}
+      >
+        {shown?.map((game, i) => {
+          const day = dayOf(game);
+          const previous = shown[i - 1];
+          const numbers = results?.numbers.get(game.id);
+          return (
+            <GameRow
+              key={game.id}
+              game={game}
+              username={username}
+              day={previous && dayOf(previous) === day ? null : day}
+              accuracies={
+                numbers === undefined ? undefined : (numbers?.accuracy ?? game.chesscomAccuracy)
+              }
+            />
+          );
+        })}
+        {games?.length && !shown?.length ? <li className="cl-day">No games</li> : null}
+      </ul>
+      <footer className="cl-games-footer">
+        <button
+          type="button"
+          className="cl-btn"
+          disabled={busy || !hasMore}
+          onClick={() => void loadMore()}
+        >
+          {hasMore ? 'Load more' : 'No older games'}
+        </button>
+        <AnalyseGames todo={todo} />
+        <button
+          type="button"
+          className="cl-link"
+          aria-expanded={open === 'pgn'}
+          onClick={() => toggle('pgn')}
+        >
+          Paste PGN
+        </button>
+      </footer>
     </section>
   );
 }
@@ -236,7 +153,7 @@ function useGames(username: string, filter: GameFilter) {
   /** Oldest month shown, "yyyy/mm". */
   const [oldest, setOldest] = useState(left.username === username ? left.oldest : null);
   useEffect(() => {
-    if (left.username !== username) leaveNothing();
+    if (left.username !== username) left.scroll = 0;
     Object.assign(left, { username, oldest, filter });
   }, [username, oldest, filter]);
   const [status, setStatus] = useState('Checking chess.com for new games…');

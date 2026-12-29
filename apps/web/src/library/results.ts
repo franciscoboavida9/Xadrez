@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { analysisKey } from '../analysis/analyse';
 import { useSettings } from '../settings';
 import { store, type GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
-import { eloPending, type GameNumbers } from './result';
+import type { GameNumbers } from './result';
 import type { ResultsRequest, ResultsResponse } from './results.worker';
 import workerUrl from './results.worker?worker&url';
 
 /**
- * The name of the worker's file changes with everything that is in it: the labels, the accuracy, the
- * Elo and the opening book. So saved results are never older than the rules. The development server
+ * The name of the worker's file changes with everything that is in it: the labels, the accuracy and
+ * the opening book. So saved results are never older than the rules. The development server
  * always uses the same name, and works them out again on every visit.
  */
 const RULES = import.meta.env.DEV ? `dev ${Date.now()}` : workerUrl;
@@ -18,7 +18,7 @@ const REDRAW_MS = 200;
 
 /** By analysis key. A finished analysis never changes. Null if it did not work out. */
 const known = new Map<string, GameNumbers | null>();
-/** The keys that need no asking: the worker has them, or their numbers are final. */
+/** The keys that need no asking: the worker has them, or they are known. */
 const asked = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -40,7 +40,7 @@ function redraw(): void {
 function receive(results: ResultsResponse): void {
   for (const [key, result] of results) {
     known.set(key, result);
-    if (!result || eloPending(result)) asked.delete(key);
+    if (!result) asked.delete(key);
   }
   redraw();
 }
@@ -56,9 +56,8 @@ function startWorker(): Worker {
     worker = null;
     // The list works without them. The next visit asks again.
     for (const key of asked) {
-      const result = known.get(key);
-      if (result && !eloPending(result)) continue;
-      known.set(key, result ?? null);
+      if (known.get(key)) continue;
+      known.set(key, null);
       asked.delete(key);
     }
     redraw();
@@ -89,8 +88,6 @@ export interface Results {
   numbers: Map<string, GameNumbers | null>;
   /** The ids of the games that are not analysed. */
   todo: Set<string>;
-  /** Asks again for what is missing. */
-  ask: () => void;
 }
 
 /** What is known of these games. Undefined until it is known which of them are analysed. */
@@ -105,15 +102,14 @@ export function useResults(games: GameInfo[] | undefined): Results | undefined {
       return { id, key, analysed: analysed.has(key) };
     });
   }, [games, keys, strength]);
-  const ask = useCallback(() => {
+  useEffect(() => {
     if (wanted)
       request(wanted.filter(({ analysed }) => analysed).map(({ id, key }) => ({ id, key })));
   }, [wanted]);
-  useEffect(ask, [ask]);
   const now = useSyncExternalStore(subscribe, () => version);
   return useMemo(() => {
     if (!wanted) return undefined;
-    const results: Results = { numbers: new Map(), todo: new Set(), ask };
+    const results: Results = { numbers: new Map(), todo: new Set() };
     for (const { id, key, analysed } of wanted) {
       const result = analysed ? numbersOf(key) : null;
       if (result !== undefined) results.numbers.set(id, result);
@@ -122,5 +118,5 @@ export function useResults(games: GameInfo[] | undefined): Results | undefined {
     return results;
     // `now` stands for what is new in `known`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, ask, now]);
+  }, [wanted, now]);
 }

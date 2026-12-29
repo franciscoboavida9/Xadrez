@@ -1,6 +1,6 @@
 /**
  * The images of the README, in docs/images, with `npm run dev` running:
- * npx tsx scripts/readme-shots.ts [film|clips|summary|phone|progress]... The parts do not depend on each other.
+ * npx tsx scripts/readme-shots.ts [film|clips|summary|phone|games]... The parts do not depend on each other.
  * The film and the clips need Python with Pillow.
  * They show public games of a famous player. The other players in them get no name.
  */
@@ -17,7 +17,7 @@ const PLAYER = 'hikaru';
 const GAME = 'aad5fe02-d939-11f1-ae89-6cfe54652c60';
 /** Carlsen's blunder, counted in half moves. */
 const PLY = 68;
-/** Progress shows a change from 15 games on. That game is the newest. */
+/** The games of the list. That game is the newest. */
 const GAMES = 16;
 const DIR = 'docs/images';
 const PC = { width: 1366, height: 768 };
@@ -119,15 +119,19 @@ async function record(page: Page, name: string, act: () => Promise<void>) {
 }
 
 /**
- * The browser's storage with every game listed, and analysed except the newest, for Progress. Making it takes over a
+ * The browser's storage with every game listed, and analysed except the newest, for the film. Making it takes over a
  * minute, so it is kept; delete the file after a change to the search or the saved data.
  */
 const STATE = 'scripts/.cache/readme-state.json';
 async function analysed() {
   if (!existsSync(STATE)) {
     const { page, close } = await openApp(PC, { player: PLAYER, saved });
-    await page.goto(`${URL_BASE}/progress`);
-    await analyseAll(page);
+    await page.goto(URL_BASE);
+    await page.getByRole('button', { name: /^Analyse \d+ games?$/ }).click();
+    const cancel = page.getByRole('button', { name: 'Cancel' });
+    await cancel.waitFor();
+    await cancel.waitFor({ state: 'detached', timeout: 400_000 });
+    await page.waitForTimeout(2000);
     // Playwright's types leave out the database.
     const state = (await page.context().storageState({ indexedDB: true })) as unknown as {
       origins: { indexedDB?: { stores: { name: string; records: unknown[] }[] }[] }[];
@@ -142,16 +146,8 @@ async function analysed() {
   return STATE;
 }
 
-async function analyseAll(page: Page) {
-  await page.getByRole('button', { name: /^Analyse \d+ games?$/ }).click();
-  const cancel = page.getByRole('button', { name: 'Cancel' });
-  await cancel.waitFor();
-  await cancel.waitFor({ state: 'detached', timeout: 400_000 });
-  await page.waitForTimeout(2000);
-}
-
 const parts = {
-  /** A tour: filter, live analysis, review, Explain, Retry, Analysis, Progress. */
+  /** A tour: filter, live analysis, review, Explain, Retry, Analysis. */
   async film() {
     const { page, errors, close } = await openApp(PC, {
       player: PLAYER,
@@ -186,9 +182,7 @@ const parts = {
       await press(page, button('Back to the summary'), 700);
       await press(page, page.getByRole('link', { name: 'Back', exact: true }), 600);
       await press(page, button('Colour and opening'), 200);
-      await press(page, button('Games as White'), 400);
-      await press(page, tab('Progress'), 2200);
-      await press(page, button('Next blunder'), 2000);
+      await press(page, button('Games as White'), 1500);
     });
     await close();
     await film();
@@ -238,18 +232,19 @@ const parts = {
     return errors;
   },
 
-  async progress() {
+  /** The list, while its games are analysed. */
+  async games() {
     const { page, errors, close } = await openApp(PC, {
       player: PLAYER,
       saved,
-      storageState: await analysed(),
       deviceScaleFactor: 1.5,
     });
-    await page.goto(`${URL_BASE}/progress`);
-    await analyseAll(page);
+    await page.goto(URL_BASE);
+    await page.getByRole('button', { name: /^Analyse \d+ games?$/ }).click();
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(300);
-    await save(page, 'progress');
+    await page.locator('.cl-batch strong', { hasText: /^5 / }).waitFor({ timeout: 100_000 });
+    await page.waitForTimeout(600);
+    await save(page, 'games');
     await close();
     return errors;
   },

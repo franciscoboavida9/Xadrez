@@ -1,10 +1,10 @@
-# Handoff (updated 28 December 2026)
+# Handoff (updated 29 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
 **What this is:** Xadrez, a simple MVP, on `main`. One page: board on the left, one panel on the right with
-three steps (my games or Progress, summary, review). Everything else is on `parked/extra-features` and listed in
-`BACKLOG.md`. It is live on
+three steps (my games, summary, review). Everything else is on `parked/extra-features` and `parked/progress`, and listed
+in `BACKLOG.md`. It is live on
 https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Until 29 December it was
 `chess-review-two-blue.vercel.app`, which now leads there; games saved in a browser under that address stayed behind.
 
@@ -17,15 +17,12 @@ https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Unti
   final review; only in a pasted game without ratings it follows a moment later.
 - The game list by day, with symbols for the time control and the result, pictures, flags, and the accuracy
   where it is known (21 December).
-- Two tabs, **Games** (`/`) and **Progress** (`/progress`), on top of the panel, or at the bottom of a phone
-  (25 December). `library/left.ts` remembers the tab, the filters and the scroll position for the way back from a
-  game.
-- Progress (25 December): "Analyse N games" for the games of the list, accuracy and estimated Elo with a chart, and the
-  five worst blunders, at most one of each game. A blunder opens its game at that move (`/game/<id>?ply=<ply>`), and
-  back leads to Progress. One blunder at a time is "for now": `library/Blunders.tsx` can be replaced alone.
-- Filters above both tabs: one button per time control (22 December), and a fifth that opens colour and opening
+- "Analyse N" under the list (29 December): the games of the list that are not analysed yet, in the background. Until then it
+  was in a second tab, Progress, which was taken out: the app is for reviewing games.
+- Filters above the list: one button per time control (22 December), and a fifth that opens colour and opening
   (25 December). Pressing an active one shows all games again. With a filter on, "Load more" goes back month by month
   until it finds a game that fits. Openings are grouped by the first part of their name (`openingGroup`).
+  `library/left.ts` remembers the filters and the scroll position for the way back from a game.
 - The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
   the username are in the settings, with one Save button.
 - Two panels in the review, as tabs (24 December). **Review**: Explain plays the moves that punish a mistake or
@@ -36,7 +33,8 @@ https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Unti
   has the rules, `review/answer.ts` what may be told while the line is off, `DESIGN.md` how it looks.
 - Arrows and marked squares with the right mouse button, only with a mouse (25 December).
 - The review is a step in the browser's history (26 December): back leads to the summary, forward to the same move, and a
-  refresh stays in the review, at the first move. A blunder opened from Progress has no summary in between.
+  refresh stays in the review, at the first move. An address with
+  `?ply=<ply>` opens the review at that move, without a summary in between; only `readme-shots.ts` uses it.
 - The app opens and analyses without internet (25 December), see below.
 - Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the
   window without scrolling. Same components, below 1024 px (`useStacked`, and the end of `app.css`). `DESIGN.md` has
@@ -92,7 +90,7 @@ The UI keeps improving, and a backend may come later. Ask what to start with.
 
 1. UI improvements. Board and pieces stay as they are.
 2. Backend: nothing decided. The app has no server today, and saved games live in one browser only.
-3. "Saved for later" at the top of `BACKLOG.md`: engine settings, next key moment. Then decide
+3. "Saved for later" at the top of `BACKLOG.md`: engine settings. Then decide
    what else comes back from there.
 
 What could still make the numbers better is under "Not done" in `CALIBRATION.md`.
@@ -114,14 +112,11 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   waits in the queue. They are gone when the game is closed.
 - Leaving a game or a position stops its search at once. A search that was cut off throws, so half a result is
   never saved.
-- **Many games in the background** (`analysis/queue.ts`, the button in Progress): one after the other with half of the
+- **Many games in the background** (`analysis/queue.ts`, the button under the list): one after the other with half of the
   engines and no first look. A game that is opened gets all engines first. The queue is gone when the page is
   closed, but its results are not: a half-finished game carries on when it is added again.
-- **The numbers of many games** (`library/results.ts`): accuracy, Elo and worst blunder of every analysed game, from the
-  same `reviewGame` and `estimateElo` as the summary. That takes about 25 ms for each game, so a worker does it, once:
-  300 games took about 7 s and 0.5 s on the next visit, 3,000 took 76 s and 0.8 s (26 December). Without ratings
-  nothing is saved until the rating model is done. They cover all analysed games saved here, not only the
-  loaded months, and only those of the current Fast or Deep. `library/trend.ts` has the averages.
+- **The accuracies in the list** (`library/results.ts`) come from the same `reviewGame` as the summary. That takes about
+  25 ms for each game, so a worker does it, once, and saves them. They are those of the current Fast or Deep.
 - The review has no MultiPV: it costs more and did not make the labels better. The second-best move is searched
   only where it decides between Best, Great and Brilliant.
 - **Elo:** how well a player played in this game: their real rating, moved by the accuracy (`gameElo` in
@@ -146,7 +141,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - Maia-3's results are saved apart from the engine's, keyed by the model and its settings
   (`MAIA_KEY`), so Fast/Deep share them.
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
-- The numbers for the list and Progress are saved in `results` with the name of the worker's file, which changes with any
+- The numbers for the list are saved in `results` with the name of the worker's file, which changes with any
   code or book in it: then they are worked out again. The development server does that on every visit.
 - Pasted games open directly but are not in the list.
 - Several tabs: a game or analysis saved in one shows in the others (`BroadcastChannel` in `storage/indexeddb.ts`). Settings

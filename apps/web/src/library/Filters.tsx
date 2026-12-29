@@ -35,7 +35,7 @@ export function Filters({
 }) {
   const [open, setOpen] = useState(false);
   const { speed, color, opening } = filter;
-  // Progress knows openings of months that are not in the list yet.
+  // Until the list is loaded, the chosen one is not among its openings.
   const choices = !opening || openings.includes(opening) ? openings : [opening, ...openings];
   return (
     <>

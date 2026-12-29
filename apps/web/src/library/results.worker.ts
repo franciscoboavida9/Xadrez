@@ -1,6 +1,6 @@
 import type { OpeningBook } from '@chess-review/core';
 import { GameStore } from '../storage/indexeddb';
-import { eloPending, resultOf, type GameNumbers } from './result';
+import { resultOf, type GameNumbers } from './result';
 
 /** Games whose results the page wants, by analysis key. */
 export interface ResultsRequest {
@@ -25,14 +25,10 @@ const loadBook = () =>
   ));
 
 async function workOut(key: string, id: string, rules: string): Promise<GameNumbers | null> {
-  const [record, analysis, rating] = await Promise.all([
-    store.getGame(id),
-    store.getAnalysis(key),
-    store.getRating(id),
-  ]);
+  const [record, analysis] = await Promise.all([store.getGame(id), store.getAnalysis(key)]);
   if (!record || !analysis) return null;
-  const result = resultOf(record.pgn, analysis.evals, await loadBook(), rating?.maia ?? null);
-  if (!eloPending(result)) await store.putResult({ key, rules, result });
+  const result = resultOf(record.pgn, analysis.evals, await loadBook());
+  await store.putResult({ key, rules, result });
   return result;
 }
 

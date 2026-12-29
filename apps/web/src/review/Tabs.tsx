@@ -7,23 +7,21 @@ export interface Tab<T> {
   icon: IconName;
 }
 
-/** Tabs in the bar on top of the panel, or at the bottom of a phone. */
+/** Tabs in the bar on top of the panel. */
 export function Tabs<T extends string>({
   tabs,
   selected,
   onSelect,
   busy,
-  className = 'cl-tabs',
 }: {
   tabs: readonly Tab<T>[];
   selected: T;
   onSelect: (name: T) => void;
   /** Stands in a tab instead of its name. */
   busy?: Partial<Record<T, ReactNode>>;
-  className?: string;
 }) {
   return (
-    <div className={className} role="tablist">
+    <div className="cl-tabs" role="tablist">
       {tabs.map(({ name, label, icon }) => (
         <button
           key={name}

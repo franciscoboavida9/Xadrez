@@ -24,8 +24,8 @@ Read these when the task touches them:
 - No explanatory text or badges in the UI. A control shows by itself that it worked (Save → Saved).
 - New assets must be open-licensed, with their credit in `CREDITS.md`.
 - When something here or in `docs/` stops being true, change it in the same branch.
-- When a visible feature is added, changed or removed, update `README.md` in the same branch: the text, and the images
-  and film that show it (`npx tsx scripts/readme-shots.ts <part>`). A new tab needs a new image, and a place in the film.
+- When a visible feature is added, changed or removed, update the text of `README.md` in the same branch. Its images and
+  film (`npx tsx scripts/readme-shots.ts <part>`) only when asked: they cost too much to redo every time.
 - The names of real opponents never go into a file or an image. The README shows games of famous players only.
 
 ## Checks before pushing
