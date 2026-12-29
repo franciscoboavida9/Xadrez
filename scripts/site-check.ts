@@ -46,7 +46,7 @@ const { page, errors, close } = await openApp(undefined, { player: PLAYER, saved
 let step = 'the game list';
 try {
   await page.goto('http://localhost:5194');
-  await page.locator('a[href="/game/site-check"]').click({ timeout: 20_000 });
+  await page.locator('a[href="/game/site-check"] .cl-outcome').click({ timeout: 20_000 });
   step = 'the analysis';
   const start = page.getByRole('button', { name: 'Start Review' });
   // GitHub's computers are slow.
