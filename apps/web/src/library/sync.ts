@@ -166,15 +166,16 @@ async function savedMonths(user: string): Promise<Map<string, MonthRecord>> {
 
 /**
  * Brings the saved games up to date. Usually that is one request, for the current month; months
- * missed since the last visit are filled in too. Returns the number of new games.
+ * missed since the last visit are filled in too, until `wanted` says no. Returns the number of new
+ * games.
  */
-export async function syncRecent(username: string): Promise<number> {
+export async function syncRecent(username: string, wanted = () => true): Promise<number> {
   const user = userOf(username);
   const saved = await savedMonths(user);
   const current = monthOf(Date.now());
   const oldest = [...saved.keys(), current].sort()[0]!;
   let added = 0;
-  for (let month = current; month >= oldest; month = shiftMonth(month, -1))
+  for (let month = current; month >= oldest && wanted(); month = shiftMonth(month, -1))
     if (!saved.get(month)?.complete) added += await fetchMonth(user, month, saved.get(month));
   return added;
 }

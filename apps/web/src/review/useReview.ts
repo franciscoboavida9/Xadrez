@@ -58,6 +58,12 @@ export function useReview(data: ReviewData, from: number | null) {
   const navigate = useNavigate();
   const screen = from || start !== null ? 'review' : 'summary';
   const [reached, setPlace] = useState(() => toGame(game, START, start ?? from ?? 1));
+  /** Opened at the summary, and then forward to a review that was left at a move. */
+  const [opened, setOpened] = useState(start !== null);
+  if (start !== null && !opened) {
+    setOpened(true);
+    if (start !== 1) setPlace(toGame(game, START, start));
+  }
   const place = screen === 'review' ? reached : START;
   /** A second tap comes before the screen has changed, and would go one step too far. */
   const leaving = useRef(false);

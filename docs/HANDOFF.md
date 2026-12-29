@@ -25,7 +25,8 @@ https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Unti
   `library/left.ts` remembers the filters and the scroll position of each player's list for the way back.
 - A page for every player, `/player/<name>` (29 December): the same list with their games. A click on a name leads there,
   and on the user's own name to `/`. The username in the settings stays. A game opened there has `?player=<name>` in its
-  address and is seen from that side. Their games are saved like the user's own.
+  address and is seen from that side. Their games are saved like the user's own. Leaving a list stops its sync,
+  and after a refusal by chess.com the page of another player asks for no games for 15 minutes.
 - The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
   the username are in the settings, with one Save button.
 - Two panels in the review, as tabs (24 December). **Review**: Explain plays the moves that punish a mistake or

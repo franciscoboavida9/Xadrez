@@ -285,6 +285,8 @@
 }
 .cl-game-name .cl-name {
   pointer-events: auto;
+  /* Outside it would be cut off. */
+  outline-offset: -3px;
 }
 .cl-game-name > strong {
   overflow: hidden;

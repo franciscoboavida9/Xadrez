@@ -106,7 +106,9 @@ describe('coming back', () => {
     wait(14 * MINUTE);
     jobs.visit.since = Date.now();
     expect(jobs.mayCheck()).toBe(false);
+    expect(jobs.refusal()).toBeInstanceOf(ChessComError);
     wait(MINUTE);
+    expect(jobs.refusal()).toBeNull();
     expect(jobs.mayCheck()).toBe(true);
   });
 

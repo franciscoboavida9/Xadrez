@@ -5,7 +5,7 @@ import { BackToGames, PanelHead } from '../review/PanelHead';
 import { Avatar, Flag, PlayerLink } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
 import type { ByColor } from '@chess-review/core';
-import { useSettings } from '../settings';
+import { getSettings, useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import type { GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
@@ -24,7 +24,7 @@ import {
   type GameFilter,
 } from './games';
 import { Glyph } from './glyphs';
-import { checking, createJobs, mayCheck, onReturn, shared, visit } from './jobs';
+import { checking, createJobs, mayCheck, onReturn, refusal, shared, visit } from './jobs';
 import { leftOf } from './left';
 import { useProfile } from './profiles';
 import { useResults } from './results';
@@ -173,6 +173,16 @@ function useGames(username: string, filter: GameFilter) {
   const [hasMore, setHasMore] = useState(true);
   const [{ run, quietly }] = useState(() => createJobs(setStatus, setBusy));
 
+  /** Nobody waits for the requests of a list that is closed, and the next list waits behind them. */
+  const [{ isOpen, setIsOpen }] = useState(() => {
+    let open = false;
+    return { isOpen: () => open, setIsOpen: (now: boolean) => void (open = now) };
+  });
+  useEffect(() => {
+    setIsOpen(true);
+    return () => setIsOpen(false);
+  }, [setIsOpen]);
+
   /** When chess.com will have a newer answer, if a game may be missing. */
   const [again, setAgain] = useState<number | null>(null);
   const { sync, check } = useMemo(() => {
@@ -184,7 +194,8 @@ function useGames(username: string, filter: GameFilter) {
     const find = shared(async () => {
       const saved = await savedMonth(username);
       setOldest((month) => month ?? saved);
-      return (await checking(syncRecent(username))) + (await late(visit.since));
+      const added = await checking(syncRecent(username, isOpen));
+      return added + (isOpen() ? await late(visit.since) : 0);
     });
     const show = async (added: number) => {
       // Early in a month there may be nothing yet, so go back to the last one with games.
@@ -199,6 +210,13 @@ function useGames(username: string, filter: GameFilter) {
       run('Checking chess.com for new games…', async () => {
         // Who asks expects a game, like after coming back. A list of just now would have it.
         if (asked) visit.since = Math.max(visit.since, Date.now() - 30_000);
+        // Going from name to name must not go on asking after chess.com refused.
+        const refused = samePlayer(username, getSettings().username) ? null : refusal();
+        if (refused) {
+          const saved = await savedMonth(username);
+          setOldest((month) => month ?? saved);
+          throw refused;
+        }
         const added = await find();
         // That may have been a check from before.
         return show(added + (asked ? await late(visit.since) : 0));
@@ -207,7 +225,7 @@ function useGames(username: string, filter: GameFilter) {
       if (mayCheck()) await quietly(async () => show(await find()));
     };
     return { sync, check };
-  }, [username, run, quietly]);
+  }, [username, run, quietly, isOpen]);
   useEffect(() => {
     if (again === null) return;
     const timer = setTimeout(() => void (document.hidden || check()), again - Date.now());
@@ -324,6 +342,8 @@ const GameRow = memo(function GameRow({
           className="cl-game-open"
           aria-label={[
             opponent.name,
+            speed?.label,
+            formatTimeControl(game.timeControl),
             outcome !== 'unknown' && OUTCOME[outcome],
             accuracy ?? 'Review',
           ]
