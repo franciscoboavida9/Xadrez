@@ -1,9 +1,17 @@
 import { NO_FILTER, type GameFilter } from './games';
 
-/** Where the list was left, so coming back from a game shows the same place. */
-export const left = {
-  username: '',
-  oldest: null as string | null,
-  filter: NO_FILTER as GameFilter,
-  scroll: 0,
-};
+interface Left {
+  /** Oldest month shown, "yyyy/mm". */
+  oldest: string | null;
+  filter: GameFilter;
+  scroll: number;
+}
+const lists = new Map<string, Left>();
+
+/** Where a player's list was left, so coming back to it shows the same place. */
+export function leftOf(username: string): Left {
+  const key = username.toLowerCase();
+  const left = lists.get(key) ?? { oldest: null, filter: NO_FILTER, scroll: 0 };
+  lists.set(key, left);
+  return left;
+}

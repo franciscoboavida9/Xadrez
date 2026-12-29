@@ -61,7 +61,7 @@ export function Feedback({
         )}
         <p className="cl-reason">
           {looking
-            ? `${tried!.color === ctl.me ? 'You' : ctl.record[tried!.color].name} played ${tried!.san}.`
+            ? `${tried!.color === ctl.you ? 'You' : ctl.record[tried!.color].name} played ${tried!.san}.`
             : text}
         </p>
       </div>

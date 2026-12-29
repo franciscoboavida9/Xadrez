@@ -13,19 +13,21 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /** The whole app: the board on the left, one panel on the right. */
 export function App() {
-  const { id } = useParams();
+  const { id, name } = useParams();
   return (
     <main className="app">
-      <ErrorBoundary key={id ?? ''}>
-        {id ? <GamePanels key={id} id={id} /> : <Home />}
+      <ErrorBoundary key={id ?? name ?? ''}>
+        {id ? <GamePanels key={id} id={id} /> : <Home visited={name} />}
       </ErrorBoundary>
     </main>
   );
 }
 
 /** Before a game is picked: the list of games next to an untouched board. */
-function Home() {
-  const { username } = useSettings();
+function Home({ visited }: { visited: string | undefined }) {
+  const settings = useSettings();
+  /** Whose games. */
+  const username = visited ?? settings.username;
   const bar = { rating: null, seconds: null, toMove: false };
   return (
     <>

@@ -238,7 +238,7 @@ async function withoutInternet(page: Page) {
   await page.getByText(/Could not sync/).waitFor();
   check('offline: the list, and the message', true);
   const start = Date.now();
-  await page.locator(`a[href="/game/${uuid}"]`).click();
+  await page.locator(`a[href="/game/${uuid}"] .cl-outcome`).click();
   await page.locator(DONE).waitFor({ timeout: 60_000 });
   check(`offline: a whole new analysis (${((Date.now() - start) / 1000).toFixed(1)} s)`, true);
   await page.reload();
@@ -302,7 +302,7 @@ async function update(old: Page) {
   check('and keeps waiting', (await workers(page)) === 'activated installed undefined');
 
   check('the old engine is gone from the server', !answer(b, engineOf(a)).file);
-  await old.locator(`a[href="/game/${uuid}"]`).click();
+  await old.locator(`a[href="/game/${uuid}"] .cl-outcome`).click();
   await old.getByRole('button', { name: 'Start Review' }).click();
   await old.getByRole('tab', { name: 'Analysis' }).click();
   await old.locator('.cl-engine-line').first().waitFor();

@@ -68,6 +68,15 @@ describe('syncRecent', () => {
     expect(requests).toEqual(['2026/12', '2026/11', '2026/10']);
   });
 
+  it('stops once nobody waits for it', async () => {
+    vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
+    await sync.syncRecent('Me');
+    requests.length = 0;
+    vi.setSystemTime(new Date('2026-12-13T12:00:00Z'));
+    await sync.syncRecent('Me', () => requests.length < 1);
+    expect(requests).toEqual(['2026/12']);
+  });
+
   it('asks again for the last month until the 4th, and then never', async () => {
     vi.setSystemTime(new Date('2026-11-30T12:00:00Z'));
     await sync.syncRecent('Me');

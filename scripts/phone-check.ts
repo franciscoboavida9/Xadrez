@@ -95,7 +95,8 @@ async function open(part: string, device: BrowserContextOptions) {
   const [width, height] = SIZES[0];
   const app = await openApp({ width, height }, { ...devices['iPhone 15'], ...device, engine });
   const { page } = app;
-  page.setDefaultTimeout(6000);
+  // The first sync alone takes 8 seconds in WebKit on Windows.
+  page.setDefaultTimeout(20_000);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 5 });
     // An iPhone scrolls past the end of a list when it is asked to. The browsers here stop at the end.

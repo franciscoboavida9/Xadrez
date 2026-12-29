@@ -3,11 +3,13 @@ import type { GameInfo } from '../storage';
 import {
   colorOf,
   formatTimeControl,
+  gamePath,
   matches,
   NO_FILTER,
   openingGroup,
   openingGroups,
   outcomeFor,
+  playerPath,
 } from './games';
 
 const game = (change: Partial<GameInfo> = {}) =>
@@ -81,5 +83,17 @@ describe('matches', () => {
     expect(matches(game({ timeClass: 'rapid' }), filter, 'me')).toBe(false);
     expect(matches(game({ opening: 'Slav Defense' }), filter, 'me')).toBe(false);
     expect(matches(game({ opening: null }), filter, 'me')).toBe(false);
+  });
+});
+
+describe('the pages of players', () => {
+  it("leads to the player's games, and for the user to the start page", () => {
+    expect(playerPath('Some_One', 'me')).toBe('/player/Some_One');
+    expect(playerPath('ME', ' me ')).toBe('/');
+  });
+
+  it("keeps whose page a game was opened from, except the user's own", () => {
+    expect(gamePath('1', 'Some_One', 'me')).toBe('/game/1?player=Some_One');
+    expect(gamePath('1', 'Me', 'me')).toBe('/game/1');
   });
 });

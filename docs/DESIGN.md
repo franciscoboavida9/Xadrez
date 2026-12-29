@@ -14,6 +14,11 @@ fits without scrolling from 650px of window height, also with a row for Brillian
 In the game list, the status is one line without the username, so the list does not jump when it changes. A filter
 without games says "No games". The green buttons keep white text: darker ones were shown and turned down (26 December).
 
+**Names lead to that player's games** (29 December), without a button or a mark: they are underlined under the mouse. In
+the list only on the PC, because on a phone a finger would hit them by accident; there the names in the summary do it. Names
+in pasted games do nothing. On another player's page their name is the title, and the back arrow, straight to the user's own
+games, stands in the place of Sync.
+
 ## What it should feel like
 
 Lichess's review has tiny accuracy numbers, and everything in it is cramped. The visual style to aim for is chess.com's
