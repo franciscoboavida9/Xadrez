@@ -8,6 +8,7 @@ export const CLASS_LABEL: Record<Classification, string> = {
   excellent: 'Excellent',
   good: 'Good',
   book: 'Book',
+  forced: 'Forced',
   inaccuracy: 'Inaccuracy',
   mistake: 'Mistake',
   miss: 'Miss',
@@ -19,6 +20,7 @@ export const MARKED = new Set<Classification>([
   'brilliant',
   'great',
   'best',
+  'forced',
   'inaccuracy',
   'mistake',
   'miss',
@@ -59,6 +61,7 @@ const SYMBOL: Record<Classification, ReactNode> = {
   book: (
     <path d="M4.7 7c2.3-.9 4.7-.7 6.7.6v10.2c-2-1.2-4.4-1.4-6.7-.6zM19.3 7c-2.3-.9-4.7-.7-6.7.6v10.2c2-1.2 4.4-1.4 6.7-.6z" />
   ),
+  forced: <path d="M5 10.1h6.6V6l7.6 6-7.6 6v-4.1H5z" />,
   inaccuracy: [question(8.7), exclamation(15.8)],
   mistake: question(12),
   miss: (

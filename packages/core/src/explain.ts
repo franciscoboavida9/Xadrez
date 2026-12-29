@@ -104,6 +104,7 @@ function reasonsFor(classification: Classification, input: Input): Reason[] {
     brilliant: () => [from('played', mover)],
     great: () => [from('played', mover), from('other', opponent)],
     best: () => [from('played', mover)],
+    forced: () => [from('played', mover)],
     excellent: () => [from('best', mover)],
     good: () => [from('best', mover)],
     inaccuracy: () => [from('played', opponent), from('best', mover)],
@@ -172,6 +173,8 @@ function explain(
   switch (classification) {
     case 'book':
       return 'Book move.';
+    case 'forced':
+      return 'Forced move.';
     case 'brilliant': {
       const sacrifice = sacrificeOf(input.move);
       const piece = sacrifice ? PIECE_NAME[sacrifice.piece] : 'material';

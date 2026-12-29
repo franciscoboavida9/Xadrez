@@ -133,7 +133,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   in the games it was calibrated on first are below that. Maia-3 tells lower ratings apart (the app asks it at 400 to 2800) and
   runs in the browser, so there is no server.
 - **Accuracy** (`accuracy.ts`) and the labels come from the same loss per move. Forced moves count in
-  neither the accuracy nor the label totals. Changing the labels' search means fitting the accuracy
+  neither the accuracy nor the label totals, and have a label of their own (29 December). Changing the labels' search means fitting the accuracy
   and the Elo again: `fit-accuracy.ts` prints its three constants, then `fit-elo.ts` the Elo's six.
 - chess.com also adjusts its labels to the player's rating, so ours will not always match.
 

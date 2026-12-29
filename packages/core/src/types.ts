@@ -69,6 +69,7 @@ export const CLASSIFICATIONS = [
   'excellent',
   'good',
   'book',
+  'forced',
   'inaccuracy',
   'mistake',
   'miss',
