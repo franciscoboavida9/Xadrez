@@ -165,7 +165,12 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   reached. Leave it that way for as long as someone may still have the old one. Do not use a Vercel rollback for this,
   or delete `sw.js`: a build from before has no `sw.js`, and browsers then keep the worker they have.
 - **After it goes live,** look at the headers on the real site (`curl -sI`): `/sw.js` must be JavaScript with
-  `max-age=0`, and the `.js` and `.wasm` in `/engine/…` (names in `sw.js`) `immutable`.
+  `max-age=0`, and the `.js` and `.wasm` in `/engine/…` (names in `sw.js`) `max-age=300`.
+- **Never a long `Cache-Control` in `vercel.json`:** Vercel sends it with a 404 too. It was a year until 29 December, and
+  whoever opened the site in the middle of a deploy could keep a blank page. After the first visit the service worker
+  has the files anyway.
+- With all site data blocked the app opens too (`storage/local.ts`; `site-check.ts` tests it). Chromium then still reviews
+  games, Brave refuses the database, and the app says so.
 - `scripts/offline-check.ts` goes through all of this with production builds, in about 45 seconds. Run it after
   changing `sw.js`, `vite.config.ts` or `vercel.json`.
   Not with `webkit`: there the service worker gets past the saved games and asks the real chess.com. The other scripts

@@ -65,7 +65,7 @@ async function openFile(request) {
   const saved = await caches.match(request, { ignoreSearch: true, ignoreVary: true });
   if (saved) return saved;
   if (!BUILD.later.includes(new URL(request.url).pathname)) return fetch(request);
-  // The browser's own cache may still have one from before, for a month.
+  // The browser's own cache may still have one from before.
   const response = await fetch(request, { cache: 'no-cache' });
   if (response.ok) {
     const copy = response.clone();

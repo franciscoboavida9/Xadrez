@@ -67,6 +67,21 @@ try {
   if (await alert.count()) errors.push(`The page says: ${await alert.first().innerText()}`);
 }
 await close();
+
+// A browser that blocks the site's data throws on every use of localStorage. The page was blank once because of it.
+const blocked = await openApp(undefined, { player: PLAYER, saved: [game] });
+await blocked.page.addInitScript(`
+  Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); },
+  });
+`);
+await blocked.page.goto('http://localhost:5194');
+await blocked.page
+  .getByRole('button', { name: 'Or paste a PGN' })
+  .waitFor({ timeout: 10_000 })
+  .catch((error) => errors.push(`With blocked site data the page is blank: ${String(error)}`));
+errors.push(...blocked.errors);
+await blocked.close();
 await server.close();
 console.log(errors.length ? errors.join('\n') : 'The site opens, analyses and reviews a game.');
 process.exit(errors.length ? 1 : 0);

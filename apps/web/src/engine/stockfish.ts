@@ -6,6 +6,7 @@ import {
   type Strength,
   type UciTransport,
 } from '@chess-review/core';
+import { remember, remembered } from '../storage/local';
 
 /** Set by vite.config.ts, which copies the engine. */
 const ENGINE_URL: string = import.meta.env['VITE_ENGINE_URL'];
@@ -35,11 +36,11 @@ export const CORES = navigator.hardwareConcurrency || 4;
  */
 export const IS_PHONE = (() => {
   const key = 'chess-review-device';
-  const saved = localStorage.getItem(key);
+  const saved = remembered(key);
   if (saved) return saved === 'phone';
   const phone =
     matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 720;
-  localStorage.setItem(key, phone ? 'phone' : 'computer');
+  remember(key, phone ? 'phone' : 'computer');
   return phone;
 })();
 
