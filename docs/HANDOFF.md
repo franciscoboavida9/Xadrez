@@ -55,8 +55,7 @@ position. They were chosen on those 63 games and gained nothing on 21 new ones (
 The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
 Lichess.
 
-Everything is verified before it is called done. Branches are pushed, then reviewed and merged by the owner: never open
-or merge a PR, and ask before deploying.
+Everything is verified before it is called done. `CLAUDE.md` says what may be merged without asking.
 
 ## State
 
