@@ -19,14 +19,14 @@ See where a game was won and lost. In the browser, with no server and no account
 </p>
 
 <p align="center">
-  <a href="https://chess-review-two-blue.vercel.app/"><b>Open the app</b></a> ·
+  <a href="https://xadrez-review.vercel.app/"><b>Open the app</b></a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#how-good-are-the-numbers">How good are the numbers?</a> ·
   <a href="#run-it">Run it</a>
 </p>
 
 <p align="center">
-  <a href="https://chess-review-two-blue.vercel.app/"><img src="docs/images/film.webp" alt="A tour of the app: a game is analysed in seconds, its blunder explained and retried, then the analysis and Progress" width="100%"></a>
+  <a href="https://xadrez-review.vercel.app/"><img src="docs/images/film.webp" alt="A tour of the app: a game is analysed in seconds, its blunder explained and retried, then the analysis and Progress" width="100%"></a>
 </p>
 
 <table>

@@ -5,7 +5,7 @@ import { updateSettings, useSettings } from '../settings';
 import { addPgn } from './sync';
 
 /** The licence (AGPL-3.0) asks that everyone using the app can get its code. */
-const SOURCE = 'https://github.com/franciscoboavida9/chess-review';
+const SOURCE = 'https://github.com/franciscoboavida9/Xadrez';
 
 const STRENGTH_LABEL: Record<Strength, string> = {
   fast: 'Fast',

@@ -5,7 +5,8 @@
 **What this is:** Xadrez, a simple MVP, on `main`. One page: board on the left, one panel on the right with
 three steps (my games or Progress, summary, review). Everything else is on `parked/extra-features` and listed in
 `BACKLOG.md`. It is live on
-https://chess-review-two-blue.vercel.app/, and Vercel deploys every push to `main`.
+https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Until 29 December it was
+`chess-review-two-blue.vercel.app`, which now leads there; games saved in a browser under that address stayed behind.
 
 **What is in it,** all merged:
 
