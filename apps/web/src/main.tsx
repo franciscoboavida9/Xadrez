@@ -15,6 +15,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter useTransitions={false}>
       <Routes>
         <Route path="/game/:id" element={<App />} />
+        <Route path="/player/:name" element={<App />} />
         <Route path="*" element={<App />} />
       </Routes>
     </BrowserRouter>

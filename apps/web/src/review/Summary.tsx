@@ -12,16 +12,17 @@ import { ClassIcon, classColor, CLASS_LABEL, summaryClasses } from './classes';
 import { EvalGraph } from './EvalGraph';
 import { Icon } from './icons';
 import { BackToGames, PanelHead } from './PanelHead';
-import { Avatar } from './PlayerBar';
+import { Avatar, PlayerLink } from './PlayerBar';
 import type { ReviewController } from './useReview';
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function resultTitle({ record, me }: ReviewController): string {
+function resultTitle({ record, me, you }: ReviewController): string {
   if (record.result === '*') return 'Unfinished game';
   if (record.result === '1/2-1/2') return 'Draw';
   const winner: Color = record.result === '1-0' ? 'white' : 'black';
-  if (me) return winner === me ? 'You won' : 'You lost';
+  if (you) return winner === you ? 'You won' : 'You lost';
+  if (me) return `${record[winner].name} won`;
   return winner === 'white' ? 'White won' : 'Black won';
 }
 
@@ -183,7 +184,13 @@ function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
   const profile = useProfile(name, ctl.lookUp);
   return (
     <div className="cl-player">
-      <strong title={name}>{name}</strong>
+      {ctl.linked ? (
+        <PlayerLink name={name}>
+          <strong title={name}>{name}</strong>
+        </PlayerLink>
+      ) : (
+        <strong title={name}>{name}</strong>
+      )}
       <span className="cl-avatar" data-won={won}>
         <Avatar url={profile?.avatar ?? null} size="100%" />
       </span>

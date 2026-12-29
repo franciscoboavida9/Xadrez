@@ -36,7 +36,7 @@ See where a game was won and lost. In the browser, with no server and no account
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/summary.jpg" alt="Summary: accuracy, move labels and estimated Elo of both players" width="100%"><br><b>Summary</b><br><sub>Accuracy, labels from Brilliant to Blunder, and an estimated Elo.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/games.jpg" alt="The game list, with the accuracy of the games that are analysed already" width="100%"><br><b>My games</b><br><sub>All your games in one list, and many of them analysed in the background.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/games.jpg" alt="The game list, with the accuracy of the games that are analysed already" width="100%"><br><b>My games</b><br><sub>All your games in one list, and many of them analysed in the background. A click on a name shows that player's games.</sub></td>
 </tr>
 </table>
 

@@ -22,7 +22,10 @@ https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Unti
 - Filters above the list: one button per time control (22 December), and a fifth that opens colour and opening
   (25 December). Pressing an active one shows all games again. With a filter on, "Load more" goes back month by month
   until it finds a game that fits. Openings are grouped by the first part of their name (`openingGroup`).
-  `library/left.ts` remembers the filters and the scroll position for the way back from a game.
+  `library/left.ts` remembers the filters and the scroll position of each player's list for the way back.
+- A page for every player, `/player/<name>` (29 December): the same list with their games. A click on a name leads there,
+  and on the user's own name to `/`. The username in the settings stays. A game opened there has `?player=<name>` in its
+  address and is seen from that side. Their games are saved like the user's own.
 - The summary with names, avatars and accuracy together, and a green edge for the winner. Fast or Deep and
   the username are in the settings, with one Save button.
 - Two panels in the review, as tabs (24 December). **Review**: Explain plays the moves that punish a mistake or
@@ -33,7 +36,8 @@ https://xadrez-review.vercel.app/, and Vercel deploys every push to `main`. Unti
   has the rules, `review/answer.ts` what may be told while the line is off, `DESIGN.md` how it looks.
 - Arrows and marked squares with the right mouse button, only with a mouse (25 December).
 - The review is a step in the browser's history (26 December): back leads to the summary, forward to the same move, and a
-  refresh stays in the review, at the first move. An address with
+  refresh stays in the review, at the first move. Only when a name is clicked the move is kept in the history, so back leads to
+  the same one. An address with
   `?ply=<ply>` opens the review at that move, without a summary in between; only `readme-shots.ts` uses it.
 - The app opens and analyses without internet (25 December), see below.
 - Phones have screens of their own (24 December): loading with a percentage, the summary, and a review that fits the

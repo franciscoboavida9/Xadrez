@@ -222,13 +222,30 @@
 }
 .cl-game {
   --list-avatar: 40px;
+  --side: 16px;
   display: grid;
-  grid-template-columns: 44px auto minmax(0, 1fr) 20px 78px;
+  grid-template-columns: 44px var(--list-avatar) minmax(0, 1fr) 20px 78px;
   align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 8px 16px;
+  column-gap: 12px;
+  padding-inline: var(--side);
   border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+/* The whole row opens the game. Only the name, which lies on it, is a link of its own. */
+.cl-game-open {
+  display: grid;
+  grid-area: 1 / 1 / 2 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 59px;
+  margin-inline: calc(-1 * var(--side));
+  padding: 8px var(--side);
+}
+.cl-game-open > .cl-outcome {
+  grid-column: 4;
+}
+.cl-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .cl-game:hover {
   background: var(--move-hover);
@@ -258,10 +275,16 @@
   color: var(--c-great);
 }
 .cl-game-name {
+  z-index: 1;
   display: flex;
+  grid-area: 1 / 3;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  pointer-events: none;
+}
+.cl-game-name .cl-name {
+  pointer-events: auto;
 }
 .cl-game-name > strong {
   overflow: hidden;
@@ -510,7 +533,15 @@ textarea.cl-field {
   text-align: center;
   line-height: 1.35;
 }
+/* More to touch than to see. */
+.cl-player > .cl-name {
+  position: relative;
+  max-width: 100%;
+  margin-block: -13px;
+  padding-block: 13px;
+}
 .cl-player strong {
+  display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1082,11 +1113,13 @@ textarea.cl-field {
   }
   .cl-game {
     --list-avatar: 36px;
-    grid-template-columns: 40px auto minmax(0, 1fr) 20px 44px;
-    gap: 9px;
+    --side: 10px;
+    grid-template-columns: 40px var(--list-avatar) minmax(0, 1fr) 20px 44px;
+    column-gap: 9px;
+  }
+  .cl-game-open {
     /* As tall with an accuracy as with the button, so the list never shifts. */
-    min-height: 61px;
-    padding-inline: 10px;
+    min-height: 60px;
   }
   .cl-game-name {
     gap: 5px;

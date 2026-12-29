@@ -14,7 +14,7 @@ import {
 import { analysisKey, loadBook } from '../analysis/analyse';
 import { useAnalysis } from '../analysis/useAnalysis';
 import { useLineReview } from '../analysis/useLineReview';
-import { colorOf } from '../library/games';
+import { colorOf, samePlayer } from '../library/games';
 import { useLiveEval } from '../engine/useLiveEval';
 import { useSettings } from '../settings';
 import { useStacked } from '../stacked';
@@ -31,11 +31,15 @@ import { useReview, type OnBoard, type ReviewData } from './useReview';
 
 /**
  * Steps 2 and 3: loads one game, analyses it if needed, and shows its summary and review. With
- * `?ply=` in the address it goes straight to the review of that move.
+ * `?ply=` in the address it goes straight to the review of that move, and with `?player=` it is seen
+ * from that player's side.
  */
 export function GamePanels({ id }: { id: string }) {
   const { username, strength } = useSettings();
-  const from = Number(useSearchParams()[0].get('ply')) || null;
+  const [params] = useSearchParams();
+  const from = Number(params.get('ply')) || null;
+  /** Whose side the game is seen from: the user's, or that of the player whose page led here. */
+  const player = params.get('player') ?? username;
   const loaded = useStored(
     async () => {
       const [record, analysis, rating, book] = await Promise.all([
@@ -63,7 +67,8 @@ export function GamePanels({ id }: { id: string }) {
     if (!loaded?.record || !game) return null;
     const { record, analysis, book } = loaded;
     const rating = loaded.rating ?? finished?.rating;
-    const me = colorOf(record, username);
+    const me = colorOf(record, player);
+    const you = samePlayer(player, username) ? me : null;
     if (analysis) {
       const review = reviewGame(game, analysis.evals, book);
       // The rating model can still be busy after the engine; until it is done or has failed, the
@@ -83,6 +88,7 @@ export function GamePanels({ id }: { id: string }) {
         review,
         elo,
         me,
+        you,
         analysis: { done: true, whole: true, percent: 100 },
       };
     }
@@ -97,13 +103,14 @@ export function GamePanels({ id }: { id: string }) {
       review: reviewStart(game, known, book),
       elo: null,
       me,
+      you,
       analysis: {
         done: false,
         whole: known.length > game.moves.length,
         percent: live?.percent ?? 0,
       },
     };
-  }, [loaded, game, unrated, live, username, finished, error]);
+  }, [loaded, game, unrated, live, username, player, finished, error]);
 
   if (!loaded) return null;
   if (!data)
@@ -188,6 +195,7 @@ function Loaded({
       name={record[color].name}
       rating={record[color].rating}
       lookUp={ctl.lookUp}
+      onLeave={ctl.linked ? ctl.keepMove : undefined}
       seconds={clockAt(game, side?.start ?? ply, color)}
       toMove={toMove === color && (side !== null || ply < last)}
     />

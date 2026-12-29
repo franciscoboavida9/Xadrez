@@ -1,11 +1,21 @@
 import type { Color, TimeClass } from '@chess-review/core';
 import type { GameInfo } from '../storage';
 
+const lower = (name: string) => name.trim().toLowerCase();
+export const samePlayer = (a: string, b: string): boolean => lower(a) === lower(b);
+
+/** The page with a player's games. The user's own is the start page. */
+export const playerPath = (name: string, username: string): string =>
+  samePlayer(name, username) ? '/' : `/player/${encodeURIComponent(name)}`;
+
+/** A game's page, seen from the side of the player whose page leads there. */
+export const gamePath = (id: string, player: string, username: string): string =>
+  `/game/${id}${samePlayer(player, username) ? '' : `?player=${encodeURIComponent(player)}`}`;
+
 /** The colour `username` played, or null if they were not in this game. */
 export function colorOf(game: GameInfo, username: string): Color | null {
-  const me = username.trim().toLowerCase();
-  if (game.white.name.toLowerCase() === me) return 'white';
-  if (game.black.name.toLowerCase() === me) return 'black';
+  if (samePlayer(game.white.name, username)) return 'white';
+  if (samePlayer(game.black.name, username)) return 'black';
   return null;
 }
 

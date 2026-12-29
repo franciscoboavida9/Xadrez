@@ -27,8 +27,10 @@ export interface ReviewData {
   review: GameReview;
   /** Null until the analysis is done, and while the rating model is still busy after it. */
   elo: EloEstimate | null;
-  /** The colour I played, or null for games I was not part of. */
+  /** The colour of the player it is seen from, or null if they were not part of it. */
   me: Color | null;
+  /** The same if that is the user, and null in the games of others. */
+  you: Color | null;
   analysis: {
     done: boolean;
     /** Every move has a label, though a closer look may still change it. */
@@ -39,8 +41,6 @@ export interface ReviewData {
 }
 
 const AUTOPLAY_MS = 1100;
-/** What the history keeps with the review of a game. */
-const REVIEW = 'review';
 
 const stepOf = (place: Place) => (place.line ? place.at : place.ply);
 
@@ -52,10 +52,12 @@ const stepOf = (place: Place) => (place.line ? place.at : place.ply);
 export function useReview(data: ReviewData, from: number | null) {
   const { record, game, review, me } = data;
   const last = game.moves.length;
-  const { pathname, state } = useLocation();
+  const { pathname, search, state } = useLocation();
+  /** The review has the move it starts at in the browser's history, the summary has nothing. */
+  const start = typeof state === 'number' ? state : null;
   const navigate = useNavigate();
-  const screen = from || state === REVIEW ? 'review' : 'summary';
-  const [reached, setPlace] = useState(() => toGame(game, START, from ?? 1));
+  const screen = from || start !== null ? 'review' : 'summary';
+  const [reached, setPlace] = useState(() => toGame(game, START, start ?? from ?? 1));
   const place = screen === 'review' ? reached : START;
   /** A second tap comes before the screen has changed, and would go one step too far. */
   const leaving = useRef(false);
@@ -130,10 +132,15 @@ export function useReview(data: ReviewData, from: number | null) {
       once(() => {
         // Also out of a retry that was left with the browser's back.
         change((place) => ({ ...toGame(game, place, ply), retry: null }));
-        return navigate(pathname, { state: REVIEW });
+        // With whose side it is seen from. `?ply=` is never here: it has no summary.
+        return navigate(pathname + search, { state: 1 });
       }),
-    [change, game, once, navigate, pathname],
+    [change, game, once, navigate, pathname, search],
   );
+  /** Before another page: coming back then leads to the same move. */
+  const keepMove = () => {
+    if (screen === 'review') void navigate(pathname + search, { replace: true, state: ply });
+  };
   const startReview = () => openReview(1);
   const showSummary = () => once(() => navigate(-1));
 
@@ -192,6 +199,9 @@ export function useReview(data: ReviewData, from: number | null) {
     right: otherColor(base),
     /** Whether chess.com may know the players' pictures and countries. */
     lookUp: record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/')),
+    /** Whether the names lead to the players' games: in a pasted game they can be anybody's. */
+    linked: record.source === 'chesscom',
+    keepMove,
     screen,
     startReview,
     /** Null when the game was opened at a move: then the way back is where the user came from. */

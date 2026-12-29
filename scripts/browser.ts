@@ -81,14 +81,14 @@ export async function openApp(
   return { page, errors, close: () => browser.close() };
 }
 
-/** The list's link to a game. Loads older months until it is there, the way a person would. */
+/** Where to click to open a game of the list: not on the name, which can be a link of its own. Loads older months until it is there, the way a person would. */
 export async function linkTo(page: Page, id: string): Promise<Locator> {
   const link = page.locator(`a[href="/game/${id}"]`);
   while (!(await link.count())) {
     await page.getByRole('button', { name: 'Load more' }).click();
     await page.waitForTimeout(300);
   }
-  return link;
+  return link.locator('.cl-outcome');
 }
 
 /** The game that is timed: always the same blitz game of 40 moves a side. */
