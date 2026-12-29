@@ -43,7 +43,6 @@ Smaller things from that evaluation, also open:
 - With the keyboard, the focus is lost after Start Review and Best, because the button goes away or is turned off.
 - An accuracy that chess.com adds to a game later does not reach the list. It only matters for games not analysed here.
 - After a long break from playing, the sync asks chess.com for every empty month, once.
-- A browser that blocks all site data shows a blank page instead of an error (simulated).
 - After Best, "Analysing this move" shows for about 0.7 s: whether the move is Best, Great or Brilliant needs another search.
 
 ## Game list and statistics

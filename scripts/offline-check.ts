@@ -135,7 +135,12 @@ async function offline(): Promise<void> {
 
 const cacheOf = (path: string) => answer(a, path).headers['Cache-Control'] ?? '';
 check('sw.js is not cached', cacheOf('/sw.js').includes('max-age=0'), cacheOf('/sw.js'));
-check('the engine is cached', cacheOf(engineOf(a)).includes('immutable'), cacheOf(engineOf(a)));
+// Vercel sends the same header with a 404, so a long time would keep a page blank that was opened during a deploy.
+check(
+  'the engine is cached for minutes',
+  cacheOf(engineOf(a)) === 'public, max-age=300',
+  cacheOf(engineOf(a)),
+);
 check('a page is found at /game/x', Boolean(answer(a, '/game/x').file?.endsWith('index.html')));
 check('a missing sw.js is not a page', !rules.rewrites.some((r) => matches(r.source, '/sw.js')));
 
