@@ -26,7 +26,7 @@ See where a game was won and lost. In the browser, with no server and no account
 </p>
 
 <p align="center">
-  <a href="https://xadrez-review.vercel.app/"><img src="docs/images/film.webp" alt="A tour of the app: a game is analysed in seconds, its blunder explained and retried, then the analysis and Progress" width="100%"></a>
+  <a href="https://xadrez-review.vercel.app/"><img src="docs/images/film.webp" alt="A tour of the app: a game is analysed in seconds, its blunder explained and retried, then the analysis" width="100%"></a>
 </p>
 
 <table>
@@ -36,7 +36,7 @@ See where a game was won and lost. In the browser, with no server and no account
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/summary.jpg" alt="Summary: accuracy, move labels and estimated Elo of both players" width="100%"><br><b>Summary</b><br><sub>Accuracy, labels from Brilliant to Blunder, and an estimated Elo.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/progress.jpg" alt="Progress: accuracy over many games, and the worst blunders" width="100%"><br><b>Progress</b><br><sub>Many games analysed in the background, with your worst blunders.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/games.jpg" alt="The game list, with the accuracy of the games that are analysed already" width="100%"><br><b>My games</b><br><sub>All your games in one list, and many of them analysed in the background.</sub></td>
 </tr>
 </table>
 
@@ -58,7 +58,7 @@ flowchart LR
   B --> C[Real search<br/>150k nodes, or 500k in Deep]
   B -. on screen after about 1 s .-> D
   C --> D[Accuracy<br/>Move labels<br/>Estimated Elo]
-  D --> E[Summary, review<br/>and progress]
+  D --> E[Summary<br/>and review]
   C --> F[(IndexedDB)]
   F --> D
 ```
@@ -139,7 +139,7 @@ packages/core/   the chess logic, without any UI: PGN, engine protocol, accuracy
                  (thresholds in src/config.ts)
 apps/web/        the app (Vite, React)
   src/App.tsx      the page
-  src/library/     the game list, Progress and the sync with chess.com
+  src/library/     the game list and the sync with chess.com
   src/analysis/    running the engine over a game, or over many in the background
   src/engine/      Stockfish in web workers
   src/elo/         the rating model

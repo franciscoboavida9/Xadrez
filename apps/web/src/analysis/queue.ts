@@ -29,6 +29,16 @@ const EMPTY: QueueState = {
   paused: false,
 };
 
+/** Minutes until the queue is done. `first` is the guess, in seconds per game, before any is done. */
+export function minutesLeft(
+  { waiting, done, seconds }: Pick<QueueState, 'waiting' | 'done' | 'seconds'>,
+  first: number,
+): number {
+  // The guess counts as two games, so that a very short first one does not say much.
+  const each = (2 * first + seconds) / (2 + done);
+  return Math.max(1, Math.round((waiting.length * each) / 60));
+}
+
 /** After so many failures in a row it is the engine, not the games: the rest waits. */
 const MOST_FAILURES = 3;
 

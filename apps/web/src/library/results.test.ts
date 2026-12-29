@@ -21,7 +21,9 @@ class FakeWorker extends EventTarget {
 vi.stubGlobal('Worker', FakeWorker);
 vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-const numbers = (elo: number | null) => ({ elo: { white: elo, black: elo } }) as GameNumbers;
+const numbers = (accuracy: number): GameNumbers => ({
+  accuracy: { white: accuracy, black: accuracy },
+});
 let results: typeof import('./results');
 const ask = (...keys: string[]) => results.request(keys.map((key) => ({ key, id: key })));
 beforeEach(async () => {
@@ -34,29 +36,17 @@ it('asks once for each analysis', () => {
   ask('a', 'b');
   ask('a', 'b', 'c');
   const [worker] = FakeWorker.all;
-  worker!.answer([['a', numbers(800)]]);
+  worker!.answer([['a', numbers(80)]]);
   ask('a');
   expect(worker!.asked).toEqual([['a', 'b'], ['c']]);
-  expect(results.numbersOf('a')).toEqual(numbers(800));
+  expect(results.numbersOf('a')).toEqual(numbers(80));
   expect(results.numbersOf('b')).toBeUndefined();
-});
-
-it('asks again while an Elo waits for the rating model', () => {
-  ask('a');
-  const [worker] = FakeWorker.all;
-  worker!.answer([['a', numbers(null)]]);
-  ask('a');
-  // What is known stays on the screen meanwhile.
-  expect(results.numbersOf('a')).toEqual(numbers(null));
-  worker!.answer([['a', numbers(900)]]);
-  ask('a');
-  expect(worker!.asked).toEqual([['a'], ['a']]);
 });
 
 it('asks a new worker for the rest after the first one failed', () => {
   ask('a', 'b');
   const [first] = FakeWorker.all;
-  first!.answer([['a', numbers(800)]]);
+  first!.answer([['a', numbers(80)]]);
   first!.dispatchEvent(new Event('error'));
   expect(first!.terminate).toHaveBeenCalled();
   expect(results.numbersOf('b')).toBeNull();

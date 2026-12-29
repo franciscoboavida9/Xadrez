@@ -14,20 +14,16 @@ export function createJobs(setStatus: (status: string) => void, setBusy: (busy: 
   let working = false;
   let count = 0;
   return {
-    /** Returns the status of a failure, or null. */
-    async run(message: string, work: () => Promise<string>): Promise<string | null> {
-      if (working) return null;
+    async run(message: string, work: () => Promise<string>): Promise<void> {
+      if (working) return;
       working = true;
       count++;
       setBusy(true);
       setStatus(message);
       try {
         setStatus(await work());
-        return null;
       } catch (error) {
-        const status = `Could not sync: ${error instanceof Error ? error.message : String(error)}`;
-        setStatus(status);
-        return status;
+        setStatus(`Could not sync: ${error instanceof Error ? error.message : String(error)}`);
       } finally {
         working = false;
         setBusy(false);

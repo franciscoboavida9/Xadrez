@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import type { Color } from '@chess-review/core';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PgnForm, SettingsForm } from './library/forms';
 import { GameList } from './library/GameList';
-import type { WorstBlunder } from './library/trend';
 import { BoardPanel } from './review/Board';
 import { GamePanels } from './review/GamePanels';
 import { PanelHead } from './review/PanelHead';
@@ -25,49 +23,35 @@ export function App() {
   );
 }
 
-/** Before a game is picked: the list of games next to an untouched board, or one of the blunders. */
+/** Before a game is picked: the list of games next to an untouched board. */
 function Home() {
   const { username } = useSettings();
-  const [blunder, setBlunder] = useState<WorstBlunder | null>(null);
   const bar = { rating: null, seconds: null, toMove: false };
-  /** The players of the blunder's game, with the user at the bottom like in the review. */
-  const playerOf = (color: Color) => ({ ...bar, color, ...blunder!.game[color], lookUp: true });
   return (
     <>
       <div className="cl-board" data-hidden-on-phones>
         <BoardPanel
-          fen={blunder?.move.fenAfter ?? START}
-          orientation={blunder?.color ?? 'white'}
-          score={blunder?.score ?? { kind: 'cp', cp: 0 }}
-          move={blunder?.move ?? null}
-          type={blunder && 'blunder'}
+          fen={START}
+          orientation="white"
+          score={{ kind: 'cp', cp: 0 }}
+          move={null}
+          type={null}
           best={null}
-          bars={
-            blunder
-              ? {
-                  white: <PlayerBar {...playerOf('white')} />,
-                  black: <PlayerBar {...playerOf('black')} />,
-                }
-              : {
-                  white: (
-                    <PlayerBar
-                      {...bar}
-                      color="white"
-                      name={username || 'You'}
-                      lookUp={Boolean(username)}
-                    />
-                  ),
-                  black: <PlayerBar {...bar} color="black" name="Opponent" lookUp={false} />,
-                }
-          }
+          bars={{
+            white: (
+              <PlayerBar
+                {...bar}
+                color="white"
+                name={username || 'You'}
+                lookUp={Boolean(username)}
+              />
+            ),
+            black: <PlayerBar {...bar} color="black" name="Opponent" lookUp={false} />,
+          }}
         />
       </div>
       <div className="cl-side">
-        {username ? (
-          <GameList key={username} username={username} onBlunder={setBlunder} />
-        ) : (
-          <FirstVisit />
-        )}
+        {username ? <GameList key={username} username={username} /> : <FirstVisit />}
       </div>
     </>
   );

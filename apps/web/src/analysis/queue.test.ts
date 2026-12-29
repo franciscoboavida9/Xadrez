@@ -6,7 +6,7 @@ vi.mock('../settings', () => ({ getSettings: () => settings }));
 vi.mock('../engine/stockfish', () => ({ BACKGROUND_ENGINES: 2, IS_PHONE: false }));
 vi.mock('./analyse', () => ({ analyseGame: vi.fn() }));
 
-const { AnalysisQueue } = await import('./queue');
+const { AnalysisQueue, minutesLeft } = await import('./queue');
 
 /** Every start of an analysis, and how to end the one that runs. */
 let started: string[];
@@ -178,5 +178,21 @@ describe('the queue', () => {
     await finish();
     expect(state()).toBe('b [b] 1/2 failed []');
     expect(started).toEqual(['a', 'a deep', 'b deep']);
+  });
+});
+
+describe('minutesLeft', () => {
+  const left = (waiting: number, done: number, seconds: number) =>
+    minutesLeft({ waiting: Array<string>(waiting).fill(''), done, seconds }, 10);
+
+  it('starts with the guess and moves to what the games take', () => {
+    expect(left(60, 0, 0)).toBe(10);
+    expect(left(60, 28, 28 * 25)).toBe(24);
+    // One quick game hardly changes the guess.
+    expect(left(60, 1, 1)).toBe(7);
+  });
+
+  it('never says that no time is left', () => {
+    expect(left(1, 0, 0)).toBe(1);
   });
 });

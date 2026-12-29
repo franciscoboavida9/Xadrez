@@ -19,7 +19,6 @@ Left out on purpose when the Review and Analysis tabs were built. To be looked a
 - **Engine settings** in the analysis: how many lines (phone 1-3, PC 1-5), how deep (Quick, Normal, Deep: 1, 3 or 10M
   nodes, 3M is today's). Of two prototypes the one in the settings on the first page was the better one, but that
   page has to stay simple: look at it again another day (25 December).
-- **Next key moment**, a button: not now, next to Retry it could get cluttered (25 December). The parked branch has it.
 
 Decided against (25 December), so don't propose them again: a backup file, moving pieces with the keyboard,
 saving the lines you try.
@@ -34,12 +33,11 @@ worse, because the search before it sees a mate and the one after it does not (a
 calls it wrong too. A fix changes the label rules, so it needs new games as a test.
 
 Tried that day and not kept: another order of the search (3% at best), 12 engines instead of 11 (inside the spread), three
-workers for Progress (first visit 2 s instead of 7, every later one slower), a smaller hash. The numbers are in
+workers for the numbers of many games (first visit 2 s instead of 7, every later one slower), a smaller hash. The numbers are in
 `CALIBRATION.md`.
 
 Smaller things from that evaluation, also open:
 
-- A blunder opened from Progress, then a refresh: the back arrow leads to Games instead of Progress.
 - With the keyboard, the focus is lost after Start Review and Best, because the button goes away or is turned off.
 - An accuracy that chess.com adds to a game later does not reach the list. It only matters for games not analysed here.
 - After a long break from playing, the sync asks chess.com for every empty month, once.
@@ -47,21 +45,21 @@ Smaller things from that evaluation, also open:
 
 ## Game list and statistics
 
-Trend charts, worst blunders and analysing many games came back as the Progress tab (25 December).
+**Progress**, a tab with charts of the accuracy and the Elo and the worst blunders, was in the app from 25 to 29 December. It was
+taken out because the app is for reviewing games. All of it is on the branch **`parked/progress`**. Analysing many games
+stayed, in the game list.
 
-| Feature                           | State | Where on the parked branch                              |
-| --------------------------------- | ----- | ------------------------------------------------------- |
-| Elo of analysed games in the list | Works | `apps/web/src/library/LibraryPage.tsx` (`GameRow`)      |
-| "Load full history"               | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`       |
-| Backup export and import          | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts` |
+| Feature                  | State | Where on the parked branch                              |
+| ------------------------ | ----- | ------------------------------------------------------- |
+| "Load full history"      | Works | `apps/web/src/library/LibraryPage.tsx`, `sync.ts`       |
+| Backup export and import | Works | `apps/web/src/SettingsPage.tsx`, `storage/indexeddb.ts` |
 
 ## Review
 
-| Feature                                           | State                                  | Where on the parked branch                      |
-| ------------------------------------------------- | -------------------------------------- | ----------------------------------------------- |
-| "Next key moment" button                          | Works                                  | `apps/web/src/review/useReview.ts` (`keyPlies`) |
-| Design B, library: light, dashboard-like          | Works                                  | `apps/web/src/review/designs/library/`          |
-| Design C, maia: gradients, Elo as the hero number | Works; its font only exists on Windows | `apps/web/src/review/designs/maia/`             |
+| Feature                                           | State                                  | Where on the parked branch             |
+| ------------------------------------------------- | -------------------------------------- | -------------------------------------- |
+| Design B, library: light, dashboard-like          | Works                                  | `apps/web/src/review/designs/library/` |
+| Design C, maia: gradients, Elo as the hero number | Works; its font only exists on Windows | `apps/web/src/review/designs/maia/`    |
 
 ## Never built
 
@@ -69,6 +67,8 @@ Trend charts, worst blunders and analysing many games came back as the Progress 
 
 ## Looked at and rejected
 
+- "Next key moment", a button in the review, and the Elo of analysed games in the list (29 December). Don't propose them
+  again.
 - Saving the lines you try: it only complicates things (25 December). They are gone when the game is closed.
 - Preparing the newest game while the list is on screen: another game opened meanwhile took 18% longer
   (`CALIBRATION.md`).

@@ -164,20 +164,14 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
 
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.
 
-The tabs **Games** and **Progress** are in a bar at the bottom of the window, so "Load more" is at the end of the list
-instead of always in sight. A game has no such bar.
+The list scrolls with the page, so its buttons are at the end of it instead of always in sight.
 
-## Progress (25 December 2026)
+## Analyse many games (29 December 2026)
 
-Chosen from prototypes. From top to bottom:
+Chosen from three prototypes, over the line with the status and the bar on top:
 
-- **Analyse N games**, for the games of the list that are not analysed yet. While it runs the bar stands in its place,
-  with the count, the minutes left, pause and cancel, and the tab says "14 / 64". Nothing is there when all are done.
-  Before any game is analysed the button is green and alone.
-- The same filters as in Games.
-- **Accuracy** and **Estimated Elo**, the averages of the last 10 games, each with its change from 10 games before
-  (from 15 games on). The one that is pressed shows its chart: a dot for each game, a line for the average, and in the
-  Elo a grey line for the real rating. The mouse or a finger on it shows the game. Games that are too short for an Elo
-  are left out.
-- **Worst blunders**, one at a time and large: on the PC on the big board, on a phone on a board of its own. This one is
-  "for now".
+- **Analyse 14** stands between Load more and Paste PGN: the games of the list, with its filter, that are not analysed yet.
+  Without any it is gone.
+- While it runs, a row above the buttons has the count, a bar, the minutes left, pause and cancel. The accuracies come into
+  the list one by one.
+- On phones it is at the end of the list too, although that means scrolling: chosen knowing that.
