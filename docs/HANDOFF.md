@@ -142,7 +142,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - Saved analyses are keyed by the search (`searchKey` in `packages/core/src/evaluate.ts`). Changing a
   setting in `CONFIG.search` needs nothing more. Changing the code that searches, or the opening book,
   needs a higher `CONFIG.search.version`. Either way every game is analysed again when it is opened,
-  and `analyse.ts` redoes the calibration games that no longer match.
+  and `analyse.ts` redoes the calibration games that no longer match. The app deletes the analyses with an old key.
 - Maia-3's results are saved apart from the engine's, keyed by the model and its settings
   (`MAIA_KEY`), so Fast/Deep share them.
 - Saved data is in the browser database `chess-review-mvp`. The parked version uses `chess-review`.
@@ -196,7 +196,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - **It cannot be every game at once.** Simulated with 3,195 real games and a visit after each: about 80% are there at once,
   and about 35% of the bullet games in sessions of 5 or more. The rest wait 10 to 16 minutes (median), at most about 30.
 - Checks that nobody asked for come at most once a minute (except in a new visit), and not for 15 minutes after chess.com
-  refused one (403 or 429). An unfinished chess.com game cannot be pasted: help with a running game costs the account.
+  refused anything (403 or 429), pictures too. An unfinished chess.com game cannot be pasted: help with a running game costs the account.
 - **Settled on 27 December, don't start again:** 16 similar tools were looked at, and none gets every new game at once by an
   allowed way. A shortcut for the iPhone's Share button worked, but was taken out: it should be play, open the site and
   review, with no step in between.
@@ -205,7 +205,8 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
 - The list checks when it opens, when the user comes back to the page or its window, and once when a newer answer is due
   if a game may be missing. There is no check every minute: it only made chess.com hold an old list again. These checks
   show nothing until they succeed, and a failed one shows nothing at all.
-- Pictures get one try and 10 seconds, because games may be waiting behind them.
+- Pictures get one try and 10 seconds, because games may be waiting behind them. A saved one is asked for again after 30
+  days, and shows the next time.
 - Do not send any custom header (`If-None-Match`, for example): chess.com refuses it (403). The browser's
   own cache does that job, and unchanged months come back as 304.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the
@@ -227,7 +228,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   find other ones) and `analysed.jsonl` (needed to rebuild `split.json`).
 
 - `game-ratings.json` there cannot be made again either: 20 games with what the Elo formula said before anyone looked
-  them up on chess.com, and chess.com's numbers. `scripts/game-ratings.ts` has the result. `fit-elo.ts` uses these games
+  them up on chess.com, and chess.com's numbers. `CALIBRATION.md` has the result. `fit-elo.ts` uses these games
   since, so a new Elo formula needs other games as its test.
 
 ## Hosting and licence

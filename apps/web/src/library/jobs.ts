@@ -47,16 +47,21 @@ export const visit = { since: Date.now() };
 
 const CHECK_GAP_MS = 60_000;
 const REFUSED_MS = 15 * 60_000;
-/** The last check of the list, and until when chess.com is left alone after it refused one. */
+/** The last check of the list, and until when chess.com is left alone after it refused something. */
 const last = { check: 0, refusedUntil: 0, refusal: null as Error | null };
 
 /** Remembers a check, for `mayCheck`. */
-export async function checking<T>(work: Promise<T>): Promise<T> {
+export function checking<T>(work: Promise<T>): Promise<T> {
   last.check = Date.now();
+  return noting(work);
+}
+
+/** Remembers it when chess.com refuses this request, for `refusal` and `mayCheck`. */
+export async function noting<T>(work: Promise<T>): Promise<T> {
   try {
     return await work;
   } catch (error) {
-    if (error instanceof ChessComError && [403, 429].includes(error.status)) {
+    if (error instanceof ChessComError && error.refused) {
       last.refusedUntil = Date.now() + REFUSED_MS;
       last.refusal = error;
     }
@@ -64,7 +69,7 @@ export async function checking<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-/** What chess.com refused a check with, for as long as it is left alone. */
+/** What chess.com refused a request with, for as long as it is left alone. */
 export const refusal = (): Error | null => (Date.now() < last.refusedUntil ? last.refusal : null);
 
 /** Whether to check without being asked: not over and over, and not when chess.com has had enough. */

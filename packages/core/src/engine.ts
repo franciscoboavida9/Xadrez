@@ -80,6 +80,20 @@ export function terminalEval(position: string | Chess): EngineLine | null {
   return { score, pv: [], depth: 0 };
 }
 
+/**
+ * The same for a position of a game, by the game's first position and the moves since (UCI): draws by
+ * repetition count too.
+ */
+export function endOf({ fen, start, moves }: BoardPosition): EngineLine | null {
+  // Replaying a long game is slow, and only needed where the position can be there for the third
+  // time: after eight half-moves without a capture or a pawn move.
+  if (Number(fen.split(' ')[4]) < 8) return terminalEval(fen);
+  const chess = new Chess(start);
+  for (const uci of moves)
+    chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  return terminalEval(chess);
+}
+
 export class UciEngine {
   private listener: ((line: string) => void) | null = null;
   private fail: ((error: Error) => void) | null = null;
@@ -295,20 +309,13 @@ export interface BoardPosition {
 
 /** Searches the position on the board, and reports its best lines as they get deeper. */
 export async function followPosition(
-  { fen, start, moves }: BoardPosition,
+  position: BoardPosition,
   run: RunTask,
   { signal, ...budget }: { nodes: number; lines: number; signal: AbortSignal },
   onEval: (evaluation: PositionEval) => void,
 ): Promise<void> {
-  let position: string | Chess = fen;
-  // Replaying a long game is slow, and only needed where the position can be there for the third
-  // time: after eight half-moves without a capture or a pawn move.
-  if (Number(fen.split(' ')[4]) >= 8) {
-    position = new Chess(start);
-    for (const uci of moves)
-      position.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  }
-  const over = terminalEval(position);
+  const { fen, start, moves } = position;
+  const over = endOf(position);
   if (over) return onEval({ fen, lines: [over] });
   const onLines = (lines: PositionEval['lines']) => onEval({ fen, lines });
   await run((search) => search({ fen, history: { start, moves }, ...budget, onLines }), signal);

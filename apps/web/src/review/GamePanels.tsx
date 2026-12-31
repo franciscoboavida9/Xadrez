@@ -11,7 +11,8 @@ import {
   type Color,
   type PositionEval,
 } from '@chess-review/core';
-import { analysisKey, loadBook } from '../analysis/analyse';
+import { analysisKey } from '../analysis/analyse';
+import { loadBook } from '../analysis/book';
 import { useAnalysis } from '../analysis/useAnalysis';
 import { useLineReview } from '../analysis/useLineReview';
 import { colorOf, samePlayer } from '../library/games';

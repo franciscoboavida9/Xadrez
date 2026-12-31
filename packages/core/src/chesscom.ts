@@ -30,9 +30,17 @@ export class ChessComError extends Error {
     super(message);
     this.name = 'ChessComError';
   }
+
+  /** chess.com has had enough: ask for nothing that can wait. */
+  get refused(): boolean {
+    return this.status === 403 || this.status === 429;
+  }
 }
 
-type Job = () => Promise<void>;
+interface Job {
+  run: () => Promise<void>;
+  drop: (error: Error) => void;
+}
 
 export interface ChessComClientOptions {
   fetch?: typeof fetch;
@@ -160,9 +168,14 @@ export class ChessComClient {
     } = {},
   ): Promise<Answer<T>> {
     return new Promise((resolve, reject) => {
-      this.waiting[kind].push(() =>
-        this.request(url, retries, Math.min(this.timeoutMs, timeoutMs), read).then(resolve, reject),
-      );
+      this.waiting[kind].push({
+        run: () =>
+          this.request(url, retries, Math.min(this.timeoutMs, timeoutMs), read).then(
+            resolve,
+            reject,
+          ),
+        drop: reject,
+      });
       void this.drain();
     });
   }
@@ -171,7 +184,7 @@ export class ChessComClient {
     if (this.busy) return;
     this.busy = true;
     const { games, profiles } = this.waiting;
-    for (let job; (job = games.shift() ?? profiles.shift());) await job();
+    for (let job; (job = games.shift() ?? profiles.shift());) await job.run();
     this.busy = false;
   }
 
@@ -195,12 +208,15 @@ export class ChessComClient {
       const retryable = response.status === 429 || response.status >= 500;
       const retryAfter = Number(response.headers.get('retry-after'));
       if (!retryable || attempt >= retries || retryAfter > MAX_RETRY_AFTER) {
-        throw new ChessComError(
+        const error = new ChessComError(
           response.status === 404
             ? 'chess.com does not know this player or month.'
             : `chess.com answered with status ${response.status}.`,
           response.status,
         );
+        // The pictures that wait would be refused too.
+        if (error.refused) for (const job of this.waiting.profiles.splice(0)) job.drop(error);
+        throw error;
       }
       await this.sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
     }

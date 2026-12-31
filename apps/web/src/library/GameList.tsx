@@ -274,6 +274,8 @@ function useGames(username: string, filter: GameFilter) {
     useStored(
       async () => (oldest ? gamesSince(username, startOfMonth(oldest)) : []),
       [oldest, username],
+      // No game's id: only new games change the list. An analysis would draw every row again.
+      'list',
     ),
   );
   return { games, busy, status, hasMore, sync, loadMore };

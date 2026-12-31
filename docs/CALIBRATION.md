@@ -318,7 +318,7 @@ easy to play accurately: nearly all of chess.com's odd ratings (87% accuracy, ra
 
 **The test on new games (23 December).** The formula was fitted on those 84 games. What it said about 20 other games of
 the account was saved, and the rules to pass were set, before anyone looked them up on chess.com. Two readers then read
-the screenshots apart from each other and agreed on every number. It passed all four (`npx tsx scripts/game-ratings.ts`):
+the screenshots apart from each other and agreed on every number. It passed all four (`git show a9184d4:scripts/game-ratings.ts`):
 
 | 20 new games, 40 players                               | Rule        | Result                        |
 | ------------------------------------------------------ | ----------- | ----------------------------- |

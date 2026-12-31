@@ -6,7 +6,6 @@ import {
   searchKey,
   STOCKFISH_BUILD,
   STRENGTHS,
-  type OpeningBook,
   type PositionEval,
   type RunTask,
   type Strength,
@@ -14,6 +13,7 @@ import {
 import { deviceNodes, engine, QUICK_NODES } from '../engine/stockfish';
 import { runMaia } from '../elo/maia';
 import { store } from '../storage';
+import { loadBook } from './book';
 
 /** The search on this device, as part of the key of saved engine results. */
 const searchOf = (strength: Strength) => searchKey(STOCKFISH_BUILD, deviceNodes(strength));
@@ -21,24 +21,12 @@ const searchOf = (strength: Strength) => searchKey(STOCKFISH_BUILD, deviceNodes(
 export const analysisKey = (gameId: string, strength: Strength) =>
   `${gameId}|${searchOf(strength)}`;
 
-let book: Promise<OpeningBook> | null = null;
-export const loadBook = (): Promise<OpeningBook> =>
-  (book ??= import('@chess-review/core/openings-data').then(
-    (module) => module.default as unknown as OpeningBook,
-    (error: unknown) => {
-      // The next game tries again.
-      book = null;
-      throw error;
-    },
-  ));
-
 /** Gets everything ready in the background, so the first analysis starts at once. */
 export function warmUp(): void {
   // A failure here shows up again, with a message, when a game is analysed.
   loadBook().catch(() => undefined);
   engine.warmUp().catch(() => undefined);
-  // Positions of analyses that can never be finished any more: the settings changed since.
-  store.dropPartialsExcept(STRENGTHS.map(searchOf)).catch(() => undefined);
+  store.dropSearchesExcept(STRENGTHS.map(searchOf)).catch(() => undefined);
 }
 
 /** What is known so far about a game that is still being analysed. */
@@ -145,6 +133,6 @@ export async function analyseGame(
     },
   });
   signal.throwIfAborted();
-  await store.putAnalysis({ key, gameId: id, evals, updatedAt: Date.now() });
+  await store.putAnalysis({ key, gameId: id, evals });
   await rating;
 }

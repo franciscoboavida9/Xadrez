@@ -196,6 +196,35 @@ async function flow({ page, check, until, button, tap, seen }: App) {
   await button('Start Review').waitFor();
 }
 
+/** Two minutes in another app: the page and the engine stood still, and every timer is due on the way back. */
+async function away({ page, check, button }: App) {
+  await page.addInitScript(`
+    const [set, clear, timers] = [setTimeout, clearTimeout, new Map()];
+    window.setTimeout = (work, ms, ...rest) => {
+      const id = set(work, ms, ...rest);
+      if (ms >= 60000) timers.set(id, work);
+      return id;
+    };
+    window.clearTimeout = (id) => { timers.delete(id); clear(id); };
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { get: () => hidden });
+    const turn = (to) => { hidden = to; document.dispatchEvent(new Event('visibilitychange')); };
+    window.leaveAndReturn = () => {
+      turn(true);
+      for (const [id, work] of [...timers]) { clearTimeout(id); work(); }
+      turn(false);
+    };
+  `);
+  await page.goto(URL_BASE);
+  await (await linkTo(page, uuid)).tap();
+  await page.waitForFunction(
+    () => Number(document.querySelector('.cl-loading [role=progressbar]')?.ariaValueNow) > 20,
+  );
+  await page.evaluate('leaveAndReturn()');
+  await button('Start Review').or(page.getByRole('alert')).first().waitFor({ timeout: 60_000 });
+  check('an analysis goes on after a break', (await page.getByRole('alert').count()) === 0);
+}
+
 async function layout({ page, check, tap, review }: App) {
   await review();
   for (const [width, height, least] of SIZES) {
@@ -332,7 +361,7 @@ async function run(part: (app: App) => Promise<void>, device: BrowserContextOpti
 // The other parts start with the game that the first one analysed. Two browsers at a time.
 const storageState = await run(flow);
 await Promise.all([
-  run(layout, { storageState }),
+  run(layout, { storageState }).then(() => run(away)),
   run(moves, { storageState }).then(() => run(play, { storageState })),
 ]);
 console.log(failed ? `${failed} failed` : 'All fine');

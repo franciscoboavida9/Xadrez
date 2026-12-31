@@ -8,6 +8,7 @@ import {
 import { store, type GameInfo, type GameRecord, type MonthRecord } from '../storage';
 import { chesscom } from './client';
 import { colorOf } from './games';
+import { noting, refusal } from './jobs';
 
 const ENDINGS: Record<string, string> = {
   checkmated: 'checkmate',
@@ -54,7 +55,6 @@ export function fromChessCom(game: ChessComGame): GameRecord {
     timeControl: game.time_control,
     chesscomAccuracy: game.accuracies ?? null,
     opening: openingFromUrl(game.eco),
-    updatedAt: Date.now(),
   };
 }
 
@@ -98,7 +98,6 @@ export function fromMonthPgn(file: string): GameRecord[] {
       timeControl,
       chesscomAccuracy: null,
       opening: openingFromUrl(tags['ECOUrl']),
-      updatedAt: Date.now(),
     };
   });
 }
@@ -204,12 +203,13 @@ export async function syncLate(
   let again = Infinity;
   for (const [name, month] of open.sort().reverse()) {
     if (month.listBuilt === undefined || month.listBuilt >= since) continue;
+    if (refusal()) break;
     let { pgnBuilt } = month;
     let found = 0;
     let newest = 0;
     if (!isHeld(pgnBuilt)) {
       // The list came, so this is no failed sync. A month without games has no file.
-      const file = await chesscom.monthPgn(user, name).catch(() => null);
+      const file = await noting(chesscom.monthPgn(user, name)).catch(() => null);
       if (file) {
         const games = fromMonthPgn(file.body);
         found = await store.addGames(games);
@@ -221,10 +221,10 @@ export async function syncLate(
       await store.putMonth({ ...month, pgnBuilt });
     }
     const control = newest < since ? await lastTimeControl(username, startOfMonth(name)) : null;
-    if (control && !isHeld(month.archives?.[control])) {
+    if (control && !refusal() && !isHeld(month.archives?.[control])) {
       const archives = { ...month.archives, [control]: Date.now() };
       await store.putMonth({ ...month, pgnBuilt, archives });
-      const archive = await chesscom.archive(user, control).catch(() => null);
+      const archive = await noting(chesscom.archive(user, control)).catch(() => null);
       if (archive) {
         const recent = archive.body.filter((g) => g.end_time * 1000 >= startOfMonth(name));
         found += await store.addGames(fromMonthPgn(recent.map((g) => g.pgn).join('\n\n')));
@@ -302,7 +302,6 @@ export async function addPgn(pgn: string): Promise<string> {
       timeControl: game.timeControl,
       chesscomAccuracy: null,
       opening: openingFromUrl(game.headers['ECOUrl']),
-      updatedAt: Date.now(),
     },
   ]);
   return id;

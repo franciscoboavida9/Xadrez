@@ -101,6 +101,17 @@ describe('ChessComClient', () => {
     timeout.mockRestore();
   });
 
+  it.each([403, 429])('asks for no more pictures after a refusal (%i)', async (status) => {
+    const fetch = vi.fn(async () => json({}, status));
+    const client = new ChessComClient({ fetch });
+    const refused = await Promise.allSettled(['a', 'b', 'c'].map((name) => client.profile(name)));
+    expect(refused.map((result) => result.status)).toEqual(['rejected', 'rejected', 'rejected']);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // Whoever asks later decides that for themselves.
+    fetch.mockResolvedValueOnce(json({}));
+    await client.profile('d');
+  });
+
   it('never runs two requests at once', async () => {
     let active = 0;
     let peak = 0;

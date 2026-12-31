@@ -114,11 +114,16 @@ export class GameStore {
   putPartial = async (key: string, index: number, evaluation: PositionEval) =>
     void (await this.db.partials.put({ key, index, evaluation }));
 
-  /** Forgets unfinished analyses made with other settings than `searches` (see `searchKey`). */
-  async dropPartialsExcept(searches: string[]): Promise<void> {
-    await this.db.partials
-      .filter(({ key }) => !searches.includes(key.slice(key.indexOf('|') + 1)))
-      .delete();
+  /** Forgets analyses made with other settings than `searches` (see `searchKey`): nothing finds them. */
+  async dropSearchesExcept(searches: string[]): Promise<void> {
+    const old = (key: string) => !searches.includes(key.slice(key.indexOf('|') + 1));
+    const { partials, analyses, results } = this.db;
+    // Only the keys are read, because the analyses are large.
+    for (const table of [analyses, results])
+      await table.bulkDelete((await table.toCollection().primaryKeys()).filter(old));
+    await partials.bulkDelete(
+      (await partials.toCollection().primaryKeys()).filter(([key]) => old(key)),
+    );
   }
 
   private partialsOf = (key: string) =>
@@ -127,7 +132,7 @@ export class GameStore {
   /** The rating model's result for a game, if it ran with the current model. */
   getRating = (gameId: string) => this.db.ratings.get(ratingKey(gameId));
   async putRating(gameId: string, maia: MaiaResult): Promise<void> {
-    await this.db.ratings.put({ key: ratingKey(gameId), gameId, maia, updatedAt: Date.now() });
+    await this.db.ratings.put({ key: ratingKey(gameId), gameId, maia });
     this.changed(gameId);
   }
 
