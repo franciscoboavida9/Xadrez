@@ -25,7 +25,6 @@ export interface GameInfo {
   /** chess.com's own accuracy, on games that were reviewed there. */
   chesscomAccuracy: ByColor<number> | null;
   opening: string | null;
-  updatedAt: number;
 }
 
 /** The moves are stored apart from the rest, so the list of games loads fast. */
@@ -57,7 +56,6 @@ export interface AnalysisRecord {
   key: string;
   gameId: string;
   evals: PositionEval[];
-  updatedAt: number;
 }
 
 /** Rating-model output for one game. It does not depend on the engine or its budget. */
@@ -66,7 +64,6 @@ export interface RatingRecord {
   key: string;
   gameId: string;
   maia: MaiaResult;
-  updatedAt: number;
 }
 
 /** The numbers of a reviewed game, worked out from its analysis, which takes long for many games. */

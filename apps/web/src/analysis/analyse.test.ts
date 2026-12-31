@@ -73,7 +73,6 @@ async function newGame(headers = ''): Promise<string> {
     timeControl: null,
     chesscomAccuracy: null,
     opening: null,
-    updatedAt: 1,
   };
   await store.addGames([record]);
   return id;

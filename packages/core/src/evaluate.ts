@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { needsSecondLine } from './classify';
 import { CONFIG } from './config';
-import { terminalEval, type RunTask, type Search, type SearchRequest } from './engine';
+import { endOf, terminalEval, type RunTask, type Search, type SearchRequest } from './engine';
 import type { EngineLine, ParsedGame, ParsedMove, PositionEval, Score } from './types';
 import { winPercent } from './winprob';
 
@@ -69,22 +69,6 @@ async function secondBest(
 }
 
 /**
- * Positions where the game is over, by index. Replays the game, so that repetitions and the
- * 50-move rule count too, but only for the last position: before it, nobody claimed the draw.
- */
-function finished(game: ParsedGame): (EngineLine | null)[] {
-  const chess = new Chess(game.initialFen);
-  for (const { from, to, promotion } of game.moves)
-    chess.move({ from, to, promotion: promotion ?? undefined });
-  return [
-    terminalEval(game.initialFen),
-    ...game.moves.map((move, index) =>
-      terminalEval(index === game.moves.length - 1 ? chess : move.fenAfter),
-    ),
-  ];
-}
-
-/**
  * Evaluates every position of a game (moves + 1 results), plus the second-best move where the label
  * depends on it. Every position is a task of its own that starts from a cleared
  * engine, so the same game and budget always give the same result, however many engines there are.
@@ -99,7 +83,6 @@ export async function evaluateGame(
 ): Promise<PositionEval[]> {
   const fens = [game.initialFen, ...game.moves.map((move) => move.fenAfter)];
   const uci = game.moves.map((move) => move.uci);
-  const over = finished(game);
   let done = fens.filter((_, index) => known[index]).length;
   if (done > 0) onProgress?.(done / fens.length);
   // Cancelled when the caller cancels, or when one position fails: the rest is then of no use.
@@ -109,9 +92,10 @@ export async function evaluateGame(
   else signal?.addEventListener('abort', cancel, { once: true });
 
   const evaluate = async (fen: string, index: number): Promise<PositionEval> => {
-    const end = over[index];
+    const history = { start: game.initialFen, moves: uci.slice(0, index) };
+    // Repetitions count only at the end: before it, nobody claimed the draw.
+    const end = index === uci.length ? endOf({ fen, ...history }) : terminalEval(fen);
     if (end) return { fen, lines: [end] };
-    const history: History = { start: game.initialFen, moves: uci.slice(0, index) };
     const inBook = index < bookPlies;
     // The last book position is the starting point for judging the first real move.
     const budget = inBook ? Math.min(nodes, CONFIG.search.bookNodes) : nodes;

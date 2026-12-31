@@ -202,13 +202,12 @@ describe('syncLate', () => {
     expect(await sync.syncRecent('Me')).toBe(0);
     expect(await ids()).toEqual(['new', 'old']);
     // Nothing about it was worked out differently.
-    const { url: _url, updatedAt: _updated, ...late } = (await store.getGame('new'))!;
+    const { url: _url, ...late } = (await store.getGame('new'))!;
     expect(late).toEqual({
       ...sync.fromChessCom(raw('new') as never),
       pgn: late.pgn,
       playedAt: Date.parse('2026-12-13T12:05:00Z'),
       url: undefined,
-      updatedAt: undefined,
     });
   });
 
@@ -340,6 +339,22 @@ describe('syncLate', () => {
     vi.stubGlobal('fetch', again);
     await sync.syncLate('Me', Date.now());
     expect(again).not.toHaveBeenCalled();
+  });
+
+  it('asks for nothing else once the file is refused', async () => {
+    await sync.syncRecent('Me');
+    wait(5);
+    requests.length = 0;
+    vi.stubGlobal('fetch', async (url: string) => {
+      requests.push(url.split('/games/')[1]!);
+      return new Response('', { status: 429 });
+    });
+    // The list came, so this is no failure.
+    expect((await sync.syncLate('Me', Date.now())).added).toBe(0);
+    expect(requests).toEqual(['2026/12/pgn']);
+    const { mayCheck, refusal } = await import('./jobs');
+    expect(refusal()).toMatchObject({ status: 429 });
+    expect(mayCheck()).toBe(false);
   });
 
   it('leaves out variants and games without moves, like the list', () => {

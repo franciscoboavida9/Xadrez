@@ -471,6 +471,15 @@ describe('evaluateGame', () => {
     expect(progress.at(-1)).toBe(1);
   });
 
+  it('does not even look at the positions that are known', async () => {
+    const game = parsePgn('1. e4 e5 2. Nf3 *');
+    game.moves[0]!.fenAfter = 'would throw';
+    const known: PositionEval[] = [];
+    known[1] = { fen: 'kept', lines: [line(7, 'e7e5')] };
+    const run: RunTask = (task) => task(async () => line(0, 'a2a3'));
+    expect(await evaluateGame(game, run, { nodes: 10, bookPlies: 0, known })).toHaveLength(4);
+  });
+
   it('cancels the rest of the game when one position fails', async () => {
     const game = parsePgn('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
     const engines = new EnginePool(() => fakeEngine(new Set()), 1);

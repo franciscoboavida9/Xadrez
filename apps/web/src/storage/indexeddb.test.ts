@@ -19,14 +19,12 @@ const game = (id: string, change: Partial<GameRecord> = {}): GameRecord => ({
   timeControl: null,
   chesscomAccuracy: null,
   opening: null,
-  updatedAt: 1,
   ...change,
 });
-const analysis = (gameId: string, updatedAt = 1): AnalysisRecord => ({
+const analysis = (gameId: string, depth = 16): AnalysisRecord => ({
   key: `${gameId}|sf|fast`,
   gameId,
-  evals: [{ fen: 'x', lines: [{ score: { kind: 'cp', cp: 0 }, pv: [], depth: 16 }] }],
-  updatedAt,
+  evals: [{ fen: 'x', lines: [{ score: { kind: 'cp', cp: 0 }, pv: [], depth }] }],
 });
 
 let count = 0;
@@ -82,7 +80,7 @@ describe('GameStore', () => {
   it('keeps one analysis per game and strength', async () => {
     await store.putAnalysis(analysis('1'));
     await store.putAnalysis(analysis('1', 9));
-    expect((await store.getAnalysis('1|sf|fast'))!.updatedAt).toBe(9);
+    expect((await store.getAnalysis('1|sf|fast'))!.evals[0]!.lines[0].depth).toBe(9);
     expect(await store.getAnalysis('1|sf|deep')).toBeUndefined();
   });
 
@@ -101,11 +99,18 @@ describe('GameStore', () => {
     expect(await store.getPartial('1|sf|deep')).toHaveLength(2);
   });
 
-  it('forgets unfinished analyses made with other settings', async () => {
+  it('forgets analyses made with other settings', async () => {
     const [position] = analysis('1').evals;
     await store.putPartial('1|sf|fast', 0, position!);
     await store.putPartial('2|sf|old', 0, position!);
-    await store.dropPartialsExcept(['sf|fast', 'sf|deep']);
+    const result = { rules: 'a', result: {} } as ResultRecord;
+    for (const key of ['1|sf|fast', '2|sf|old']) {
+      await store.putAnalysis({ ...analysis(key[0]!), key: key.replace(/^./, '3') });
+      await store.putResult({ ...result, key: key.replace(/^./, '3') });
+    }
+    await store.dropSearchesExcept(['sf|fast', 'sf|deep']);
+    expect(await store.listAnalysisKeys()).toEqual(['3|sf|fast']);
+    expect(await store.getResults(['3|sf|fast', '3|sf|old'])).toHaveLength(1);
     expect(await store.getPartial('1|sf|fast')).toHaveLength(1);
     expect(await store.getPartial('2|sf|old')).toEqual([]);
   });

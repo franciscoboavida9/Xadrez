@@ -1,4 +1,4 @@
-import type { OpeningBook } from '@chess-review/core';
+import { loadBook } from '../analysis/book';
 import { GameStore } from '../storage/indexeddb';
 import { resultOf, type GameNumbers } from './result';
 
@@ -12,17 +12,6 @@ export interface ResultsRequest {
 export type ResultsResponse = [key: string, result: GameNumbers | null][];
 
 const store = new GameStore();
-/** Large, and not needed when every result is saved. */
-let book: Promise<OpeningBook> | null = null;
-const loadBook = () =>
-  (book ??= import('@chess-review/core/openings-data').then(
-    (module) => module.default as unknown as OpeningBook,
-    (error: unknown) => {
-      // The next game tries again.
-      book = null;
-      throw error;
-    },
-  ));
 
 async function workOut(key: string, id: string, rules: string): Promise<GameNumbers | null> {
   const [record, analysis] = await Promise.all([store.getGame(id), store.getAnalysis(key)]);

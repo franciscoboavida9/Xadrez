@@ -1,7 +1,7 @@
 /**
  * Fits the constants of the Elo formula (CONFIG.elo.game) to chess.com's own Game Ratings, on the
  * 104 games whose Game Review was read from screenshots, and prints how far off it is. Games 85-104
- * were first the test of the formula fitted on the others (scripts/game-ratings.ts).
+ * were first the test of the formula fitted on the others (git show a9184d4:scripts/game-ratings.ts).
  *
  *   npx tsx scripts/fit-elo.ts
  *

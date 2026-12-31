@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Strength } from '@chess-review/core';
 import { store, type RatingRecord } from '../storage';
 import { analyseGame, type LiveAnalysis } from './analyse';
+import { whileOnScreen } from './onScreen';
 import { queue } from './queue';
 
 /** The review redraws at most this often while results stream in. */
@@ -22,34 +23,44 @@ export function useAnalysis(gameId: string, strength: Strength, wanted: boolean)
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!wanted) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const release = queue.hold();
     let drawn = 0;
     let whole = false;
-    analyseGame(gameId, strength, signal, (progress) => {
-      const now = performance.now();
-      // The whole game for the first time is what the user waits for.
-      const first = !whole && progress.evals.every(Boolean);
-      if (signal.aborted || (now - drawn < REDRAW_MS && !first)) return;
-      whole ||= first;
-      drawn = now;
-      setLive(progress);
-    })
-      .then(() => store.getRating(gameId))
-      .then(
-        (rating) => {
-          if (!signal.aborted) setFinished({ rating: rating ?? null });
-        },
-        (cause: unknown) => {
-          if (!signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
-        },
-      )
-      .finally(release);
-    return () => {
-      controller.abort();
-      release();
-    };
+    let over = false;
+    return whileOnScreen(() => {
+      if (over) return () => {};
+      const controller = new AbortController();
+      const { signal } = controller;
+      const release = queue.hold();
+      analyseGame(gameId, strength, signal, (progress) => {
+        const now = performance.now();
+        const complete = progress.evals.every(Boolean);
+        // After a pause the first look starts again. What is on screen stays until it is whole.
+        if (signal.aborted || (whole && !complete)) return;
+        // The whole game for the first time is what the user waits for.
+        if (now - drawn < REDRAW_MS && whole === complete) return;
+        whole = complete;
+        drawn = now;
+        setLive(progress);
+      })
+        .then(() => store.getRating(gameId))
+        .then(
+          (rating) => {
+            if (signal.aborted) return;
+            over = true;
+            setFinished({ rating: rating ?? null });
+          },
+          (cause: unknown) => {
+            if (signal.aborted) return;
+            over = true;
+            setError(cause instanceof Error ? cause.message : String(cause));
+          },
+        )
+        .finally(release);
+      return () => {
+        controller.abort();
+        release();
+      };
+    });
   }, [gameId, strength, wanted, attempt]);
   const retry = () => {
     setError(null);
