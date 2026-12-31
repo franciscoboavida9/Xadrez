@@ -85,7 +85,7 @@
   aspect-ratio: 1;
 }
 .promotion button:hover {
-  background: #d9d6d2;
+  background: #d5d9de;
 }
 
 /* Panel */
@@ -198,7 +198,7 @@
   opacity: 0.45;
 }
 .cl-filter[data-active='true'] {
-  color: var(--accent);
+  color: var(--accent-light);
 }
 .cl-more-filters {
   grid-template-columns: 1fr 1fr 3fr;
@@ -557,7 +557,7 @@ textarea.cl-field {
 }
 .cl-avatar[data-won='true'] {
   border-radius: var(--radius);
-  box-shadow: 0 0 0 3px var(--accent);
+  box-shadow: 0 0 0 3px var(--c-best);
 }
 /* Players and accuracy belong together: the box sits right under the picture. */
 .cl-players {
@@ -766,14 +766,14 @@ textarea.cl-field {
   gap: 12px;
   padding: 14px 16px 12px;
 }
-/* The white bubble, as on chess.com but without the coach. */
+/* The edge has the colour of the verdict. */
 .cl-bubble {
   display: grid;
   gap: 10px;
   padding: 12px;
+  border-left: 4px solid var(--line);
   border-radius: 8px;
-  background: #fff;
-  color: #312e2b;
+  background: var(--bg);
 }
 .cl-verdict {
   display: grid;
@@ -810,8 +810,10 @@ textarea.cl-field {
 }
 .cl-eval[data-ahead='white'] {
   background: #fff;
-  color: #312e2b;
-  box-shadow: inset 0 0 0 1px #c9c6c2;
+  color: var(--surface);
+}
+.cl-bubble .cl-eval:not([data-ahead='white']) {
+  background: var(--button);
 }
 .cl-badge {
   display: grid;
@@ -819,7 +821,7 @@ textarea.cl-field {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #e6e4e1;
+  background: var(--button);
 }
 .cl-actions {
   display: grid;
@@ -839,7 +841,7 @@ textarea.cl-field {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 .cl-head .cl-tool[aria-pressed='true'] {
-  color: var(--accent);
+  color: var(--accent-light);
 }
 .cl-tabs {
   display: grid;
@@ -866,7 +868,7 @@ textarea.cl-field {
   color: var(--text);
 }
 .cl-tabs [aria-selected='true'] svg {
-  color: var(--accent);
+  color: var(--accent-light);
 }
 
 /* Analysis: the verdict in one row, and the engine's lines */
@@ -1127,7 +1129,7 @@ textarea.cl-field {
     gap: 5px;
     font-size: 15px;
   }
-  /* A green star instead of the word, so the names get the room. */
+  /* A star instead of the word, so the names get the room. */
   .cl-game-review,
   .cl-game:hover .cl-game-review {
     height: 44px;
@@ -1213,6 +1215,7 @@ textarea.cl-field {
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     padding: 6px 10px;
+    background: var(--surface);
   }
   .cl-verdict {
     grid-template-rows: auto minmax(0, auto);

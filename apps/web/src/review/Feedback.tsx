@@ -2,7 +2,7 @@ import { formatScore } from '@chess-review/core';
 import { useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import { answerOf } from './answer';
-import { ClassIcon, CLASS_LABEL } from './classes';
+import { ClassIcon, classColor, CLASS_LABEL } from './classes';
 import { Icon } from './icons';
 import type { RetryView } from './retry';
 import { aheadIn, headline, numbered, type OnBoard, type ReviewController } from './useReview';
@@ -38,7 +38,10 @@ export function Feedback({
   const tried = retry && ctl.game.moves[retry.ply - 1]!;
   const text = move ? reason(on, bestLine, opening) : opening;
   return (
-    <div className="cl-bubble">
+    <div
+      className="cl-bubble"
+      style={review ? { borderLeftColor: classColor(review.classification) } : undefined}
+    >
       <div className="cl-verdict" aria-live={ctl.playing ? 'off' : 'polite'}>
         {review ? (
           <ClassIcon type={review.classification} size={30} />

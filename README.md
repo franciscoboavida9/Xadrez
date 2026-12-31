@@ -13,7 +13,7 @@ See where a game was won and lost. In the browser, with no server and no account
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6" alt="TypeScript 6">
   <img src="https://img.shields.io/badge/React-Vite-149ECA" alt="React and Vite">
-  <img src="https://img.shields.io/badge/engine-Stockfish%2019-81B64C" alt="Stockfish 19">
+  <img src="https://img.shields.io/badge/engine-Stockfish%2019-7566B0" alt="Stockfish 19">
   <img src="https://img.shields.io/badge/built%20with-Claude%20Code-D97757" alt="Built with Claude Code">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-6B7280" alt="License: AGPL-3.0-or-later"></a>
 </p>

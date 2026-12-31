@@ -1,8 +1,17 @@
 # Design
 
-> The look follows chess.com: dark greys, its move signs, and a white bubble for the verdict, with a Lichess
-> wood board and Merida pieces. This brief was written for three designs, of which none was kept; what is
-> left here still applies.
+> Cool dark greys, violet for the controls, and a dark card for the verdict with an edge in its colour, around a Lichess
+> wood board and Merida pieces. The flow of the screens was inspired by chess.com's Game Review; the colours and the drawn
+> signs are our own.
+
+**Colours** (31 December 2026, chosen from prototypes, to look less like chess.com). The values are in `index.css`.
+
+- Violet is for controls only: main buttons, progress, what is switched on. `--accent-light` is the same for icons and lines on
+  a dark ground.
+- The colours of the move classes are for moves. Green also means won, and red lost.
+- The panel is lighter than the page. The verdict card is dark, never white.
+- Turned down: cream or light grey as the main colour, neutral or warm greys, flat or outlined buttons, and three
+  light designs with the board on the right.
 
 **Locked on 13 December 2026:** the Merida pieces and the `wood4` board. They are settled, so
 do not change them unless asked.
@@ -12,7 +21,7 @@ picture (green edge for the winner) and accuracy, without the rating. On the PC 
 fits without scrolling from 650px of window height, also with a row for Brilliant.
 
 In the game list, the status is one line without the username, so the list does not jump when it changes. A filter
-without games says "No games". The green buttons keep white text: darker ones were shown and turned down (26 December).
+without games says "No games". The main buttons have white text.
 
 **Names lead to that player's games** (29 December), without a button or a mark: they are underlined under the mouse. In
 the list only on the PC, because on a phone a finger would hit them by accident; there the names in the summary do it. Names
@@ -21,8 +30,7 @@ games, stands in the place of Sync.
 
 ## What it should feel like
 
-Lichess's review has tiny accuracy numbers, and everything in it is cramped. The visual style to aim for is chess.com's
-Game Review:
+Lichess's review has tiny accuracy numbers, and everything in it is cramped. Aim for:
 
 - big, bold accuracy numbers as the hero of the summary card;
 - chunky rounded buttons;
@@ -30,7 +38,7 @@ Game Review:
 - a clear hierarchy (summary first, details on demand);
 - large, readable classification icons and counts.
 
-chess.com is inspiration only, not something to copy. The colours, icons and piece set are our own.
+chess.com is inspiration only, not something to copy.
 
 Minimum readability rules:
 
@@ -92,7 +100,7 @@ Chosen from prototypes in the real app, after chess.com's two panels:
 - Two tabs on top of the panel. **Review** has the card, the moves and the graph; **Analysis** has the verdict
   in one row, the engine's three lines and the moves. The engine's lines are never in the review.
 - **Explain** no longer opens text in the card: the reason is always there, and the button plays the line on the
-  board. **Best** shows the better move. Off the game the green button is **Resume**, which leads back.
+  board. **Best** shows the better move. Off the game the violet button is **Resume**, which leads back.
 - One exception to "nothing between the moves": a line the user tries stands in a small row under the move it
   replaces, and only while they look at that move. Judged by colour, without icons or text.
 - The mouse on a move of a line shows a small board with the position after it, for whoever does not read the
@@ -102,9 +110,9 @@ Chosen from prototypes in the real app, after chess.com's two panels:
   button, and nothing on phones. Where the app already has an arrow, that one stays.
 - **Retry** stands between Best and Next, on after an inaccuracy or worse (25 December). It puts the position before the
   move on the board, with the card "Find a better move" and the buttons **Hint** (first the piece, then the whole
-  move) and **Stop**. A wrong move also gets the green **Try again**. Solved is an excellent move or better; a good one
+  move) and **Stop**. A wrong move also gets the violet **Try again**. Solved is an excellent move or better; a good one
   is not enough. Until then nothing on the page gives the answer away, and opening Analysis stops the retry.
-- **Best move line**, the arrow next to flip, turns the green arrow on the board on and off, green while it is on. Off,
+- **Best move line**, the arrow next to flip, turns the green arrow on the board on and off, violet while it is on. Off,
   the review does not name the better move either, and Explain does not play it: only the Best button does. The lines in
   Analysis stay. The browser remembers it with the settings.
 - The browser's back, or a swipe on a phone, leads from the review to the summary, like the arrow in the head, and
@@ -164,7 +172,7 @@ Below 1024 px a game goes through chess.com's phone screens, with our own look:
   as on a phone on its side). It has the same place in both and on every move.
 - The moves in one row that scrolls sideways, the current one in the middle, between Previous and Next. A line the
   user tries stands in that row on a dark ground, after the move it replaces.
-- **Explain**, **Best**, **Retry** and the green **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
+- **Explain**, **Best**, **Retry** and the violet **Next** or **Resume**, in Analysis too. Off the game Explain is grey instead
   of gone, so the buttons keep their places.
 
 There are no player bars, clocks, graph, time bars, or buttons for first, last and play.

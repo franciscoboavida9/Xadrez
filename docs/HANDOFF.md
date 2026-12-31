@@ -1,4 +1,4 @@
-# Handoff (updated 29 December 2026)
+# Handoff (updated 31 December 2026)
 
 **Start here in a new session.** Then `DESIGN.md` for how the app should look.
 
@@ -55,8 +55,8 @@ proved is mostly fixed and live; what is still open is in `BACKLOG.md`, and the 
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
 `CALIBRATION.md`). Those 21 are used up as a test now: a new label rule needs other games.
 
-The look is settled: chess.com's dark greys, with the **locked** Merida pieces and `wood4` board from
-Lichess.
+The look is settled (31 December): cool dark greys with violet controls, and the **locked** Merida pieces and `wood4` board
+from Lichess. `DESIGN.md` has the rules.
 
 Everything is verified before it is called done. `CLAUDE.md` says what may be merged without asking.
 
@@ -211,7 +211,7 @@ What could still make the numbers better is under "Not done" in `CALIBRATION.md`
   own cache does that job, and unchanged months come back as 304.
 - chess.com blocks headless browsers, so `scripts/browser.ts` replays saved games. Do not disguise the
   browser; test live sync in a visible window.
-- Never use chess.com's own files: pieces, board, icons, sounds or flags. The look may be like theirs, but
+- Never use chess.com's own files: pieces, board, icons, sounds or flags. The app may be inspired by theirs, but
   every asset is open-licensed or our own.
 
 ## Calibration
