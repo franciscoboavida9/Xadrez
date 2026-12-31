@@ -76,7 +76,7 @@ function formatClock(seconds: number): string {
 function Clock({ seconds, color, active }: { seconds: number; color: Color; active: boolean }) {
   const low = seconds < 20;
   const white = color === 'white';
-  const accent = 'var(--accent)';
+  const accent = white ? 'var(--accent)' : 'var(--accent-light)';
   return (
     <div
       data-testid={`clock-${color}`}
@@ -91,7 +91,7 @@ function Clock({ seconds, color, active }: { seconds: number; color: Color; acti
         padding: '6px 12px',
         borderRadius: 'var(--radius)',
         background: white ? '#fff' : 'var(--surface)',
-        color: low ? (white ? '#c81e2b' : '#ff7a7f') : white ? '#262522' : '#fff',
+        color: low ? (white ? '#c81e2b' : '#ff7a7f') : white ? 'var(--surface)' : '#fff',
         opacity: active ? 1 : 0.55,
         fontSize: 22,
         fontWeight: 700,

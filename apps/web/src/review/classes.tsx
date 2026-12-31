@@ -49,7 +49,7 @@ export const STAR = (
   <path d="m12 4.3 2.3 4.9 5.3.7-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.7z" />
 );
 
-/** The usual chess.com signs, drawn by us on a 24x24 grid. */
+/** Our own drawings, on a 24x24 grid. */
 const SYMBOL: Record<Classification, ReactNode> = {
   brilliant: [exclamation(8.9), exclamation(15.1)],
   great: exclamation(12),
