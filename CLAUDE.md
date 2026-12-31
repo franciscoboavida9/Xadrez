@@ -21,6 +21,8 @@ Read these when the task touches them:
   went live. Ask first for UI changes, bigger tasks and decisions, and when in doubt. Never open a PR.
 - Keep it small: fewer features done well. Look for existing code before adding a helper, and don't add
   options nobody asked for.
+- Fixing a bug: first a test that fails because of it, then the fix. Where a test can't reach it, show the bug another
+  way first.
 - No explanatory text or badges in the UI. A control shows by itself that it worked (Save → Saved).
 - New assets must be open-licensed, with their credit in `CREDITS.md`.
 - When something here or in `docs/` stops being true, change it in the same branch.
