@@ -30,6 +30,7 @@ converted to SVG, and the bullet has rounder corners and a new highlight. Their 
 | Dexie (browser database)             | David Fahlander                                                        | Apache-2.0   | `dexie` on npm                                                              |
 | dnd-kit (dragging the pieces)        | Claudéric Demers                                                       | MIT          | `@dnd-kit/core` on npm, with `react-chessboard`                             |
 | chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |
+| Vercel Web Analytics (counts visits) | Vercel                                                                 | MIT          | `@vercel/analytics` on npm                                                  |
 
 Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`), and
 the settings link to its source: anyone using the app must be able to get the code. The colours are our own and the

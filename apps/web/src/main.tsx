@@ -4,10 +4,12 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { App } from './App';
 import { warmUp } from './analysis/analyse';
 import { trackVisits } from './library/jobs';
+import { countVisits } from './visits';
 import './index.css';
 import './app.css';
 
 trackVisits();
+countVisits();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
