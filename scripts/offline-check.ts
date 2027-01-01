@@ -161,6 +161,7 @@ const context = app.page.context();
 app.page.setDefaultTimeout(10_000);
 
 const list = (page: Page) => page.locator('[data-testid="game-list"] a').first().waitFor();
+const TITLE = /<title>(.*)<\/title>/.exec(readFileSync(join(root, 'index.html'), 'utf8'))![1];
 const title = (page: Page) => page.title();
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 const inWorker = (dist: string, name: string) =>
@@ -283,7 +284,7 @@ async function brokenUpdate(page: Page) {
   await offline();
   await page.reload();
   await list(page);
-  check('after it the old version still opens', (await title(page)) === 'Xadrez');
+  check('after it the old version still opens', (await title(page)) === TITLE);
   site.broken = null;
   await online();
 }
@@ -307,7 +308,7 @@ async function update(old: Page) {
   await old.getByRole('button', { name: 'Start Review' }).click();
   await old.getByRole('tab', { name: 'Analysis' }).click();
   await old.locator('.cl-engine-line').first().waitFor();
-  check('the old tab still starts its engine', (await title(old)) === 'Xadrez');
+  check('the old tab still starts its engine', (await title(old)) === TITLE);
   const answers = await old.evaluate(
     (urls) => Promise.all(urls.map(async (url) => (await fetch(url)).ok)),
     filesOf(a),
@@ -363,7 +364,7 @@ async function onlyReloading(page: Page) {
   await offline();
   await page.reload();
   await list(page);
-  check('offline: it opens without closing the tab', (await title(page)) === 'Xadrez');
+  check('offline: it opens without closing the tab', (await title(page)) === TITLE);
   await paste(page, '1. e4 c5 2. Nf3 d6');
   check('offline: with its engine', true);
   await online();
