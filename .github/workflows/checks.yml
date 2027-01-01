@@ -12,13 +12,25 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Passwords, keys and tokens in any commit of any branch. The output hides what it finds: anyone can read it
+      - name: Scan for secrets
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --log-opts="--all -m" --redact --no-banner --verbose
       - uses: actions/setup-node@v7
+        if: ${{ !cancelled() }}
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: ${{ !cancelled() }}
       # Each check runs even if the one before it failed, so one push shows every problem
       - run: npm run typecheck
+        if: ${{ !cancelled() }}
       - run: npm run lint
         if: ${{ !cancelled() }}
       - run: npm test
