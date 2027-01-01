@@ -57,6 +57,8 @@ function serviceWorker(): Plugin {
       const all = readdirSync(dist, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name).slice(dist.length).replaceAll('\\', '/'))
+        // Only for links to the app, never shown in it.
+        .filter((url) => url !== '/preview.jpg')
         .sort();
       const isLater = (url: string) => /^\/(flags|models)\/|\/ort-wasm/.test(url);
       const hashes = (urls: string[]) =>
