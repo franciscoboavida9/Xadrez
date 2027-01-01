@@ -5,9 +5,6 @@ import { updateSettings, useSettings } from '../settings';
 import { SitePicker } from './SitePicker';
 import { addPgn } from './sync';
 
-/** The licence (AGPL-3.0) asks that everyone using the app can get its code. */
-const SOURCE = 'https://github.com/franciscoboavida9/Xadrez';
-
 const STRENGTH_LABEL: Record<Strength, string> = {
   fast: 'Fast',
   deep: 'Deep (about 3 times slower)',
@@ -75,9 +72,6 @@ export function SettingsForm() {
       >
         {saved && !changed ? 'Saved' : 'Save'}
       </button>
-      <a className="cl-link cl-source" href={SOURCE} target="_blank" rel="noreferrer">
-        Source code (AGPL-3.0)
-      </a>
     </form>
   );
 }

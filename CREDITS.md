@@ -32,8 +32,8 @@ converted to SVG, and the bullet has rounder corners and a new highlight. Their 
 | chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |
 | Vercel Web Analytics (counts visits) | Vercel                                                                 | MIT          | `@vercel/analytics` on npm                                                  |
 
-Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`), and
-the settings link to its source: anyone using the app must be able to get the code. The colours are our own and the
+Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`):
+anyone using the app must be able to get the code, which is in this repository. The colours are our own and the
 move signs our own drawings, inspired by chess.com's; no chess.com files are used,
 except its logo below.
 
