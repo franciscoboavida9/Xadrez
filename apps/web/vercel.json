@@ -2,7 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "rewrites": [
-    { "source": "/((?!assets/|engine/|flags/|models/|sw\\.js$).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!_vercel/|assets/|engine/|flags/|models/|sw\\.js$).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
