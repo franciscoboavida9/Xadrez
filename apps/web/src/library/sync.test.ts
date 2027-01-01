@@ -353,8 +353,8 @@ describe('syncLate', () => {
     expect((await sync.syncLate('Me', Date.now())).added).toBe(0);
     expect(requests).toEqual(['2026/12/pgn']);
     const { mayCheck, refusal } = await import('./jobs');
-    expect(refusal()).toMatchObject({ status: 429 });
-    expect(mayCheck()).toBe(false);
+    expect(refusal('chesscom')).toMatchObject({ status: 429 });
+    expect(mayCheck('chesscom')).toBe(false);
   });
 
   it('leaves out variants and games without moves, like the list', () => {

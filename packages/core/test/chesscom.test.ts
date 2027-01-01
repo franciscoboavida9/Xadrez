@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ChessComClient, ChessComError } from '../src';
+import { ChessComClient, SiteError } from '../src';
 
 const json = (body: unknown, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -154,9 +154,7 @@ describe('ChessComClient', () => {
     const client = new ChessComClient({ fetch, timeoutMs: 10 });
     const stalled = client.monthGames('a', '2026/01');
     const next = client.monthGames('a', '2026/02');
-    await expect(stalled).rejects.toEqual(
-      new ChessComError('chess.com did not answer in time.', 0),
-    );
+    await expect(stalled).rejects.toEqual(new SiteError('chess.com did not answer in time.', 0));
     expect((await next).body).toEqual([]);
   });
 
@@ -172,7 +170,7 @@ describe('ChessComClient', () => {
     const client = new ChessComClient({ fetch, sleep });
     expect(await client.listMonths('a')).toEqual([]);
     expect(sleep.mock.calls).toEqual([[1000], [3000]]);
-    await expect(client.listMonths('nobody')).rejects.toBeInstanceOf(ChessComError);
+    await expect(client.listMonths('nobody')).rejects.toBeInstanceOf(SiteError);
     expect(await client.listMonths('a')).toEqual([]);
   });
 

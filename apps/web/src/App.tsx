@@ -3,21 +3,22 @@ import { useParams } from 'react-router';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PgnForm, SettingsForm } from './library/forms';
 import { GameList } from './library/GameList';
+import { nameOf, playerOn, useOwnPlayer } from './library/sites';
 import { BoardPanel } from './review/Board';
 import { GamePanels } from './review/GamePanels';
 import { PanelHead } from './review/PanelHead';
 import { PlayerBar } from './review/PlayerBar';
-import { useSettings } from './settings';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /** The whole app: the board on the left, one panel on the right. */
 export function App() {
-  const { id, name } = useParams();
+  const { id, name, lichess } = useParams();
+  const visited = lichess ? playerOn('lichess', lichess) : name;
   return (
     <main className="app">
-      <ErrorBoundary key={id ?? name ?? ''}>
-        {id ? <GamePanels key={id} id={id} /> : <Home visited={name} />}
+      <ErrorBoundary key={id ?? visited ?? ''}>
+        {id ? <GamePanels key={id} id={id} /> : <Home visited={visited} />}
       </ErrorBoundary>
     </main>
   );
@@ -25,9 +26,9 @@ export function App() {
 
 /** Before a game is picked: the list of games next to an untouched board. */
 function Home({ visited }: { visited: string | undefined }) {
-  const settings = useSettings();
+  const own = useOwnPlayer();
   /** Whose games. */
-  const username = visited ?? settings.username;
+  const username = visited ?? own;
   const bar = { rating: null, seconds: null, toMove: false };
   return (
     <>
@@ -44,11 +45,11 @@ function Home({ visited }: { visited: string | undefined }) {
               <PlayerBar
                 {...bar}
                 color="white"
-                name={username || 'You'}
-                lookUp={Boolean(username)}
+                name={nameOf(username) || 'You'}
+                player={username || null}
               />
             ),
-            black: <PlayerBar {...bar} color="black" name="Opponent" lookUp={false} />,
+            black: <PlayerBar {...bar} color="black" name="Opponent" player={null} />,
           }}
         />
       </div>
@@ -65,7 +66,7 @@ function FirstVisit() {
   return (
     <section className="cl-panel" aria-label="My games">
       <PanelHead title="My Games" />
-      <p className="cl-status cl-sync">Enter your chess.com username to see your games.</p>
+      <p className="cl-status cl-sync">Enter your username to see your games.</p>
       <SettingsForm />
       {pasting ? (
         <PgnForm />

@@ -30,6 +30,11 @@ the list only on the PC, because on a phone a finger would hit them by accident;
 in pasted games do nothing. On another player's page their name is the title, and the back arrow, straight to the user's own
 games, stands in the place of Sync.
 
+**chess.com and Lichess** (1 January 2027, chosen from previews in the real app): two buttons with the logo and the name, above
+the username field. Somebody with a username on both gets the same two, smaller, as tabs above the list; they hide while the
+settings are open, and on a phone they scroll away with the title. With one username, and on the page of another player, there are
+none. Turned down: one logo next to the settings button, and switching only in the settings.
+
 ## What it should feel like
 
 Lichess's review has tiny accuracy numbers, and everything in it is cramped. Aim for:
@@ -132,6 +137,7 @@ Each bar shows: avatar, username, rating in brackets, a country flag, and a cloc
 
 - From `https://api.chess.com/pub/player/{username}`. It returns `avatar` (an image URL) and `country` (an API URL ending
   in the ISO code, e.g. `/pub/country/PT`).
+- On Lichess from `POST https://lichess.org/api/users`, many players at once: only `profile.flag`, as it has no pictures.
 - Profiles are cached locally, so each player is fetched only once.
 - Missing avatar: our own generic placeholder, not chess.com's pawn image.
 - Flags: emoji flags or an open-licensed flag icon set (e.g. flag-icons, MIT), not chess.com's flag images.

@@ -181,11 +181,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Player({ ctl, color }: { ctl: ReviewController; color: Color }) {
   const { name } = ctl.record[color];
   const won = ctl.record.result === (color === 'white' ? '1-0' : '0-1');
-  const profile = useProfile(name, ctl.lookUp);
+  const player = ctl.players[color];
+  const profile = useProfile(player);
   return (
     <div className="cl-player">
-      {ctl.linked ? (
-        <PlayerLink name={name}>
+      {ctl.linked && player ? (
+        <PlayerLink player={player} name={name}>
           <strong title={name}>{name}</strong>
         </PlayerLink>
       ) : (
