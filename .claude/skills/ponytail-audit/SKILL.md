@@ -20,8 +20,8 @@ tested and fixed later. This is a report the user asked for, so give it in full.
 
 ## In this project
 
-- Read `docs/BACKLOG.md` and search `docs/CALIBRATION.md` before reporting: what was tried, measured or rejected there
-  is not a finding.
+- Read `docs/private/BACKLOG.md` (not in git) and search `docs/CALIBRATION.md` before reporting: what was tried, measured
+  or rejected there is not a finding.
 - Work in the main chat, without agents.
 - A claim about speed says how to measure it (`scripts/perf.ts`, `scripts/compare-builds.ts`). Don't run these: they
   take minutes.

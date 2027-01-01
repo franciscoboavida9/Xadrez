@@ -151,12 +151,10 @@ docs/            notes for working on the app
 
 The calibration scripts keep their data in `scripts/.cache`, which is not in git because it holds real games.
 
-| Notes                                 |                                                  |
-| ------------------------------------- | ------------------------------------------------ |
-| [HANDOFF.md](docs/HANDOFF.md)         | Where things stand and what to know. Start here. |
-| [DESIGN.md](docs/DESIGN.md)           | How the app should look and behave               |
-| [CALIBRATION.md](docs/CALIBRATION.md) | Every measurement behind the numbers             |
-| [BACKLOG.md](docs/BACKLOG.md)         | What was set aside, and what was rejected        |
+| Notes                                 |                                      |
+| ------------------------------------- | ------------------------------------ |
+| [DESIGN.md](docs/DESIGN.md)           | How the app should look and behave   |
+| [CALIBRATION.md](docs/CALIBRATION.md) | Every measurement behind the numbers |
 
 </details>
 
