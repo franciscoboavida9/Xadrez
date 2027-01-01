@@ -55,7 +55,7 @@ proved is mostly fixed and live; what is still open is in `BACKLOG.md`, and the 
 position. They were chosen on those 63 games and gained nothing on 21 new ones (20 December, see
 `CALIBRATION.md`). Those 21 are used up as a test now: a new label rule needs other games.
 
-The look is settled (31 December): cool dark greys with violet controls, and the **locked** Merida pieces and `wood4` board
+The look is settled (31 December): dark greys with a touch of petrol, blue-petrol controls, and the **locked** Merida pieces and `wood4` board
 from Lichess. `DESIGN.md` has the rules.
 
 Everything is verified before it is called done. `CLAUDE.md` says what may be merged without asking.

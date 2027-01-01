@@ -63,21 +63,21 @@ textarea {
 }
 
 :root {
-  /* Surfaces: cool greys, the panel lighter than the page */
-  --bg: #1a1d22;
-  --surface: #242930;
-  --surface-dark: #1f2329;
-  --line: #444c57;
-  --text: #eef0f3;
-  --muted: #abb3bd;
-  --accent: #7566b0;
-  --accent-hover: #6a5ba3;
+  /* Surfaces: dark greys with a touch of petrol, the panel lighter than the page */
+  --bg: #151f23;
+  --surface: #1e2b32;
+  --surface-dark: #19252a;
+  --line: #394f5a;
+  --text: #ebf1f5;
+  --muted: #a2b7c2;
+  --accent: #2876a6;
+  --accent-hover: #176998;
   /* The accent as an icon or a line on a dark ground */
-  --accent-light: #a99bdf;
-  --accent-edge: #574b87;
-  --button: #353c46;
-  --button-hover: #434b57;
-  --button-edge: #20252b;
+  --accent-light: #6facd7;
+  --accent-edge: #14567c;
+  --button: #2a3f49;
+  --button-hover: #374e59;
+  --button-edge: #1a262c;
   --radius: 5px;
 
   /* Move classes: text and icons */
@@ -104,17 +104,17 @@ textarea {
   --arrow-drawn: #3b9fe0;
   --eval-bar-width: 26px;
   --eval-white: #fff;
-  --eval-black: #444c57;
+  --eval-black: #394f5a;
   --graph-white: #fff;
-  --graph-black: #444c57;
+  --graph-black: #394f5a;
   --graph-radius: 4px;
 
   /* Move list */
   --move-height: 38px;
   --move-row-alt: rgb(255 255 255 / 0.03);
   --move-hover: rgb(255 255 255 / 0.07);
-  --move-active: #363e49;
-  --move-time: #707a87;
+  --move-active: #2a414c;
+  --move-time: #617c89;
 
   color-scheme: dark;
 }

@@ -274,7 +274,7 @@ const parts = {
         `<img src="data:image/png;base64,${shot.toString('base64')}" style="width:393px;border-radius:18px">`,
     );
     await sheet.setContent(
-      `<body style="margin:0;background:#1b1a18;display:flex;justify-content:space-evenly;align-items:center;height:100vh">${images.join('')}`,
+      `<body style="margin:0;background:#151f23;display:flex;justify-content:space-evenly;align-items:center;height:100vh">${images.join('')}`,
     );
     await save(sheet, 'phone');
     await browser.close();

@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <defs>
-    <linearGradient id="tile" x2="0" y2="1"><stop stop-color="#535b66"/><stop offset=".5" stop-color="#353c46"/><stop offset="1" stop-color="#20252b"/></linearGradient>
+    <linearGradient id="tile" x2="0" y2="1"><stop stop-color="#6facd7"/><stop offset=".5" stop-color="#2876a6"/><stop offset="1" stop-color="#14567c"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="2.6" flood-color="#0b1a24" flood-opacity=".5"/></filter>
   </defs>
   <rect id="square" width="100" height="100" rx="22" fill="url(#tile)"/>
   <rect id="edge" x=".75" y=".75" width="98.5" height="98.5" rx="21.25" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/>
   <!-- White rook of the Merida set by Armando Hernandez Marroquin, GPLv2+, as on the board. -->
-  <svg id="rook" x="14" y="15.5" width="72" height="72" viewBox="4.5 5.5 41 41"><path fill="#1f1a17" d="M28.408 9.22h4.216V5.825h6.799v9.296l-5.503 4.242v11.862l4.216 4.216v5.08h3.793v5.927H8.071V40.52h3.793v-5.08l4.242-4.216V19.363l-5.504-4.242V5.825h6.774V9.22h4.242V5.825h6.79z"/><path fill="#fff" d="m33.073 17.678 3.15-2.557h-22.42l3.175 2.557zm7.197 24.528H9.756v2.557H40.27zm-3.844-5.055H13.6v3.37h22.826zm-4.217-17.788H17.816v11.862h14.393zm5.504-5.927V7.51h-3.395v3.395h-7.646V7.51h-3.344v3.395h-7.62V7.51h-3.395v5.926zm-1.914 22.005-2.548-2.531H16.8l-2.6 2.531z"/></svg>
+  <g filter="url(#shadow)"><svg id="rook" x="14" y="15.5" width="72" height="72" viewBox="4.5 5.5 41 41"><path fill="#0b1a24" d="M28.408 9.22h4.216V5.825h6.799v9.296l-5.503 4.242v11.862l4.216 4.216v5.08h3.793v5.927H8.071V40.52h3.793v-5.08l4.242-4.216V19.363l-5.504-4.242V5.825h6.774V9.22h4.242V5.825h6.79z"/><path fill="#fff" d="m33.073 17.678 3.15-2.557h-22.42l3.175 2.557zm7.197 24.528H9.756v2.557H40.27zm-3.844-5.055H13.6v3.37h22.826zm-4.217-17.788H17.816v11.862h14.393zm5.504-5.927V7.51h-3.395v3.395h-7.646V7.51h-3.344v3.395h-7.62V7.51h-3.395v5.926zm-1.914 22.005-2.548-2.531H16.8l-2.6 2.531z"/></svg></g>
 </svg>
