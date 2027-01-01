@@ -14,6 +14,8 @@ Read these when the task touches them:
 - Start a branch from `origin/main` (`ui/…`, `fix/…`, `docs/…`, `perf/…`), commit and push it.
 - Merging to `main` deploys. Small changes and logic changes: merge without asking once all checks pass, then say what
   went live. Ask first for UI changes, bigger tasks and decisions, and when in doubt. Never open a PR.
+- Check the current branch before every commit and merge. If another session is using this folder, work in a git
+  worktree, and never switch the branch here.
 - Keep it small: fewer features done well. Look for existing code before adding a helper, and don't add
   options nobody asked for.
 - Fixing a bug: first a test that fails because of it, then the fix. Where a test can't reach it, show the bug another
