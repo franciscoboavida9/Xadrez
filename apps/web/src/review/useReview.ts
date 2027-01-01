@@ -170,11 +170,7 @@ export function useReview(data: ReviewData, from: number | null) {
       if (!action) return;
       event.preventDefault();
       if (screen === 'summary' && event.key.startsWith('Arrow')) openReview(0);
-      // After the event: React draws every key at once otherwise, and the board sets its state again after
-      // each drawing. With keys coming faster than that settles, React takes it for an endless loop.
-      setTimeout(() => {
-        action();
-      });
+      action();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);

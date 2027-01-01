@@ -144,6 +144,17 @@ export const Board = memo(function Board({
     setPromoting(null);
     if (dropped !== fen) setDropped(null);
   }
+  /**
+   * The position for the library, a moment after ours. It sets its state again after each new position,
+   * and that again. Moves that come before this has settled look like an endless loop to React. Not for a
+   * dropped piece: it would be back on its old square for that moment.
+   */
+  const [settled, setSettled] = useState(fen);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(fen));
+    return () => clearTimeout(timer);
+  }, [fen]);
+  const position = dropped === fen ? fen : settled;
 
   const arrows = useMemo(() => {
     const list = [];
@@ -209,7 +220,7 @@ export const Board = memo(function Board({
         <Chessboard
           options={{
             ...LOOK,
-            position: fen,
+            position,
             boardOrientation: orientation,
             showAnimations: dropped !== fen,
             arrows,
