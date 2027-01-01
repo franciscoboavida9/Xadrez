@@ -18,6 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import chess
+import onnx
 import onnxruntime
 import torch
 from maia3.dataset import get_historical_tokens, get_legal_moves_mask, tokenize_board
@@ -70,6 +71,13 @@ def shrink(path):
         per_channel=True,
         op_types_to_quantize=["MatMul", "Gemm"],
     )
+    # The export notes the source line of every step, with the folders of this computer.
+    model = onnx.load(path)
+    graph = model.graph
+    for part in [model, graph, *graph.node, *graph.value_info, *graph.input, *graph.output]:
+        part.ClearField("doc_string")
+        part.ClearField("metadata_props")
+    onnx.save(model, path)
 
 
 def main():

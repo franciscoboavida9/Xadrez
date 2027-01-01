@@ -3,15 +3,10 @@
 A personal game review for chess.com games that runs entirely in the browser: no server, no account.
 TypeScript monorepo, Vite and React. Live on Vercel; every push to `main` deploys.
 
-Where things stand, how the analysis works and what to watch out for is in the handoff, loaded here:
-
-@docs/HANDOFF.md
-
 Read these when the task touches them:
 
 - `docs/DESIGN.md`: before changing how anything looks.
 - `docs/CALIBRATION.md`: before changing accuracy, labels, Elo or the search. It is long; search it.
-- `docs/BACKLOG.md`: before building a feature. It may already exist on `parked/extra-features`.
 - `README.md`: folder layout and all commands. `CREDITS.md`: credits for every asset.
 
 ## Working on it

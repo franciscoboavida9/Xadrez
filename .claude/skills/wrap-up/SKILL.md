@@ -14,8 +14,8 @@ Finish the current task. Do only these steps, and add no features or clean-ups o
 3. **Review, only if it is worth it.** If the change touches how the app behaves in more than a few lines, start the
    `reviewer` agent once. Fix the real problems and run the checks again, but do not start a second review. For docs,
    texts, or small styling, skip it and say so.
-4. **Docs.** Correct what stopped being true in `docs/HANDOFF.md` and the other docs. Replace old text instead of
-   adding to it: the handoff is loaded in every session. Ideas for later go in `docs/BACKLOG.md`.
+4. **Docs.** Correct what stopped being true in `docs/private/HANDOFF.md` (not in git) and the other docs. Replace old text
+   instead of adding to it: the handoff is loaded in every session. Ideas for later go in `docs/private/BACKLOG.md`.
 5. **Push.** Commit and push the branch. Merge it only if the rule in `CLAUDE.md` allows that without asking.
 
 Then answer in at most 10 lines:

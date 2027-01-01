@@ -556,6 +556,8 @@ download, and an Elo error at most 2 points worse.
 | Elo error, 300 test games of all sets    | 169.1   | 168.6  | -0.5 [-3.2, +2.1] |
 | Elo error, 250 more games of the account | 124.2   | 124.5  | +0.3 [-2.2, +3.0] |
 
+Since 1 January 2027 the file is 6.2 MB: the export's debug text was taken out, and the results are exactly the same.
+
 The second check was added because 50 of the account's games alone gave +3.9 [-0.1, +8.0], which turned
 out to be noise. Single estimates do move: by 13 points on average, 138 to 192 at most, and about one in
 four shows another multiple of 50. The formula was fitted on the float16 curves and not again.
