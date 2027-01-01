@@ -14,6 +14,7 @@ import {
   type ParsedMove,
   type Score,
 } from '@chess-review/core';
+import { playerIn } from '../library/sites';
 import type { GameRecord } from '../storage';
 import { CLASS_LABEL } from './classes';
 import { openLine, showLine, START, toGame, toStep, viewOf, type Place } from './place';
@@ -203,10 +204,10 @@ export function useReview(data: ReviewData, from: number | null) {
     /** My colour, or White when I did not play: the side shown on the left of the summary. */
     left: base,
     right: otherColor(base),
-    /** Whether chess.com may know the players' pictures and countries. */
-    lookUp: record.source === 'chesscom' || Boolean(record.url?.includes('chess.com/')),
+    /** Who a site may know a picture and country of. */
+    players: { white: playerIn(record, 'white'), black: playerIn(record, 'black') },
     /** Whether the names lead to the players' games: in a pasted game they can be anybody's. */
-    linked: record.source === 'chesscom',
+    linked: record.source !== 'pgn',
     keepMove,
     screen,
     startReview,

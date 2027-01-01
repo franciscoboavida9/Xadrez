@@ -352,6 +352,9 @@ Average distance on all 104 games, in points (`npx tsx scripts/fit-elo.ts`). The
 - With chess.com's own accuracy in place of ours the error is about 40 points lower.
 - Without a rating a player counts as their opponent. If neither has one, the estimate below is the starting point.
 
+**Lichess games** (1 January 2027) use the same formula, starting from the Lichess rating, so the Elo is on Lichess's scale. It was
+fitted to chess.com's ratings only, and nothing was measured for Lichess, which has no such number to compare with.
+
 ## When nobody has a rating (19 December 2026, `elo/opponent`)
 
 For pasted games without ratings, Maia-3 estimates the usual rating that the formula above starts from. Only the "own

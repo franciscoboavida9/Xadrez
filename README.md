@@ -4,7 +4,7 @@
 
 <h1 align="center">Xadrez</h1>
 
-<p align="center"><b>Free, unlimited game reviews for your chess.com games.</b></p>
+<p align="center"><b>Free, unlimited game reviews for your chess games, from chess.com and Lichess.</b></p>
 
 <p align="center">
 See where a game was won and lost. In the browser, with no server and no account.
@@ -54,7 +54,7 @@ The real app, with public games of Hikaru Nakamura from chess.com's API. The pla
 
 ```mermaid
 flowchart LR
-  A[chess.com API<br/>or a pasted PGN] --> B[First look<br/>20k nodes a position]
+  A[chess.com or Lichess API<br/>or a pasted PGN] --> B[First look<br/>20k nodes a position]
   B --> C[Real search<br/>150k nodes, or 500k in Deep]
   B -. on screen after about 1 s .-> D
   C --> D[Accuracy<br/>Move labels<br/>Estimated Elo]
@@ -100,6 +100,8 @@ Ideas that did not hold up on new games were left out. [CALIBRATION.md](docs/CAL
 
 - In a pasted game without ratings, the estimated Elo is about 280 points away from chess.com's. Games with fewer than
   15 moves per side are marked as unreliable.
+- The estimated Elo of a Lichess game is on Lichess's own rating scale. It was only measured on chess.com games.
+- Lichess has no profile pictures, so its players show a pawn.
 - The estimated Elo stops at 3000, so the strongest players all get the same number.
 - chess.com repeats an answer for up to 30 minutes, so a game that just ended can take a while to appear.
 - Pasted games are not added to the list.
@@ -139,7 +141,7 @@ packages/core/   the chess logic, without any UI: PGN, engine protocol, accuracy
                  (thresholds in src/config.ts)
 apps/web/        the app (Vite, React)
   src/App.tsx      the page
-  src/library/     the game list and the sync with chess.com
+  src/library/     the game list and the sync with chess.com and Lichess
   src/analysis/    running the engine over a game, or over many in the background
   src/engine/      Stockfish in web workers
   src/elo/         the rating model
@@ -164,4 +166,5 @@ Built with [Stockfish](https://stockfishchess.org/), [Maia-3](https://github.com
 wood board and opening names from [Lichess](https://github.com/lichess-org). [CREDITS.md](CREDITS.md) lists every author
 and licence.
 
-Licensed under [AGPL-3.0-or-later](LICENSE). Not affiliated with or endorsed by chess.com, and none of its artwork is used.
+Licensed under [AGPL-3.0-or-later](LICENSE). Not affiliated with or endorsed by chess.com or Lichess. Their logos belong to them,
+are not under that licence, and only name the two sites.

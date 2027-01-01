@@ -11,7 +11,7 @@
  *   npx tsx scripts/collect.ts [games per band, default 40]
  */
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { ChessComClient, ChessComError, type ChessComGame } from '../packages/core/src';
+import { ChessComClient, SiteError, type ChessComGame } from '../packages/core/src';
 import { appendLine, BROAD_FILE, CACHE, hash, readLines, usable } from './calibration';
 import { allGames } from './games';
 
@@ -109,7 +109,7 @@ if (process.argv[1]?.endsWith('collect.ts')) {
     } catch (error) {
       console.warn(`Skipped ${next}:`, error instanceof Error ? error.message : error);
       // Still turned away after the client's own retries: wait a minute before asking again.
-      if (error instanceof ChessComError && error.status === 429)
+      if (error instanceof SiteError && error.status === 429)
         await new Promise((resolve) => setTimeout(resolve, 60_000));
     }
     if (visits % 50 === 0) {

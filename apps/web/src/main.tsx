@@ -18,6 +18,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/game/:id" element={<App />} />
         <Route path="/player/:name" element={<App />} />
+        <Route path="/player/lichess/:lichess" element={<App />} />
         <Route path="*" element={<App />} />
       </Routes>
     </BrowserRouter>

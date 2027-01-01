@@ -2,7 +2,7 @@
  * Opens the app in a headless browser for checks and screenshots.
  *
  * chess.com answers headless browsers with a bot challenge, so its API is replayed from the games
- * that scripts/games.ts downloaded. Everything else is the real app.
+ * that scripts/games.ts downloaded. Lichess gives them no games either. Everything else is the real app.
  */
 import {
   chromium,
@@ -11,7 +11,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { parsePgn, type ChessComGame } from '../packages/core/src';
+import { parsePgn, type ChessComGame, type LichessGame } from '../packages/core/src';
 import { allGames, PLAYER } from './games';
 
 export const URL_BASE = process.env['APP_URL'] ?? 'http://localhost:5173';
@@ -22,12 +22,18 @@ export async function openApp(
     engine = chromium,
     player = PLAYER,
     saved,
+    lichess = [],
+    settings = {},
     ...device
   }: BrowserContextOptions & {
     engine?: BrowserType;
     player?: string;
     /** The games chess.com has of this player. */
     saved?: ChessComGame[];
+    /** The games Lichess has, of whoever is asked for. */
+    lichess?: LichessGame[];
+    /** More of the app's settings, such as the username on Lichess. */
+    settings?: object;
   } = {},
 ): Promise<{ page: Page; errors: string[]; close: () => Promise<void> }> {
   const games = saved ?? (await allGames());
@@ -40,10 +46,13 @@ export async function openApp(
     viewport,
   });
   // The app asks for a username first; the saved games are this player's.
-  await context.addInitScript((username) => {
-    if (!localStorage.getItem('chess-review-settings'))
-      localStorage.setItem('chess-review-settings', JSON.stringify({ username }));
-  }, player);
+  await context.addInitScript(
+    (settings) => {
+      if (!localStorage.getItem('chess-review-settings'))
+        localStorage.setItem('chess-review-settings', JSON.stringify(settings));
+    },
+    { username: player, ...settings },
+  );
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -77,6 +86,19 @@ export async function openApp(
     const name = path.split('/').pop();
     const country = name === PLAYER ? 'PT' : 'XX';
     return json({ country: `https://api.chess.com/pub/country/${country}` });
+  });
+  await context.route('https://lichess.org/api/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/users')) return route.fulfill({ json: [] });
+    const limit = (name: string, otherwise: number) =>
+      Number(url.searchParams.get(name) ?? otherwise);
+    const speeds = url.searchParams.get('perfType')!.split(',');
+    const found = lichess
+      .filter((g) => g.createdAt >= limit('since', 0) && g.createdAt <= limit('until', Infinity))
+      .filter((g) => speeds.includes(g.speed))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit('max', Infinity));
+    return route.fulfill({ body: found.map((g) => JSON.stringify(g)).join('\n') });
   });
   return { page, errors, close: () => browser.close() };
 }

@@ -1,21 +1,27 @@
 import type { Color, TimeClass } from '@chess-review/core';
 import type { GameInfo } from '../storage';
+import { nameOf, siteOf } from './sites';
 
 const lower = (name: string) => name.trim().toLowerCase();
 export const samePlayer = (a: string, b: string): boolean => lower(a) === lower(b);
 
-/** The page with a player's games. The user's own is the start page. */
-export const playerPath = (name: string, username: string): string =>
-  samePlayer(name, username) ? '/' : `/player/${encodeURIComponent(name)}`;
+/** The page with a player's games, see `playerOn`. The user's own is the start page. */
+export const playerPath = (player: string, username: string): string => {
+  if (samePlayer(player, username)) return '/';
+  const site = siteOf(player) === 'lichess' ? 'lichess/' : '';
+  return `/player/${site}${encodeURIComponent(nameOf(player))}`;
+};
 
 /** A game's page, seen from the side of the player whose page leads there. */
 export const gamePath = (id: string, player: string, username: string): string =>
   `/game/${id}${samePlayer(player, username) ? '' : `?player=${encodeURIComponent(player)}`}`;
 
-/** The colour `username` played, or null if they were not in this game. */
-export function colorOf(game: GameInfo, username: string): Color | null {
-  if (samePlayer(game.white.name, username)) return 'white';
-  if (samePlayer(game.black.name, username)) return 'black';
+/** The colour a player had, or null if they were not in this game. In a pasted one only the name counts. */
+export function colorOf(game: GameInfo, player: string): Color | null {
+  if (game.source !== 'pgn' && game.source !== siteOf(player)) return null;
+  const name = nameOf(player);
+  if (samePlayer(game.white.name, name)) return 'white';
+  if (samePlayer(game.black.name, name)) return 'black';
   return null;
 }
 
@@ -34,13 +40,15 @@ export const matches = (game: GameInfo, filter: GameFilter, username: string): b
   (!filter.opening || openingGroup(game.opening) === filter.opening);
 
 /**
- * The first part of an opening's name, which chess.com gives with every variation: "Caro Kann
- * Defense Exchange Variation" is a "Caro Kann Defense". Null if there is no name.
+ * The first part of an opening's name, which the sites give with every variation: "Caro Kann
+ * Defense Exchange Variation" is a "Caro Kann Defense", and on Lichess "Ruy Lopez: Berlin Defense" a
+ * "Ruy Lopez". Null if there is no name.
  */
 export function openingGroup(opening: string | null): string | null {
   // What chess.com calls a game without an opening.
   if (!opening || opening === 'Undefined') return null;
-  return /^.+?\b(Defense|Opening|Game|Gambit|Attack|System)\b/.exec(opening)?.[0] ?? opening;
+  const name = opening.split(':')[0]!;
+  return /^.+?\b(Defense|Opening|Game|Gambit|Attack|System)\b/.exec(name)?.[0] ?? name;
 }
 
 /** The opening groups of these games, by name. */

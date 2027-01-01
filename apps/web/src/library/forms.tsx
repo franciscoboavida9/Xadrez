@@ -2,10 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { STRENGTHS, type Strength } from '@chess-review/core';
 import { updateSettings, useSettings } from '../settings';
+import { SitePicker } from './SitePicker';
 import { addPgn } from './sync';
-
-/** The licence (AGPL-3.0) asks that everyone using the app can get its code. */
-const SOURCE = 'https://github.com/franciscoboavida9/Xadrez';
 
 const STRENGTH_LABEL: Record<Strength, string> = {
   fast: 'Fast',
@@ -14,31 +12,40 @@ const STRENGTH_LABEL: Record<Strength, string> = {
 
 export function SettingsForm() {
   const settings = useSettings();
-  const [username, setUsername] = useState(settings.username);
+  const [site, setSite] = useState(settings.site);
+  const [names, setNames] = useState({ chesscom: settings.username, lichess: settings.lichess });
   const [strength, setStrength] = useState(settings.strength);
   const [saved, setSaved] = useState(false);
+  const chesscom = names.chesscom.trim();
+  const lichess = names.lichess.trim();
   const change = {
-    ...(username.trim() !== settings.username && { username: username.trim() }),
+    ...(chesscom !== settings.username && { username: chesscom }),
+    ...(lichess !== settings.lichess && { lichess }),
     ...(strength !== settings.strength && { strength }),
   };
   const changed = Object.keys(change).length > 0;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    updateSettings(change);
+    // To the games of the name that was entered.
+    const renamed = 'username' in change || 'lichess' in change;
+    const filled = { chesscom, lichess };
+    const other = site === 'lichess' ? 'chesscom' : 'lichess';
+    updateSettings({ ...change, ...(renamed && { site: filled[site] ? site : other }) });
     setSaved(true);
   };
   return (
     <form className="cl-form" onSubmit={submit}>
+      <SitePicker site={site} onPick={setSite} big />
       <label>
-        chess.com username
+        Username
         <span className="cl-form-row">
           <input
             className="cl-field"
-            autoFocus={!settings.username}
-            value={username}
+            autoFocus={!settings.username && !settings.lichess}
+            value={names[site]}
             autoComplete="off"
             spellCheck={false}
-            onChange={(event) => setUsername(event.target.value)}
+            onChange={(event) => setNames({ ...names, [site]: event.target.value })}
           />
         </span>
       </label>
@@ -61,13 +68,10 @@ export function SettingsForm() {
       <button
         type="submit"
         className="cl-btn cl-btn-primary"
-        disabled={!username.trim() || !changed}
+        disabled={!(chesscom || lichess) || !changed}
       >
         {saved && !changed ? 'Saved' : 'Save'}
       </button>
-      <a className="cl-link cl-source" href={SOURCE} target="_blank" rel="noreferrer">
-        Source code (AGPL-3.0)
-      </a>
     </form>
   );
 }

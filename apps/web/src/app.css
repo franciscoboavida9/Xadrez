@@ -183,6 +183,55 @@
     rotate: -1turn;
   }
 }
+/* chess.com and Lichess */
+.cl-sites {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 16px 0;
+}
+.cl-sites button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-dark);
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 700;
+}
+.cl-sites img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.cl-sites button:hover,
+.cl-sites [aria-pressed='true'] {
+  color: var(--text);
+}
+.cl-sites [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--button);
+}
+.cl-sites[data-big='true'] {
+  gap: 10px;
+  padding: 0;
+}
+.cl-sites[data-big='true'] button {
+  flex-direction: column;
+  min-height: 104px;
+}
+.cl-sites[data-big='true'] [aria-pressed='false'] {
+  border-color: var(--line);
+}
+.cl-sites[data-big='true'] img {
+  width: 42px;
+  height: 42px;
+}
 .cl-speeds {
   display: grid;
   flex-shrink: 0;
@@ -394,6 +443,9 @@
   padding: 16px;
   border-radius: var(--radius);
   background: var(--surface-dark);
+}
+.cl-form + .cl-source {
+  padding: 8px 0 14px;
 }
 .cl-form > label,
 .cl-form legend {

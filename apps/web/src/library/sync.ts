@@ -1,5 +1,5 @@
 import {
-  ChessComError,
+  SiteError,
   parsePgn,
   timeClassOf,
   type ChessComGame,
@@ -9,6 +9,9 @@ import { store, type GameInfo, type GameRecord, type MonthRecord } from '../stor
 import { chesscom } from './client';
 import { colorOf } from './games';
 import { noting, refusal } from './jobs';
+import { olderLichessMonth, syncLichess } from './lichess';
+import { hasMoves, monthOf, savedMonths, shiftMonth, startOfMonth, userOf } from './months';
+import { siteOf } from './sites';
 
 const ENDINGS: Record<string, string> = {
   checkmated: 'checkmate',
@@ -102,24 +105,10 @@ export function fromMonthPgn(file: string): GameRecord[] {
   });
 }
 
-/** Some games end before the first move. */
-const hasMoves = (pgn: string) => /\b1\. /.test(pgn);
-
-/** "yyyy/mm" of a date, in UTC like chess.com's archives. */
-const monthOf = (time: number): string =>
-  new Date(time).toISOString().slice(0, 7).replace('-', '/');
-/** `count` months later, or earlier when negative. */
-const shiftMonth = (month: string, count: number): string =>
-  monthOf(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + count));
-
-/** When a "yyyy/mm" month starts, in milliseconds. */
-export const startOfMonth = (month: string): number =>
-  Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1);
-
-/** The player's saved chess.com games since a time in milliseconds, newest first. */
+/** The player's saved games since a time in milliseconds, newest first. */
 export async function gamesSince(username: string, since: number): Promise<GameInfo[]> {
   const games = await store.listGames(since);
-  return games.filter((game) => game.source === 'chesscom' && colorOf(game, username));
+  return games.filter((game) => game.source !== 'pgn' && colorOf(game, username));
 }
 
 /** How long chess.com repeats an answer: it was old after 29.5 minutes, and new after 30.3. */
@@ -135,7 +124,7 @@ const builtAt = (built: number | null, before = 0): number => {
 /** Saves the games of one month. Returns how many were new. */
 async function fetchMonth(user: string, month: string, saved?: MonthRecord): Promise<number> {
   const { body, built } = await chesscom.monthGames(user, month).catch(async (error: unknown) => {
-    if (!(error instanceof ChessComError) || error.status !== 404) throw error;
+    if (!(error instanceof SiteError) || error.status !== 404) throw error;
     // Either a month without games or a wrong name. This throws if it is the name.
     await chesscom.listMonths(user);
     return { body: [], built: builtAt(null, saved?.listBuilt) || Date.now() };
@@ -155,20 +144,17 @@ async function fetchMonth(user: string, month: string, saved?: MonthRecord): Pro
   return added;
 }
 
-const userOf = (username: string) => username.trim().toLowerCase();
-
-/** The saved months of one player, by "yyyy/mm". */
-async function savedMonths(user: string): Promise<Map<string, MonthRecord>> {
-  const records = (await store.listMonths()).filter((m) => m.id.startsWith(`${user}/`));
-  return new Map(records.map((m) => [m.id.slice(user.length + 1), m]));
-}
-
 /**
  * Brings the saved games up to date. Usually that is one request, for the current month; months
  * missed since the last visit are filled in too, until `wanted` says no. Returns the number of new
- * games.
+ * games. Lichess sends a month in parts, and `onGames` hears when there is something of it to show.
  */
-export async function syncRecent(username: string, wanted = () => true): Promise<number> {
+export async function syncRecent(
+  username: string,
+  wanted = () => true,
+  onGames?: (month: string) => void,
+): Promise<number> {
+  if (siteOf(username) === 'lichess') return syncLichess(username, wanted, onGames);
   const user = userOf(username);
   const saved = await savedMonths(user);
   const current = monthOf(Date.now());
@@ -191,25 +177,28 @@ async function lastTimeControl(username: string, since: number): Promise<string 
  * the archive of a time control, so they may be newer. Asking for one holds it too: ask only when
  * there may be a new game, and only until one is new enough.
  *
+ * Lichess has every game at once, so there is nothing to look for.
+ *
  * Returns the number of new games. If one may still be missing, `again` is when an answer will be newer.
  */
 export async function syncLate(
   username: string,
   since: number,
 ): Promise<{ added: number; again: number | null }> {
+  if (siteOf(username) === 'lichess') return { added: 0, again: null };
   const user = userOf(username);
   const open = [...(await savedMonths(user))].filter(([, month]) => !month.complete);
   let added = 0;
   let again = Infinity;
   for (const [name, month] of open.sort().reverse()) {
     if (month.listBuilt === undefined || month.listBuilt >= since) continue;
-    if (refusal()) break;
+    if (refusal('chesscom')) break;
     let { pgnBuilt } = month;
     let found = 0;
     let newest = 0;
     if (!isHeld(pgnBuilt)) {
       // The list came, so this is no failed sync. A month without games has no file.
-      const file = await noting(chesscom.monthPgn(user, name)).catch(() => null);
+      const file = await noting('chesscom', chesscom.monthPgn(user, name)).catch(() => null);
       if (file) {
         const games = fromMonthPgn(file.body);
         found = await store.addGames(games);
@@ -221,10 +210,10 @@ export async function syncLate(
       await store.putMonth({ ...month, pgnBuilt });
     }
     const control = newest < since ? await lastTimeControl(username, startOfMonth(name)) : null;
-    if (control && !refusal() && !isHeld(month.archives?.[control])) {
+    if (control && !refusal('chesscom') && !isHeld(month.archives?.[control])) {
       const archives = { ...month.archives, [control]: Date.now() };
       await store.putMonth({ ...month, pgnBuilt, archives });
-      const archive = await noting(chesscom.archive(user, control)).catch(() => null);
+      const archive = await noting('chesscom', chesscom.archive(user, control)).catch(() => null);
       if (archive) {
         const recent = archive.body.filter((g) => g.end_time * 1000 >= startOfMonth(name));
         found += await store.addGames(fromMonthPgn(recent.map((g) => g.pgn).join('\n\n')));
@@ -255,13 +244,19 @@ export async function savedMonth(
 
 /**
  * The next month with games before `month`, or the newest one of all without it. Fetched from
- * chess.com if it is not saved yet. Null if there is nothing older.
+ * the site if it is not saved yet. Null if there is nothing older. `onGames` is the one of `syncRecent`.
  */
-export async function olderMonth(username: string, month: string | null): Promise<string | null> {
+export async function olderMonth(
+  username: string,
+  month: string | null,
+  wanted = () => true,
+  onGames?: (month: string) => void,
+): Promise<string | null> {
   const user = userOf(username);
   const last = month ? shiftMonth(month, -1) : monthOf(Date.now());
   const found = await savedMonth(user, last);
   if (found) return found;
+  if (siteOf(username) === 'lichess') return olderLichessMonth(username, last, wanted, onGames);
   const saved = await savedMonths(user);
   for (const older of (await chesscom.listMonths(user)).reverse()) {
     if (older > last || saved.has(older)) continue;

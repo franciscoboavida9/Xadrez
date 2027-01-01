@@ -14,6 +14,7 @@ import {
 
 const game = (change: Partial<GameInfo> = {}) =>
   ({
+    source: 'chesscom',
     white: { name: 'Me', rating: 900 },
     black: { name: 'You', rating: 910 },
     timeClass: 'blitz',
@@ -28,6 +29,8 @@ describe('openingGroup', () => {
     ['Italian Game Two Knights Modern Bishops Opening', 'Italian Game'],
     ['Kings Indian Attack Yugoslav Variation', 'Kings Indian Attack'],
     ['Van t Kruijs Opening', 'Van t Kruijs Opening'],
+    ['Ruy Lopez: Berlin Defense', 'Ruy Lopez'],
+    ['Sicilian Defense: Closed', 'Sicilian Defense'],
     ['Something Else', 'Something Else'],
     ['Undefined', null],
     [null, null],
@@ -90,6 +93,8 @@ describe('the pages of players', () => {
   it("leads to the player's games, and for the user to the start page", () => {
     expect(playerPath('Some_One', 'me')).toBe('/player/Some_One');
     expect(playerPath('ME', ' me ')).toBe('/');
+    expect(playerPath('lichess:Some_One', 'some_one')).toBe('/player/lichess/Some_One');
+    expect(playerPath('lichess:ME', 'lichess:me')).toBe('/');
   });
 
   it("keeps whose page a game was opened from, except the user's own", () => {

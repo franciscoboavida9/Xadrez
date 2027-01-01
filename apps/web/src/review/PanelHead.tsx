@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { playerPath } from '../library/games';
-import { getSettings } from '../settings';
+import { getOwnPlayer } from '../library/sites';
 import { Icon } from './icons';
 
 /** Bar on top of the panel: something on the left, a centred title, something on the right. */
@@ -28,7 +28,7 @@ export function BackToGames() {
   const player = useSearchParams()[0].get('player');
   return (
     <Link
-      to={player ? playerPath(player, getSettings().username) : '/'}
+      to={player ? playerPath(player, getOwnPlayer()) : '/'}
       className="cl-tool"
       aria-label="Back"
       title="Back"

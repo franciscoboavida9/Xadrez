@@ -32,9 +32,20 @@ converted to SVG, and the bullet has rounder corners and a new highlight. Their 
 | chess.js                             | Jeff Hlywa                                                             | BSD-2-Clause | `chess.js` on npm                                                           |
 | Vercel Web Analytics (counts visits) | Vercel                                                                 | MIT          | `@vercel/analytics` on npm                                                  |
 
-Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`), and
-the settings link to its source: anyone using the app must be able to get the code. The colours are our own and the
-move signs our own drawings, inspired by chess.com's; no chess.com files are used.
+Because of the GPL and AGPL parts, the app as a whole is under AGPL-3.0-or-later (`LICENSE`):
+anyone using the app must be able to get the code, which is in this repository. The colours are our own and the
+move signs our own drawings, inspired by chess.com's; no chess.com files are used,
+except its logo below.
+
+**Logos**
+
+| Logo             | Owner               | Terms                                                                                                                   | Source                                                                                                                 |
+| ---------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| chess.com's pawn | Chess.com           | All rights reserved; offered on its brand page for "those seeking to use our brand in their content"                    | [Chess.com Brand Resources](https://www.chess.com/article/view/chess-com-brand-resources)                              |
+| Lichess's knight | Lichess (sadsnake1) | Not free: "Only use to refer to lichess.org" ([COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md)) | [lila, `public/logo/lichess-white.svg`](https://github.com/lichess-org/lila/blob/master/public/logo/lichess-white.svg) |
+
+Both are unchanged files, taken on 1 January 2027, and only name the site that games come from. They are not under the
+AGPL of the app, which is not affiliated with or endorsed by either site.
 
 **Skills for Claude Code**
 

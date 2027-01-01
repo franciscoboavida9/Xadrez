@@ -90,26 +90,26 @@ describe('coming back', () => {
 
   it('checks once a minute at most, except in a new visit', async () => {
     wait(MINUTE);
-    await jobs.checking(Promise.resolve());
-    expect(jobs.mayCheck()).toBe(false);
+    await jobs.checking('chesscom', Promise.resolve());
+    expect(jobs.mayCheck('chesscom')).toBe(false);
     wait(MINUTE);
-    expect(jobs.mayCheck()).toBe(true);
-    await jobs.checking(Promise.resolve());
+    expect(jobs.mayCheck('chesscom')).toBe(true);
+    await jobs.checking('chesscom', Promise.resolve());
     wait(1000);
     jobs.visit.since = Date.now();
-    expect(jobs.mayCheck()).toBe(true);
+    expect(jobs.mayCheck('chesscom')).toBe(true);
   });
 
   it('leaves chess.com alone after it refused', async () => {
-    const { ChessComError } = await import('@chess-review/core');
-    await jobs.checking(Promise.reject(new ChessComError('', 429))).catch(() => {});
+    const { SiteError } = await import('@chess-review/core');
+    await jobs.checking('chesscom', Promise.reject(new SiteError('', 429))).catch(() => {});
     wait(14 * MINUTE);
     jobs.visit.since = Date.now();
-    expect(jobs.mayCheck()).toBe(false);
-    expect(jobs.refusal()).toBeInstanceOf(ChessComError);
+    expect(jobs.mayCheck('chesscom')).toBe(false);
+    expect(jobs.refusal('chesscom')).toBeInstanceOf(SiteError);
     wait(MINUTE);
-    expect(jobs.refusal()).toBeNull();
-    expect(jobs.mayCheck()).toBe(true);
+    expect(jobs.refusal('chesscom')).toBeNull();
+    expect(jobs.mayCheck('chesscom')).toBe(true);
   });
 
   it('knows about the return when it checks', () => {

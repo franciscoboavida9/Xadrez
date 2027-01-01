@@ -9,9 +9,9 @@ import type {
 import type { GameNumbers } from '../library/result';
 
 export interface GameInfo {
-  /** The chess.com uuid, or a hash of a pasted PGN. */
+  /** The chess.com uuid, "lichess-" and the id there, or a hash of a pasted PGN. */
   id: string;
-  source: 'chesscom' | 'pgn';
+  source: 'chesscom' | 'lichess' | 'pgn';
   url: string | null;
   /** Milliseconds since 1970. */
   playedAt: number;
@@ -34,15 +34,17 @@ export interface GameRecord extends GameInfo {
 
 /** A calendar month of one player. */
 export interface MonthRecord {
-  /** "username/yyyy/mm" */
+  /** "player/yyyy/mm", see `playerOn` */
   id: string;
   /** Complete months never need to be fetched again. */
   complete: boolean;
-  /** How many games it has in the list. */
+  /** How many games it has in the list. For Lichess at least that many. */
   games: number;
   /** When chess.com made the last list, and the last PGN file, we got of it. In milliseconds. */
   listBuilt?: number;
   pgnBuilt?: number;
+  /** Lichess: when we last asked for all of it. */
+  upTo?: number;
   /** When we last asked for the archive of a time control. */
   archives?: Record<string, number>;
 }
@@ -76,10 +78,10 @@ export interface ResultRecord {
 }
 
 export interface ProfileRecord {
-  /** Lowercase username. */
+  /** The player in lowercase, see `playerOn`. */
   username: string;
   avatar: string | null;
-  /** chess.com country code, e.g. "PT". */
+  /** Country code of chess.com or Lichess, e.g. "PT". */
   country: string | null;
   updatedAt: number;
 }

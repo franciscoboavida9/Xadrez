@@ -3,10 +3,10 @@ import { Link } from 'react-router';
 import type { Color } from '@chess-review/core';
 import { playerPath } from '../library/games';
 import { useProfile } from '../library/profiles';
-import { useSettings } from '../settings';
+import { useOwnPlayer } from '../library/sites';
 import pawn from './pieces/bP.svg';
 
-/** chess.com uses a few codes of its own next to the ISO ones. */
+/** Both sites use a few codes of their own next to the ISO ones. */
 const SPECIAL_FLAGS: Record<string, { file: string; name: string }> = {
   XE: { file: 'gb-eng', name: 'England' },
   XS: { file: 'gb-sct', name: 'Scotland' },
@@ -15,12 +15,19 @@ const SPECIAL_FLAGS: Record<string, { file: string; name: string }> = {
   XC: { file: 'es-ct', name: 'Catalonia' },
   XG: { file: 'es-ga', name: 'Galicia' },
   XB: { file: 'es-pv', name: 'Basque Country' },
+  'GB-ENG': { file: 'gb-eng', name: 'England' },
+  'GB-SCT': { file: 'gb-sct', name: 'Scotland' },
+  'GB-WLS': { file: 'gb-wls', name: 'Wales' },
+  'GB-NIR': { file: 'gb-nir', name: 'Northern Ireland' },
+  'ES-CT': { file: 'es-ct', name: 'Catalonia' },
+  'ES-GA': { file: 'es-ga', name: 'Galicia' },
+  'ES-PV': { file: 'es-pv', name: 'Basque Country' },
 };
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
 export function Flag({ country, width = 24 }: { country: string | null; width?: number }) {
-  if (!country || !/^[A-Z]{2}$/.test(country)) return null;
-  const special = SPECIAL_FLAGS[country];
+  const special = country ? SPECIAL_FLAGS[country] : undefined;
+  if (!country || (!special && !/^[A-Z]{2}$/.test(country))) return null;
   // Other X codes, such as XX for "International", have no flag.
   if (!special && country.startsWith('X')) return null;
   const name = special?.name ?? regionNames.of(country) ?? country;
@@ -115,18 +122,21 @@ function Clock({ seconds, color, active }: { seconds: number; color: Color; acti
 
 /** A name that opens the page with that player's games. */
 export function PlayerLink({
+  player,
   name,
   onLeave,
   children = name,
 }: {
+  /** See `playerOn`. */
+  player: string;
   name: string;
   /** Before the page changes. */
   onLeave?: () => void;
   children?: ReactNode;
 }) {
-  const { username } = useSettings();
+  const own = useOwnPlayer();
   return (
-    <Link to={playerPath(name, username)} className="cl-name" onClick={onLeave}>
+    <Link to={playerPath(player, own)} className="cl-name" onClick={onLeave}>
       {children}
     </Link>
   );
@@ -136,8 +146,8 @@ interface PlayerBarProps {
   color: Color;
   name: string;
   rating: number | null;
-  /** Whether chess.com may know this player's avatar and country. */
-  lookUp: boolean;
+  /** Whose avatar and country to show, see `playerOn`. Null if nobody can be asked. */
+  player: string | null;
   /** Makes the name a link to the player's games, and is called before it opens them. */
   onLeave?: () => void;
   /** Time left; null hides the clock. */
@@ -149,12 +159,12 @@ export function PlayerBar({
   color,
   name,
   rating,
-  lookUp,
+  player,
   onLeave,
   seconds,
   toMove,
 }: PlayerBarProps) {
-  const profile = useProfile(name, lookUp);
+  const profile = useProfile(player);
   return (
     <div
       data-testid={`player-${color}`}
@@ -179,7 +189,7 @@ export function PlayerBar({
             whiteSpace: 'nowrap',
           }}
         >
-          {onLeave ? <PlayerLink name={name} onLeave={onLeave} /> : name}
+          {onLeave && player ? <PlayerLink player={player} name={name} onLeave={onLeave} /> : name}
         </span>
         {rating !== null && <span style={{ color: 'var(--muted)' }}>({rating})</span>}
         <Flag country={profile?.country ?? null} />

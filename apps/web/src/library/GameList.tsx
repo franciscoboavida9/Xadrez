@@ -5,7 +5,7 @@ import { BackToGames, PanelHead } from '../review/PanelHead';
 import { Avatar, Flag, PlayerLink } from '../review/PlayerBar';
 import { STAR } from '../review/classes';
 import type { ByColor } from '@chess-review/core';
-import { getSettings, useSettings } from '../settings';
+import { updateSettings, useSettings } from '../settings';
 import { useStacked } from '../stacked';
 import type { GameInfo } from '../storage';
 import { useStored } from '../storage/hooks';
@@ -27,13 +27,18 @@ import { Glyph } from './glyphs';
 import { checking, createJobs, mayCheck, onReturn, refusal, shared, visit } from './jobs';
 import { leftOf } from './left';
 import { useProfile } from './profiles';
+import { startOfMonth } from './months';
 import { useResults } from './results';
-import { gamesSince, olderMonth, savedMonth, startOfMonth, syncLate, syncRecent } from './sync';
+import { SitePicker } from './SitePicker';
+import { getOwnPlayer, nameOf, playerIn, SITES, siteOf, useOwnPlayer } from './sites';
+import { gamesSince, olderMonth, savedMonth, syncLate, syncRecent } from './sync';
 
-/** Step 1: pick a game, of the user or of another player. */
+/** Step 1: pick a game, of the user or of another player, see `playerOn`. */
 export function GameList({ username }: { username: string }) {
   const settings = useSettings();
-  const own = samePlayer(username, settings.username);
+  const user = useOwnPlayer();
+  const own = samePlayer(username, user);
+  const name = nameOf(username);
   const stacked = useStacked();
   const [filter, setFilter] = useState(leftOf(username).filter);
   const { games, busy, status, hasMore, sync, loadMore } = useGames(username, filter);
@@ -54,16 +59,16 @@ export function GameList({ username }: { username: string }) {
   }, [filled, username]);
   const toggle = (form: 'settings' | 'pgn') => setOpen(open === form ? null : form);
   return (
-    <section className="cl-panel" aria-label={own ? 'My games' : `Games of ${username}`}>
+    <section className="cl-panel" aria-label={own ? 'My games' : `Games of ${name}`}>
       <PanelHead
-        title={own ? 'My Games' : username}
+        title={own ? 'My Games' : name}
         left={
           own ? (
             <button
               type="button"
               className="cl-tool"
               aria-label="Sync"
-              title="Check chess.com for new games"
+              title={`Check ${SITES[siteOf(username)].label} for new games`}
               disabled={busy}
               onClick={() => void sync(true)}
             >
@@ -86,6 +91,9 @@ export function GameList({ username }: { username: string }) {
           </button>
         }
       />
+      {own && settings.username && settings.lichess && open !== 'settings' && (
+        <SitePicker site={settings.site} onPick={(site) => updateSettings({ site })} />
+      )}
       <p className="cl-status cl-sync" role="status" title={status}>
         {status}
       </p>
@@ -117,7 +125,7 @@ export function GameList({ username }: { username: string }) {
               key={game.id}
               game={game}
               username={username}
-              to={gamePath(game.id, username, settings.username)}
+              to={gamePath(game.id, username, user)}
               linked={!stacked}
               day={previous && dayOf(previous) === day ? null : day}
               accuracies={
@@ -163,12 +171,14 @@ function useKept<T>(loaded: T | undefined): T | undefined {
  * the next game that `filter` shows.
  */
 function useGames(username: string, filter: GameFilter) {
+  const site = siteOf(username);
+  const looking = `Checking ${SITES[site].label} for new games…`;
   /** Oldest month shown, "yyyy/mm". */
   const [oldest, setOldest] = useState(leftOf(username).oldest);
   useEffect(() => {
     Object.assign(leftOf(username), { oldest, filter });
   }, [username, oldest, filter]);
-  const [status, setStatus] = useState('Checking chess.com for new games…');
+  const [status, setStatus] = useState(looking);
   const [busy, setBusy] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [{ run, quietly }] = useState(() => createJobs(setStatus, setBusy));
@@ -186,6 +196,8 @@ function useGames(username: string, filter: GameFilter) {
   /** When chess.com will have a newer answer, if a game may be missing. */
   const [again, setAgain] = useState<number | null>(null);
   const { sync, check } = useMemo(() => {
+    /** Shows the first games before the rest of them is there. */
+    const showFrom = (month: string) => setOldest((shown) => shown ?? month);
     const late = async (since: number) => {
       const { added, again } = await syncLate(username, since);
       setAgain(again);
@@ -194,24 +206,24 @@ function useGames(username: string, filter: GameFilter) {
     const find = shared(async () => {
       const saved = await savedMonth(username);
       setOldest((month) => month ?? saved);
-      const added = await checking(syncRecent(username, isOpen));
+      const added = await checking(site, syncRecent(username, isOpen, showFrom));
       return added + (isOpen() ? await late(visit.since) : 0);
     });
     const show = async (added: number) => {
       // Early in a month there may be nothing yet, so go back to the last one with games.
-      const newest = await olderMonth(username, null);
+      const newest = await olderMonth(username, null, isOpen, showFrom);
       setOldest((month) => month ?? newest);
-      if (!newest) setHasMore(false);
+      if (!newest && isOpen()) setHasMore(false);
       const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       const found = added ? `${added} new game${added === 1 ? '' : 's'}` : 'No new games';
       return `${found} · checked at ${time}`;
     };
     const sync = (asked = false) =>
-      run('Checking chess.com for new games…', async () => {
+      run(looking, async () => {
         // Who asks expects a game, like after coming back. A list of just now would have it.
         if (asked) visit.since = Math.max(visit.since, Date.now() - 30_000);
-        // Going from name to name must not go on asking after chess.com refused.
-        const refused = samePlayer(username, getSettings().username) ? null : refusal();
+        // Going from name to name must not go on asking after the site refused.
+        const refused = samePlayer(username, getOwnPlayer()) ? null : refusal(site);
         if (refused) {
           const saved = await savedMonth(username);
           setOldest((month) => month ?? saved);
@@ -222,10 +234,10 @@ function useGames(username: string, filter: GameFilter) {
         return show(added + (asked ? await late(visit.since) : 0));
       });
     const check = async () => {
-      if (mayCheck()) await quietly(async () => show(await find()));
+      if (mayCheck(site)) await quietly(async () => show(await find()));
     };
     return { sync, check };
-  }, [username, run, quietly, isOpen]);
+  }, [username, site, looking, run, quietly, isOpen]);
   useEffect(() => {
     if (again === null) return;
     const timer = setTimeout(() => void (document.hidden || check()), again - Date.now());
@@ -251,7 +263,7 @@ function useGames(username: string, filter: GameFilter) {
       let found: boolean;
       do {
         const before = month ? startOfMonth(month) : Infinity;
-        month = await olderMonth(username, month);
+        month = await olderMonth(username, month, isOpen, setOldest);
         if (!month) {
           setHasMore(false);
           return 'All games loaded';
@@ -324,9 +336,11 @@ const GameRow = memo(function GameRow({
 }) {
   const { ref, seen } = useSeen<HTMLLIElement>();
   const color = colorOf(game, username) ?? 'white';
-  const opponent = game[color === 'white' ? 'black' : 'white'];
-  // chess.com takes one request at a time, so only the rows on screen ask for a picture.
-  const profile = useProfile(opponent.name, seen);
+  const other = color === 'white' ? 'black' : 'white';
+  const opponent = game[other];
+  const player = playerIn(game, other);
+  // The sites take one request at a time, so only the rows on screen ask for a picture.
+  const profile = useProfile(player, seen);
   const speed = SPEED[game.timeClass];
   const outcome = outcomeFor(game, color);
   const accuracy = accuracies?.[color].toFixed(1);
@@ -335,7 +349,9 @@ const GameRow = memo(function GameRow({
       {day && <h2 className="cl-day">{day}</h2>}
       <div className="cl-game">
         <span className="cl-game-name">
-          <strong>{linked ? <PlayerLink name={opponent.name} /> : opponent.name}</strong>
+          <strong>
+            {linked && player ? <PlayerLink player={player} name={opponent.name} /> : opponent.name}
+          </strong>
           <span>({opponent.rating ?? '?'})</span>
           <Flag country={profile?.country ?? null} width={18} />
         </span>

@@ -1,6 +1,6 @@
 # Xadrez (chess-review)
 
-A personal game review for chess.com games that runs entirely in the browser: no server, no account.
+A personal game review for games from chess.com and Lichess that runs entirely in the browser: no server, no account.
 TypeScript monorepo, Vite and React. Live on Vercel; every push to `main` deploys.
 
 Read these when the task touches them:
@@ -19,7 +19,8 @@ Read these when the task touches them:
 - Fixing a bug: first a test that fails because of it, then the fix. Where a test can't reach it, show the bug another
   way first.
 - No explanatory text or badges in the UI. A control shows by itself that it worked (Save → Saved).
-- New assets must be open-licensed, with their credit in `CREDITS.md`.
+- New assets must be open-licensed, with their credit in `CREDITS.md`. The only exceptions are the logos of chess.com and
+  Lichess, unchanged, to name the two sites.
 - When something here or in `docs/` stops being true, change it in the same branch.
 - When a visible feature is added, changed or removed, update the text of `README.md` in the same branch. Its images and
   film (`npx tsx scripts/readme-shots.ts <part>`) only when asked: they cost too much to redo every time.
@@ -54,6 +55,7 @@ It replays saved games from `scripts/.cache`. For longer flows, write a temporar
 
 - Win chances are 0-100, a move's loss is 0-1, and scores are centipawns or a mate.
 - `reviewGame` runs on every render, so nothing slow belongs in it.
+- The same name can be two people: on Lichess a player is "lichess:name" in the code (`library/sites.ts`).
 - The game list shows only months that are loaded, not the whole history.
 - `npm run dev -- --port …` does not reach Vite through the workspace: it then serves the wrong folder.
   Plain `npm run dev` uses port 5173.
